@@ -113,6 +113,34 @@ window.__ModuleLoader__.load({
 .mys-gs-sub{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--dsw-alias-label-secondary);font-size:12px}
 .mys-gs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:10px;align-items:start}
 .mys-gs-grid .mys-btn{height:auto;min-height:28px;white-space:normal;overflow-wrap:anywhere}
+.mys-art{display:grid;gap:12px;min-width:0;font-size:13px;font-variant-numeric:tabular-nums}
+.mys-art-head{padding:14px;border-radius:14px;background:linear-gradient(110deg,var(--mys-soft),var(--dsw-alias-bg-layer-2))}
+.mys-art-head .mys-avatar{width:58px;height:58px;border-radius:50%;border:2px solid var(--mys-line)}
+.mys-art-head .mys-character-info strong{font-size:18px}
+.mys-art summary{color:var(--mys-brand);cursor:pointer;width:fit-content}
+.mys-art-slots,.mys-art-duo,.mys-art-body{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.mys-art-duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mys-art-body{grid-template-columns:minmax(0,1.65fr) minmax(220px,1fr);align-items:start;gap:12px}
+.mys-art button.mys-gs-block{cursor:pointer;text-align:start;width:100%;padding:10px;align-content:start}
+.mys-art button.mys-gs-block:hover,.mys-art button[aria-pressed=true]{border-color:var(--mys-brand);background:var(--mys-soft);color:var(--mys-brand)}
+.mys-art button:focus-visible{outline:2px solid var(--mys-brand);outline-offset:1px}
+.mys-gs .mys-grade{display:inline-flex;align-items:center;gap:5px;font-size:15px;font-weight:650;flex-wrap:wrap}
+.mys-gs .mys-grade .mys-tag{color:var(--mys-brand);background:var(--mys-soft)}
+.mys-gs .mys-grade [data-grade^=S]{color:var(--dsw-alias-state-warn-label);background:color-mix(in srgb,currentColor 11%,transparent)}
+.mys-art [data-sign=up]{color:var(--dsw-alias-state-success-primary)}
+.mys-art [data-sign=down]{color:var(--dsw-alias-state-error-primary)}
+.mys-art .mys-art-warn{color:var(--dsw-alias-state-warn-label)}
+.mys-art-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;text-align:end}
+.mys-art-table :is(td,th){padding:6px 3px;border-bottom:1px solid var(--mys-line)}
+.mys-art-table th{font-weight:500;color:var(--dsw-alias-label-secondary)}
+.mys-art-table th:first-child{width:32%;text-align:start}
+.mys-art-table thead{background:var(--dsw-alias-bg-layer-2)}
+.mys-art-note{background:var(--mys-soft);padding:10px;border-radius:9px;line-height:1.6}
+.mys-art-list{display:grid;gap:7px;max-height:52vh;overflow-y:auto;padding:3px}
+.mys-art-list .mys-character-info{flex:1}.mys-art-list .mys-avatar{width:34px;height:34px;border-radius:50%}
+@container mys (max-width:775px){.mys-art-slots .mys-gs-item{flex-direction:column;gap:5px;text-align:center}.mys-art-slots button.mys-gs-block{padding:8px 2px}.mys-art-slots .mys-grade{justify-content:center;font-size:12px}}
+@container mys (max-width:665px){.mys-art-body{grid-template-columns:minmax(0,1fr)}.mys-art-body>aside{grid-row:1}.mys-art-list{display:flex;overflow:auto}.mys-art-list button.mys-gs-block{flex:0 0 min(200px,85%)}}
+@container mys (max-width:450px){.mys-art-slots{gap:3px}.mys-art-slots .mys-avatar{width:32px;height:32px}.mys-art-duo .mys-gs-item{flex-wrap:wrap}.mys-art-duo .mys-avatar{width:34px;height:34px}.mys-art .mys-gs-block{padding:8px}.mys-art .mys-grade .mys-tag{margin:0;padding:0 3px}}
 .mys-wishes{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:13px}
 .mys-wishes input[type=file]{max-width:100%;font:inherit;min-width:0}
 .mys-wishes input::file-selector-button{background:var(--mys-soft);color:var(--mys-brand);border:1px solid var(--mys-line);padding:7px 12px;border-radius:8px;cursor:pointer}
@@ -465,6 +493,16 @@ window.__ModuleLoader__.load({
       gsBack: '返回列表', gsTalent: '天赋 · 普攻 / 战技 / 爆发', gsOwner: '装备者：{name}', gsRefine: '精炼 {n}', gsType: '武器类型', gsWeaponQuery: '搜索武器',
       gsSet: '套装', gsSlot: '部位', gsMain: '主属性', gsAny: '全部', gsUnknown: '未知',
       gsPos1: '生之花', gsPos2: '死之羽', gsPos3: '时之沙', gsPos4: '空之杯', gsPos5: '理之冠',
+      artOpen: '替换推荐', artEntry: '替换推荐：{name} · {slot}', artListBack: '返回圣遗物', artHeroBack: '返回角色详情', artReset: '重置',
+      artMode: '玩法', artAuto: '自动推荐', artManual: '手动选择', artChoose: '请选择玩法', artRules: '评级说明', artLock: '保留四件套',
+      art_burst: '爆发输出', art_attack: '攻击输出', art_vitality: '生命输出', art_defense: '防御输出', art_mastery: '精通输出', art_bloom: '超绽放', art_shield: '生命辅助',
+      art_cr: '暴击率', art_cd: '暴击伤害', art_er: '充能效率', art_atk: '攻击力%', art_hp: '生命值%', art_def: '防御力%', art_em: '元素精通',
+      art_support: '精通辅助', artWeights: '词条权重', artFormula: '双暴分 = 副词条暴击率 × 2 + 暴击伤害。适配分按有效副词条的五星平均强化次数 × 权重 × 6.6 累加，固定攻防血不计。超绽放的精通主词条、生命辅助的生命百分比主词条按满级五星比例另计，最多 40 分。',
+      artScale: '其余 C。只比较当前数值，分差不是伤害提升率。',
+      artNow: '当前', artNext: '候选', artDelta: '变化', artCV: '双暴分', artScore: '适配分', artSub: '副词条', artNA: '数据不足',
+      artPick: '选择候选：{name}', artCandidates: '同部位候选 · {n}', artOrder: '按适配分降序', artNone: '没有同部位候选', artFiltered: '没有可确认保留四件套的候选，可关闭筛选查看。',
+      artReplace: '推荐替换', artKeep: '建议保留', artRisk: '会拆掉「{set}」{n} 件套', artUnknown: '套装信息不足，暂不推荐', artTrade: '主词条不同或数值下降，请权衡',
+      artSafe: '原有套装效果保留', artOwner: '这件目前由{name}装备。', artSet: '{set} · {n} 件', artScope: '仅对比当前区服已同步的穿戴装备，不含背包。不会更换装备。',
       gsType1: '单手剑', gsType10: '法器', gsType11: '双手剑', gsType12: '弓', gsType13: '长柄武器',
       wishLocal: '本地祈愿档案', wishFile: '选择 UIGF v4.0–4.2 文件', wishHelp: '仅导入当前 UID，最多 10 MiB。记录保存在本机，退出登录会清除。',
       wishChoose: '选择本地档案', wishFirst: '可直接查看本地档案。首次导入或更新前，请先同步对应区服的角色。', wishEmpty: '此区服暂无导入记录。',
@@ -766,6 +804,16 @@ window.__ModuleLoader__.load({
       gsBack: 'Back to list', gsTalent: 'Talents · Normal / Skill / Burst', gsOwner: 'Equipped by {name}', gsRefine: 'Refinement {n}', gsType: 'Weapon type', gsWeaponQuery: 'Search weapons',
       gsSet: 'Set', gsSlot: 'Slot', gsMain: 'Main stat', gsAny: 'All', gsUnknown: 'Unknown',
       gsPos1: 'Flower', gsPos2: 'Plume', gsPos3: 'Sands', gsPos4: 'Goblet', gsPos5: 'Circlet',
+      artOpen: 'Compare upgrades', artEntry: 'Compare upgrades: {name} · {slot}', artListBack: 'Back to artifacts', artHeroBack: 'Back to character', artReset: 'Reset',
+      artMode: 'Play style', artAuto: 'Suggested', artManual: 'Manual', artChoose: 'Choose a play style', artRules: 'Rating guide', artLock: 'Keep 4-piece set',
+      art_burst: 'Burst DPS', art_attack: 'ATK DPS', art_vitality: 'HP DPS', art_defense: 'DEF DPS', art_mastery: 'EM DPS', art_bloom: 'Hyperbloom', art_shield: 'HP support',
+      art_cr: 'CRIT Rate', art_cd: 'CRIT DMG', art_er: 'Energy Recharge', art_atk: 'ATK%', art_hp: 'HP%', art_def: 'DEF%', art_em: 'Elemental Mastery',
+      art_support: 'EM support', artWeights: 'Stat weights', artFormula: 'CV = 2 × CRIT Rate + CRIT DMG from substats. Each average 5-star roll earns its weight × 6.6 points. Flat ATK, DEF and HP do not count. EM mains for Hyperbloom and HP% mains for HP support earn up to 40 points relative to a maxed 5-star main stat.',
+      artScale: 'otherwise C. Current stats only. Differences are not damage gains.',
+      artNow: 'Current', artNext: 'Candidate', artDelta: 'Change', artCV: 'Crit value', artScore: 'Fit score', artSub: 'Substats', artNA: 'Insufficient data',
+      artPick: 'Select candidate: {name}', artCandidates: 'Same slot · {n}', artOrder: 'Highest score first', artNone: 'No same-slot candidates', artFiltered: 'No confirmed 4-piece matches. Turn off the filter to see more.',
+      artReplace: 'Suggested upgrade', artKeep: 'Keep current', artRisk: 'Breaks {set} ({n}-piece)', artUnknown: 'Unknown set bonus, no recommendation', artTrade: 'Different or lower main stat. Review the trade-off.',
+      artSafe: 'Existing set bonuses preserved', artOwner: 'Currently equipped by {name}.', artSet: '{set} · {n} pieces', artScope: 'Only synced, equipped items on this server. Excludes inventory. No equipment is changed.',
       gsType1: 'Sword', gsType10: 'Catalyst', gsType11: 'Claymore', gsType12: 'Bow', gsType13: 'Polearm',
       wishLocal: 'Local wish archive', wishFile: 'Select a UIGF v4.0–4.2 file', wishHelp: 'Only the selected UID is imported. Max 10 MiB. Stored locally until sign-out.',
       wishChoose: 'Choose local archive', wishFirst: 'Saved wishes are available offline. Sync characters for this server before importing.', wishEmpty: 'No wishes imported on this server.',
@@ -1784,12 +1832,219 @@ window.__ModuleLoader__.load({
     const positions = [1, 2, 3, 4, 5]
     const statLabel = stat => stat && `${stat.name} ${stat.value}`
     const mainLabel = item => item.main && item.main.name + (item.main.value.endsWith('%') ? ' %' : '')
+
+    // Keep play styles separate from characters. A candidate always uses the target's weights.
+    const artifactModes = {
+      burst: { cr: 100, cd: 100, er: 90, atk: 75 },
+      attack: { cr: 100, cd: 100, atk: 80, er: 40 },
+      vitality: { cr: 100, cd: 100, hp: 80, er: 40 },
+      defense: { cr: 100, cd: 100, def: 80, er: 40 },
+      mastery: { cr: 100, cd: 100, em: 100, er: 40 },
+      bloom: { em: 100 }, support: { em: 100, er: 40 }, shield: { hp: 100 },
+    }
+    const artifactGrades = [['SSS', 45], ['SS', 40], ['S', 35], ['A', 28], ['B', 21]]
+    const artifactDefaults = new Map([
+      ['10000052', 'burst', 'bloom'], ['10000023', 'burst'], ['10000025', 'burst'], ['10000056', 'burst'],
+      ['10000065', 'bloom'], ['10000073', 'mastery'], ['10000047', 'support'],
+      ['10000046', 'vitality'], ['10000060', 'vitality'], ['10000087', 'vitality'],
+      ['10000030', 'shield'], ['10000057', 'defense'],
+    ].map(([id, ...modes]) => [id, modes]))
+    const rollSize = { cr: 3.3, cd: 6.6, atk: 4.96, hp: 4.96, def: 6.2, er: 5.5, em: 19.8 }
+    const statKeys = new Map([
+      ['暴击率', 'cr'], ['暴击伤害', 'cd'], ['元素充能效率', 'er'], ['元素精通', 'em'],
+      ['生命值', 'hp'], ['攻击力', 'atk'], ['防御力', 'def'],
+      ['crit rate', 'cr'], ['crit dmg', 'cd'], ['energy recharge', 'er'], ['elemental mastery', 'em'],
+      ['hp', 'hp'], ['atk', 'atk'], ['def', 'def'],
+    ])
+    // Remove floating-point noise at half-tenths (e.g. 44.949999999999996).
+    const tenth = n => Math.round(Number((n * 10).toFixed(10))) / 10
+    function artifactStat(stat, mainPos = null) {
+      if (!stat?.name || !/^\+?\d+(?:\.\d+)?%?$/.test(stat.value)) return null
+      const name = stat.name.trim().toLowerCase(), percent = stat.value.endsWith('%')
+      let key = statKeys.get(name)
+      if (!key && mainPos === 4 && percent && /^(?:[水火冰雷草风岩]元素伤害加成|物理伤害加成|(?:pyro|hydro|cryo|electro|dendro|anemo|geo|physical) dmg bonus)$/.test(name)) key = name
+      if (!key && mainPos === 5 && percent && ['治疗加成', 'healing bonus'].includes(name)) key = 'heal'
+      if (!key) return null
+      if (['hp', 'atk', 'def'].includes(key)) {
+        if (!percent) key += 'Flat'
+      } else if (percent === (key === 'em')) return null
+      const value = parseFloat(stat.value)
+      // Flat rolls and flat flower/plume mains are integers. Other slots never have flat HP/ATK/DEF mains.
+      if (key.endsWith('Flat') && !Number.isInteger(value)) return null
+      if (mainPos === 1 && key !== 'hpFlat' || mainPos === 2 && key !== 'atkFlat') return null
+      if (mainPos >= 3 && key.endsWith('Flat')) return null
+      if (mainPos && (key === 'er' && mainPos !== 3 || ['cr', 'cd'].includes(key) && mainPos !== 5)) return null
+      return value > 0 && Number.isFinite(value) ? { key, value, percent, name: stat.name, raw: stat.value } : null
+    }
+
+    function rateArtifact(item, mode) {
+      const main = artifactStat(item?.main, item?.pos), subs = new Map()
+      const unavailable = { score: null, grade: null, cv: null, main, subs: null }
+      const minimum = item?.rarity == null || item.level == null ? 4
+        : Math.min(4, Math.max(0, item.rarity - 2) + Math.floor(item.level / 4))
+      if (!item?.subs?.length || item.subs.length < minimum) return unavailable
+      for (const raw of item.subs) {
+        const s = artifactStat(raw)
+        if (!s || s.key === main?.key || subs.has(s.key)) return unavailable
+        subs.set(s.key, s)
+      }
+      const cv = tenth(2 * (subs.get('cr')?.value ?? 0) + (subs.get('cd')?.value ?? 0))
+      const weights = artifactModes[mode]
+      if (!weights || !main) return { ...unavailable, subs, cv }
+      let score = 0
+      for (const [key, weight] of Object.entries(weights)) {
+        score += (subs.get(key)?.value ?? 0) / rollSize[key] * 6.6 * weight / 100
+      }
+      const max = mode === 'bloom' && main.key === 'em' ? 187 : mode === 'shield' && main.key === 'hp' ? 46.6 : 0
+      if (max) score += 40 * Math.min(1, main.value / max)
+      score = tenth(score)
+      const grade = artifactGrades.find(([, min]) => score >= min)?.[0] ?? 'C'
+      return { score, grade, cv, main, subs }
+    }
+
+    // A four-piece bonus can only be lost if exactly three matching pieces remain.
+    function mayBreakFour(remaining, current, next) {
+      const sets = current ? [current] : [...new Set(remaining.map(a => a.set))]
+      const missing = remaining.filter(a => !a.set).length
+      return sets.some(set => {
+        if (set && set === next) return false
+        const known = set ? remaining.filter(a => a.set === set).length : 0
+        return known <= 3 && known + missing >= 3
+      })
+    }
+
+    function artifactChoices(characters, details, owner, pos, mode, lock) {
+      const worn = details.get(owner.id)?.artifacts ?? []
+      const current = worn.find(a => a.pos === pos)
+      if (!current) return { worn, choices: [] }
+      const before = rateArtifact(current, mode)
+      const remaining = worn.filter(a => a !== current)
+      const count = worn.filter(a => a.set === current.set).length
+      const unknown = worn.some(a => !a.set)
+      const choices = []
+      let filtered = false
+      for (const hero of characters) {
+        if (hero.id === owner.id) continue
+        const item = details.get(hero.id)?.artifacts?.find(a => a.pos === pos)
+        if (!item) continue
+        const same = current.set && current.set === item.set
+        const loss = same ? 0 : unknown || !item.set ? null : count === 2 || count === 4 ? count : 0
+        if (lock && (loss === 4 || loss === null && mayBreakFour(remaining, current.set, item.set))) {
+          filtered = true
+          continue
+        }
+        const rating = rateArtifact(item, mode)
+        const diff = rating.score == null || before.score == null ? null : tenth(rating.score - before.score)
+        const mainOK = Boolean(rating.main && rating.main.key === before.main?.key && rating.main.value >= before.main.value)
+        choices.push({ owner: hero, item, rating, loss, diff, mainOK, recommend: loss === 0 && mainOK && diff > 0 })
+      }
+      choices.sort((a, b) => (b.rating.score ?? -1) - (a.rating.score ?? -1) || Number(a.owner.id) - Number(b.owner.id))
+      return { worn, current, before, choices, filtered }
+    }
+
+    function setWarning(t, set, loss) {
+      if (loss == null) return t('artUnknown')
+      return loss ? fill(t('artRisk'), { set, n: loss }) : ''
+    }
+
     function gameIcon(item) {
       return h('span', { className: 'mys-avatar', 'aria-hidden': true }, Array.from(item.name || '—')[0],
         item.icon ? h('img', { key: item.icon, src: item.icon, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onError: e => { e.currentTarget.hidden = true } }) : null)
     }
 
-    function gearCard(t, item, owner, jump) {
+    const points = n => n == null ? '—' : n.toFixed(1)
+    function artifactGrade(t, rating) {
+      return rating.grade ? h('span', { className: 'mys-grade' },
+        h('span', { className: 'mys-tag', 'data-grade': rating.grade }, rating.grade), points(rating.score)) : h('small', null, t(rating.cv == null || !rating.main ? 'artNA' : 'artChoose'))
+    }
+
+    function artifactDelta(n, percent = false) {
+      return h('strong', { 'data-sign': n > 0 ? 'up' : n < 0 ? 'down' : undefined },
+        n == null ? '—' : `${n > 0 ? '+' : ''}${points(n)}${percent ? '%' : ''}`)
+    }
+
+    function artifactComparison(t, current, owner, before, candidate, mode) {
+      const after = candidate?.rating
+      function card(title, item, hero, rating) {
+        return h('div', { className: 'mys-gs-detail' }, h('strong', null, `${t(title)} · ${hero.name}`),
+          h('div', { className: 'mys-gs-item' }, gameIcon(item), h('div', { className: 'mys-character-info' },
+            h('strong', null, item.name || t('gsUnknown')), artifactGrade(t, rating))),
+          h('span', { className: 'mys-card-desc' }, [item.set, item.rarity && `${item.rarity}★`, item.level != null && `+${item.level}`].filter(Boolean).join(' · ')),
+          h('strong', null, statLabel(item.main) || t('gsMissing')),
+          !rating.subs && h('div', { className: 'mys-gs-sub' }, item.subs?.map(statLabel).join(' · ') || t('artNA')))
+      }
+      function row(key, label, a, b, percent = false, left = points(a), right = points(b)) {
+        return h('tr', { key }, h('th', { scope: 'row' }, label), h('td', null, left),
+          candidate && h('td', null, right), candidate && h('td', null, artifactDelta(a == null || b == null ? null : tenth(b - a), percent)))
+      }
+      const keys = new Set([...(before.subs?.keys() ?? []), ...(after?.subs?.keys() ?? [])])
+      const warning = candidate && setWarning(t, current.set, candidate.loss)
+      const verdict = candidate && (warning || (!mode ? t('artChoose') : candidate.diff == null ? t('artNA')
+        : !candidate.mainOK ? t('artTrade') : t(candidate.recommend ? 'artReplace' : 'artKeep')))
+      return h('div', { className: 'mys-gs-block', 'aria-live': 'polite' },
+        h('div', { className: candidate ? 'mys-art-duo' : undefined }, card('artNow', current, owner, before),
+          candidate && card('artNext', candidate.item, candidate.owner, after)),
+        h('table', { className: 'mys-art-table' }, h('thead', null, h('tr', null,
+          (candidate ? ['artSub', 'artNow', 'artNext', 'artDelta'] : ['artSub', 'artNow']).map(k => h('th', { key: k, scope: 'col' }, t(k))))),
+        h('tbody', null, [...keys].map(key => {
+          const a = before.subs?.get(key), b = after?.subs?.get(key), s = a ?? b
+          return row(key, s.name + (s.percent && ['atk', 'hp', 'def'].includes(key) ? ' %' : ''),
+            before.subs ? a?.value ?? 0 : null, after?.subs ? b?.value ?? 0 : null, s.percent, a?.raw ?? '—', b?.raw ?? '—')
+        }), row('cv', t('artCV'), before.cv, after?.cv), row('score', t('artScore'), before.score, after?.score))),
+        candidate && h('div', { className: 'mys-art-note' },
+          h('strong', { className: candidate.loss !== 0 ? 'mys-art-warn' : undefined },
+            candidate.loss !== 0 || candidate.diff != null && !candidate.mainOK ? `${t('artKeep')} · ${verdict}` : verdict),
+          candidate.loss === 0 && ` · ${t('artSafe')}`, h('div', null, fill(t('artOwner'), { name: candidate.owner.name }))))
+    }
+
+    function artifactPanel(t, characters, details, owner, view, update, back) {
+      const { pos, lock, pick } = view, presets = artifactDefaults.get(owner.id) ?? []
+      const preferred = presets[0] ?? ''
+      const mode = view.mode ?? preferred, weights = artifactModes[mode]
+      const { worn, current, before, choices, filtered } = artifactChoices(characters, details, owner, pos, mode, lock)
+      const activeSets = new Map()
+      for (const a of worn) if (a.set) activeSets.set(a.set, (activeSets.get(a.set) ?? 0) + 1)
+      const missing = characters.filter(c => !details.get(c.id)?.artifacts).length
+      const selected = choices.find(c => c.owner.id === pick) ?? choices[0]
+      const change = patch => update({ ...view, pick: null, ...patch })
+      const modes = presets.length > 1 ? presets : Object.keys(artifactModes)
+      return h('section', { className: 'mys-art', 'aria-label': t('artOpen') },
+        h('div', { className: 'mys-plan-head' }, h(Button, { size: 'sm', onClick: () => update(null) }, t(back)),
+          h(Button, { size: 'sm', onClick: () => update({ id: owner.id, start: view.start, pos: view.start, lock: false }) }, t('artReset'))),
+        h('div', { className: 'mys-plan-head mys-art-head' },
+          h('div', { className: 'mys-gs-item' }, gameIcon(owner), h('div', { className: 'mys-character-info' }, h('strong', null, owner.name),
+            [owner.level && `Lv. ${owner.level}`, ...[...activeSets].filter(([, n]) => n >= 2).map(([set, n]) => fill(t('artSet'), { set, n }))].filter(Boolean).join(' · '))),
+          h('div', { className: 'mys-gs-detail' }, h('span', null, t(mode && mode === preferred ? 'artAuto' : 'artManual'), ' · ', t('artMode')),
+            modes.length === 2 ? h('div', { className: 'mys-switcher' }, modes.map(m => h(Button, { key: m, size: 'sm', 'aria-pressed': m === mode, onClick: () => change({ mode: m }) }, t(`art_${m}`))))
+              : gameSelect(t('artMode'), mode, [...(preferred ? [] : [['', t('artChoose')]]), ...modes.map(m => [m, t(`art_${m}`)])], mode => change({ mode })))),
+        h('details', null, h('summary', null, t('artRules')), h('p', null, t('artFormula')),
+          h('p', null, artifactGrades.map(([grade, min]) => `${grade} ≥ ${min}`).join(' · '), ' · ', t('artScale')),
+          weights && h('p', null, `${t('artWeights')} · `, Object.entries(weights).map(([k, w]) => `${t(`art_${k}`)} ${w}%`).join(' · '))),
+        h('div', { className: 'mys-art-slots' }, positions.map(p => {
+          const item = worn.find(a => a.pos === p), label = t(`gsPos${p}`)
+          return h('button', { key: p, type: 'button', className: 'mys-gs-block', 'aria-pressed': pos === p, 'aria-label': label, onClick: () => change({ pos: p }) },
+            h('span', { className: 'mys-gs-item' }, item && gameIcon(item), h('span', { className: 'mys-character-info' },
+              h('strong', null, label), item ? artifactGrade(t, item === current ? before : rateArtifact(item, mode)) : t('gsNoGear'))))
+        })),
+        h('div', { className: 'mys-plan-head' }, h('strong', null, `${t(`gsPos${pos}`)} · ${t('artOpen')}`),
+          h(Button, { size: 'sm', variant: lock ? 'primary' : 'outline', 'aria-pressed': lock, onClick: () => change({ lock: !lock, pick }) }, t('artLock'))),
+        missing > 0 && h('div', { className: 'mys-card-desc' }, fill(t('gsUnreported'), { n: missing })),
+        !current ? h('div', { className: 'mys-gs-block' }, t('gsNoGear')) : h('div', { className: 'mys-art-body' },
+          artifactComparison(t, current, owner, before, selected, mode),
+          h('aside', { className: 'mys-gs-block' }, h('div', { className: 'mys-plan-head' }, h('strong', null, fill(t('artCandidates'), { n: choices.length })),
+            h('small', null, t(mode ? 'artOrder' : 'artChoose'))),
+          !choices.length ? t(filtered ? 'artFiltered' : 'artNone') : h('div', { className: 'mys-art-list' }, choices.map(c =>
+            h('button', { key: c.owner.id, type: 'button', className: 'mys-gs-block', 'aria-pressed': c === selected,
+              'aria-label': fill(t('artPick'), { name: c.owner.name }), onClick: () => change({ pick: c.owner.id }) },
+            h('span', { className: 'mys-gs-item' }, gameIcon(c.owner), h('span', { className: 'mys-character-info' }, h('strong', null, c.owner.name),
+              [c.item.name, mainLabel(c.item)].filter(Boolean).join(' · ')), artifactDelta(c.diff)),
+            h('span', { className: 'mys-plan-head' }, artifactGrade(t, c.rating),
+              c.loss !== 0 ? h('small', { className: 'mys-art-warn' }, setWarning(t, current.set, c.loss))
+                : c.recommend && h('small', { 'data-sign': 'up' }, t('artReplace')))))))),
+        h('div', { className: 'mys-card-desc' }, t('artScope')))
+    }
+
+    function gearCard(t, item, owner, jump, compare) {
       const pos = item.pos
       const kind = pos ? t(`gsPos${pos}`) : t(weaponTypes.includes(item.type) ? `gsType${item.type}` : 'gsUnknown')
       const info = [kind, item.rarity && `${item.rarity}★`, item.level != null && `${pos ? '+' : 'Lv. '}${item.level}`,
@@ -1799,10 +2054,12 @@ window.__ModuleLoader__.load({
           h('strong', null, item.name || t('gsUnknown')), h('span', null, info.filter(Boolean).join(' · ')))),
         pos ? h('strong', null, statLabel(item.main) || t('gsMissing')) : null,
         pos ? h('div', { className: 'mys-gs-sub' }, item.subs?.map((s, i) => h('span', { key: i }, statLabel(s)))) : null,
-        owner ? h(Button, { size: 'sm', onClick: () => jump(owner.id) }, fill(t('gsOwner'), { name: owner.name })) : null)
+        pos && compare ? h('div', { className: 'mys-plan-head' }, artifactGrade(t, rateArtifact(item, artifactDefaults.get(owner.id)?.[0])),
+          h(Button, { size: 'sm', 'aria-label': fill(t('artEntry'), { name: owner.name, slot: kind }), onClick: () => compare(owner.id, pos) }, t('artOpen'))) : null,
+        jump ? h(Button, { size: 'sm', onClick: () => jump(owner.id) }, fill(t('gsOwner'), { name: owner.name })) : null)
     }
 
-    function characterDetail(t, hero, data, back) {
+    function characterDetail(t, hero, data, back, compare) {
       return h('section', { className: 'mys-gs-detail', 'aria-label': hero.name },
         h('div', { className: 'mys-plan-head' }, h('h2', null, hero.name), h(Button, { size: 'sm', onClick: back }, t('gsBack'))),
         h('div', { className: 'mys-card-desc' }, [hero.level && `Lv. ${hero.level}`, hero.constellation != null && fill(t('rosterCons'), { n: hero.constellation }),
@@ -1812,11 +2069,11 @@ window.__ModuleLoader__.load({
           h('h3', null, t('gsWeapons')), data.weapon ? gearCard(t, data.weapon) : t('gsMissing'),
           h('h3', null, t('gsArtifacts')), positions.map(pos => {
             const piece = data.artifacts?.find(a => a.pos === pos)
-            return piece ? gearCard(t, piece) : h('div', { key: pos, className: 'mys-gs-block' }, `${t(`gsPos${pos}`)} · ${t(data.artifacts ? 'gsNoGear' : 'gsMissing')}`)
+            return piece ? gearCard(t, piece, hero, null, compare) : h('div', { key: pos, className: 'mys-gs-block' }, `${t(`gsPos${pos}`)} · ${t(data.artifacts ? 'gsNoGear' : 'gsMissing')}`)
           })))
     }
 
-    function equipmentView(t, weapons, characters, details, filters, update, jump) {
+    function equipmentView(t, weapons, characters, details, filters, update, jump, compare) {
       const missing = details ? [...details.values()].filter(data => !data[weapons ? 'weapon' : 'artifacts']).length : 0
       const items = characters.flatMap(owner => {
         const data = details?.get(owner.id)
@@ -1838,7 +2095,7 @@ window.__ModuleLoader__.load({
             h('input', { type: 'search', className: 'mys-input', 'aria-label': t('gsWeaponQuery'), placeholder: t('gsWeaponQuery'), value: filters.q ?? '', onChange: e => update({ ...filters, q: e.target.value }) }),
             select('gsType', 'type', weaponTypes, n => t(`gsType${n}`)), select('gsRarity', 'stars', [5, 4, 3, 2, 1], n => `${n}★`)) : h(React.Fragment, null,
             select('gsSet', 'set', options(a => a.set)), select('gsSlot', 'pos', positions, n => t(`gsPos${n}`)), select('gsMain', 'main', options(mainLabel)))),
-          shown.length ? h('div', { className: 'mys-gs-grid' }, shown.map(({ item, owner }) => gearCard(t, item, owner, jump))) : t('gsNoMatch')))
+          shown.length ? h('div', { className: 'mys-gs-grid' }, shown.map(({ item, owner }) => gearCard(t, item, owner, jump, compare))) : t('gsNoMatch')))
     }
 
     const wishPools = ['100', '200', '301', '302', '500']
@@ -1997,6 +2254,11 @@ window.__ModuleLoader__.load({
         if (focus && page === 'gsCharacters' && visible) detailSection.current?.querySelector('.mys-gs-detail button')?.focus()
       }, [focus, page, visible])
       const [gearFilters, setGearFilters] = useState({})
+      const [comparison, setComparison] = useState(null)
+      useEffect(() => {
+        if (!visible) setComparison(null)
+        else if (comparison) detailSection.current?.querySelector('button')?.focus()
+      }, [visible, Boolean(comparison)])
       const detailRun = useRef(null)
       useEffect(() => () => { detailRun.current = null }, [])
       const [busy, setBusy] = useState(false)
@@ -2061,6 +2323,7 @@ window.__ModuleLoader__.load({
       }
 
       function choose(next) {
+        setComparison(null)
         setGearFilters({})
         setUid(next)
         setSnapshot(snapshots.current.get(next) ?? null)
@@ -2092,6 +2355,7 @@ window.__ModuleLoader__.load({
       }
 
       function remember(next) {
+        setComparison(null)
         snapshots.current.set(next.profile.uid, next)
         setSnapshot(next)
       }
@@ -2219,9 +2483,11 @@ window.__ModuleLoader__.load({
       const locked = Boolean(restoring || busy || challenge)
       const hero = shown.find(c => c.id === focus)
       const details = snapshot?.details ?? snapshot?.pending
+      const target = comparison && characters.find(c => c.id === comparison.id)
+      const compare = (id, pos) => setComparison({ id, pos, start: pos, lock: false })
       const openHero = id => { resetFilters(); setFocus(id); setPage('gsCharacters') }
       return h('section', { className: 'mys-page-section mys-gs', 'aria-label': t('rosterTab'), 'aria-busy': Boolean(restoring || busy) },
-        h('div', { ref: navigation }, gameNav(t, page, setPage)),
+        h('div', { ref: navigation }, gameNav(t, page, next => { setComparison(null); setPage(next) })),
         h('div', { className: 'mys-plan-head' },
         profiles.length > 1 ? h('div', { className: 'mys-roster-tools' },
           h('select', { className: 'mys-input', 'aria-label': t('rosterServer'), disabled: locked, value: uid, onChange: e => choose(e.target.value) },
@@ -2261,8 +2527,10 @@ window.__ModuleLoader__.load({
         details && details.size < characters.length ? h('div', { className: 'mys-card-desc' }, t('gsPartial')) : null,
         h(WishPanel, { key: snapshot?.rosterId ?? uid, visible: page === 'gsWishes', accountRevision, snapshot, bound: profiles.find(p => p.uid === uid), t, locked }),
         page === 'gsWishes' ? null : !snapshot ? h('div', { className: 'mys-gs-block' }, t('gsStep')) : !characters.length ? t('rosterEmpty') :
+        target && details?.get(target.id)?.artifacts ? h('div', { ref: detailSection },
+          artifactPanel(t, characters, details, target, comparison, setComparison, page === 'gsArtifacts' ? 'artListBack' : 'artHeroBack')) :
         page === 'gsOverview' ? gameOverview(t, snapshot, filters => { resetFilters(filters); setPage('gsCharacters') }) :
-        page === 'gsWeapons' || page === 'gsArtifacts' ? equipmentView(t, page === 'gsWeapons', characters, details, gearFilters, setGearFilters, openHero) :
+        page === 'gsWeapons' || page === 'gsArtifacts' ? equipmentView(t, page === 'gsWeapons', characters, details, gearFilters, setGearFilters, openHero, compare) :
         page !== 'gsCharacters' ? null : h(React.Fragment, null,
           h('div', { className: 'mys-roster-tools' },
             h('input', { className: 'mys-input', type: 'search', 'aria-label': t('rosterSearch'), placeholder: t('rosterSearch'), value: search, onChange: e => setSearch(e.target.value) }),
@@ -2278,7 +2546,7 @@ window.__ModuleLoader__.load({
                 h('strong', null, c.name, c.element ? h('span', { className: 'mys-tag' }, t(`roster${c.element}`)) : null),
                 h('span', null, [c.level != null ? `Lv. ${c.level}` : null, stat('rosterStars', c.rarity)].filter(Boolean).join(' · ')),
                 h('span', null, [stat('rosterCons', c.constellation), stat('rosterFriend', c.friendship)].filter(Boolean).join(' · ')))))),
-              hero ? characterDetail(t, hero, details?.get(hero.id), () => setFocus(null)) : null)))
+              hero ? characterDetail(t, hero, details?.get(hero.id), () => setFocus(null), compare) : null)))
     }
 
     function Section({ t, __status }) {

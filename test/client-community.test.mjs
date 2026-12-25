@@ -9,7 +9,10 @@ import test from 'node:test'
 // Actual callbacks and element descriptions, not a DOM, React renderer, or live Host.
 const source = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8').replace(
   "      inject: ['slots', 'locale'],",
-  "      units: { createCheckinPanel: typeof createCheckinPanel === 'function' && createCheckinPanel, createConfigSaveQueue: typeof createConfigSaveQueue === 'function' && createConfigSaveQueue }, inject: ['slots', 'locale'],",
+  `      units: { createCheckinPanel: typeof createCheckinPanel === 'function' && createCheckinPanel,
+    createConfigSaveQueue: typeof createConfigSaveQueue === 'function' && createConfigSaveQueue,
+    rateArtifact: typeof rateArtifact === 'function' && rateArtifact,
+    artifactChoices: typeof artifactChoices === 'function' && artifactChoices }, inject: ['slots', 'locale'],`,
 )
 function harness({ respond = () => { throw new Error('Unexpected offline request') }, locale = 'zh', keepPanel = false } = {}) {
   let plugin, dictionaries, panel, verified
@@ -426,6 +429,225 @@ test('snapshots: failed refresh keeps equipment when final save fails or the ros
     await click('更新角色'); click('武器'); await click('更新详情')
     assert.match(text(render()), code === 'roster-storage' ? /无法读写.*上次详情.*装备者：安柏/ : /过期.*上次详情.*装备者：安柏/)
   }
+})
+
+const prop = (name, value) => ({ name, value })
+const flower = (crit, em, set = '绝缘之旗印') => ({ name: '明威之镡', pos: 1, set, level: 20, rarity: 5,
+  main: prop('生命值', '4780'), subs: [prop('暴击率', `${crit}%`), prop('暴击伤害', '21%'), prop('元素精通', `${em}`), prop('攻击力', '19')] })
+const fourPieces = () => [flower(3.5, 21), ...[2, 3, 5].map(pos => ({ pos, name: `部位${pos}`, set: '绝缘之旗印' })), { pos: 4, set: '乐团' }]
+
+test('artifact rating: score by play style, distinguish flat stats and round before grading', () => {
+  const { rateArtifact } = harness()
+  assert.equal(typeof rateArtifact, 'function')
+  const piece = flower(10.5, 21), rating = rateArtifact(piece, 'burst')
+  assert.equal(rating.cv, 42)
+  assert.equal(rating.score, 42)
+  assert.equal(rating.grade, 'SS')
+  assert.equal(rateArtifact(piece, 'bloom').score, 7)
+  assert.equal(rateArtifact(piece, '').score, null)
+  for (const [crit, grade] of [[12, 'SSS'], [9.5, 'SS'], [7, 'S'], [3.5, 'A'], [3.4, 'B']]) {
+    assert.equal(rateArtifact(flower(crit, 19), 'burst').grade, grade)
+  }
+  piece.subs[2] = prop('攻击力', '4.96%')
+  assert.equal(rateArtifact(piece, 'burst').score, 47)
+  piece.subs[2] = prop('元素充能效率', '5.5%')
+  assert.equal(rateArtifact(piece, 'burst').score, 47.9)
+  assert.equal(rateArtifact({ ...piece, pos: 3, main: prop('元素精通', '187') }, 'bloom').score, 40)
+  assert.equal(rateArtifact({ ...piece, pos: 3, main: prop('元素精通', '187') }, 'support').score, 2.6)
+  assert.equal(rateArtifact(flower(7, 63), 'bloom').grade, 'B')
+  assert.equal(rateArtifact(flower(7, 62), 'bloom').grade, 'C')
+})
+
+test('artifact rating: round half-tenths before assigning the grade without promoting just below it', () => {
+  const { rateArtifact } = harness()
+  const piece = { ...flower(3.5, 21), subs: [prop('暴击率', '3.5%'), prop('暴击伤害', '7.8%'), prop('元素充能效率', '5%'), prop('攻击力', '24.8%')] }
+  assert.equal(rateArtifact(piece, 'burst').score, 45)
+  assert.equal(rateArtifact(piece, 'burst').grade, 'SSS')
+  piece.subs[1].value = '7.7999%'
+  assert.equal(rateArtifact(piece, 'burst').score, 44.9)
+})
+
+test('artifact rating: unknown level or rarity never validates a partial set of substats', () => {
+  const { rateArtifact } = harness(), piece = flower(10.5, 19)
+  piece.subs.pop()
+  assert.equal(rateArtifact({ ...piece, level: 0 }, 'burst').score, 42)
+  for (const fields of [{ level: null }, { rarity: null, level: 4 }, { level: null, rarity: null }]) {
+    assert.equal(rateArtifact({ ...piece, ...fields }, 'burst').score, null)
+  }
+})
+
+test('artifact rating: missing, duplicate, malformed or incomplete stats cannot earn a grade', () => {
+  const { rateArtifact } = harness(), piece = flower(7, 19)
+  assert.equal(typeof rateArtifact, 'function')
+  for (const subs of [[], piece.subs.slice(0, 3), ...[prop('暴击率', '7'), prop('?', '19'), prop('暴击伤害', '12%'),
+    prop('暴击率', '-1%')].map(stat => [stat, ...piece.subs.slice(1)])]) {
+    assert.equal(rateArtifact({ ...piece, subs }, 'burst').score, null)
+  }
+  assert.equal(rateArtifact({ ...piece, main: null }, 'burst').grade, null)
+})
+
+test('artifact rating: slot-specific mains and fractional flat substats cannot silently lose percent units', () => {
+  const { rateArtifact, artifactChoices } = harness()
+  const heroes = [{ id: '1' }, { id: '2' }]
+  const sands = (crit, main, last) => {
+    const item = { ...flower(crit, 19), pos: 3, main }
+    item.subs[3] = last
+    return item
+  }
+  for (const [main, last] of [[prop('攻击力', '46.6'), prop('攻击力', '19')], [prop('防御力', '58'), prop('攻击力', '19')],
+    [prop('元素充能效率', '51.8%'), prop('攻击力', '5.8')], [prop('攻击力', '46.6'), prop('防御力', '19')]]) {
+    const details = new Map(heroes.map((h, i) => [h.id, { artifacts: [sands(i ? 10.5 : 3.5, main, last)] }]))
+    const [candidate] = artifactChoices(heroes, details, heroes[0], 3, 'burst', false).choices
+    assert.equal(candidate.recommend, false)
+    assert.equal(candidate.rating.score, null)
+  }
+  for (const [pos, main] of [[1, prop('生命值', '46.6%')], [2, prop('攻击力', '46.6%')], [3, prop('生命值', '46')],
+    [4, prop('防御力', '58.3')], [5, prop('攻击力', '46')]]) {
+    assert.equal(rateArtifact({ ...flower(7, 21), main, pos }, 'burst').score, null)
+  }
+  assert.equal(rateArtifact(sands(7, prop('攻击力', '46.6%'), prop('攻击力', '19')), 'burst').score, 35)
+})
+
+test('artifact choices: score for the target, never recommend a lost set bonus, worse or different main or a tie', () => {
+  const { artifactChoices } = harness()
+  assert.equal(typeof artifactChoices, 'function')
+  const heroes = ['1', '3', '2', '4'].map(id => ({ id })), worn = fourPieces(), alt = flower(10.5, 19, '饰金之梦')
+  const details = new Map([['1', { artifacts: worn }], ['2', { artifacts: [alt] }], ['3', { artifacts: [flower(7, 63)] }]])
+  const list = (mode = 'burst', lock = false) => artifactChoices(heroes, details, heroes[0], 1, mode, lock).choices
+  assert.equal(list().length, 2)
+  assert.equal(list()[0].owner.id, '2')
+  assert.equal(list()[0].loss, 4)
+  assert.equal(list()[0].recommend, false)
+  assert.equal(list()[1].recommend, true)
+  assert.equal(list('bloom')[0].owner.id, '3')
+  assert.equal(list('burst', true).length, 1)
+  worn[4].set = worn[0].set
+  assert.equal(list('burst', true)[0].recommend, true)
+  worn.splice(2)
+  assert.equal(list()[0].loss, 2)
+  assert.equal(list()[0].recommend, false)
+  alt.set = null
+  assert.equal(list()[0].recommend, false)
+  alt.set = worn[0].set
+  alt.main = prop('生命值', '4000')
+  assert.equal(list()[0].recommend, false)
+  worn.push({ ...flower(3.5, 21), pos: 3, main: prop('元素充能效率', '51.8%') })
+  details.get('2').artifacts.push({ ...alt, pos: 3, main: prop('攻击力', '46.6%') })
+  const [different] = artifactChoices(heroes, details, heroes[0], 3, 'burst', false).choices
+  assert.equal(different.diff, 14)
+  assert.equal(different.recommend, false)
+  Object.assign(alt, flower(3.5, 21))
+  assert.equal(list()[1].recommend, false)
+  Object.assign(alt, flower(7, 63))
+  assert.equal(list()[0].owner.id, '2')
+})
+
+test('artifact choices: an unknown set cannot break four untouched pieces or earn a recommendation', () => {
+  const { artifactChoices } = harness(), heroes = [{ id: '1' }, { id: '2' }]
+  const worn = [flower(3.5, 21, 'B'), ...[2, 3, 4, 5].map(pos => ({ pos, set: 'A' }))]
+  const details = new Map([['1', { artifacts: worn }], ['2', { artifacts: [flower(10.5, 21, null)] }]])
+  const locked = () => artifactChoices(heroes, details, heroes[0], 1, 'burst', true).choices
+  assert.equal(locked().length, 1)
+  assert.equal(locked()[0].recommend, false)
+  worn[0].set = 'A'
+  assert.equal(locked().length, 1)
+  worn[4].set = 'B'
+  assert.equal(locked().length, 0)
+})
+
+async function artifactView(onlyRisk = false) {
+  const characters = [{ id: '10000052', name: '雷电将军' }, { id: '10000023', name: '香菱' }, { id: '10000065', name: '久岐忍' }]
+  const pieces = [fourPieces(), [flower(10.5, 19)], [{ ...flower(7, 84, '饰金之梦'), name: '梦中的铁花' }]]
+  if (onlyRisk) pieces[1] = []
+  const snapshot = { ...savedRoster, previous: true, characters,
+    details: characters.map(({ id }, i) => ({ ...gsDetail(id), artifacts: pieces[i] })) }
+  const view = gameView(() => ({ ...bothServers, snapshots: [snapshot, bothServers.snapshots[1]] }))
+  view.render(); view.h.restore(); await settle()
+  return view
+}
+
+test('artifact panel: explicitly keep the current artifact when the only alternative breaks a set', async () => {
+  const { click, render } = await artifactView(true)
+  click('圣遗物'); click('替换推荐：雷电将军 · 生之花')
+  assert.match(text(render()), /建议保留.*拆掉.*4 件套/)
+  assert.doesNotMatch(text(render()), /推荐替换/)
+})
+
+test('artifact panel: list opens a comparison beyond filters, changes play style, protects sets and returns offline', async () => {
+  const { render, click, change, find, h } = await artifactView()
+  const before = h.requests.length
+  click('圣遗物'); change('套装', '绝缘之旗印')
+  assert.match(text(render()), /替换推荐/)
+  assert.doesNotMatch(text(render()), /梦中的铁花/)
+  click('替换推荐：雷电将军 · 生之花')
+  assert.match(text(render()), /上次详情.*自动推荐.*爆发输出.*评级说明/)
+  assert.match(text(render()), /当前.*雷电将军.*候选.*香菱.*双暴分.*\+14\.0.*推荐替换/)
+  assert.match(text(render()), /梦中的铁花/)
+  click('超绽放')
+  assert.match(text(render()), /候选.*久岐忍.*元素精通.*\+63.*拆掉.*4 件套/)
+  click('选择候选：香菱')
+  assert.match(text(render()), /候选.*香菱.*建议保留/)
+  click('保留四件套')
+  assert.doesNotMatch(text(render()), /久岐忍/)
+  click('死之羽')
+  assert.match(text(render()), /没有同部位候选/)
+  click('重置')
+  assert.equal(find('爆发输出').props['aria-pressed'], true)
+  assert.equal(find('生之花').props['aria-pressed'], true)
+  assert.equal(find('保留四件套').props['aria-pressed'], false)
+  click('返回圣遗物')
+  assert.equal(find('套装').props.value, '绝缘之旗印')
+  assert.equal(h.requests.length, before)
+})
+
+test('artifact panel: detail entry, incomplete data and server changes cannot carry recommendations across views', async () => {
+  const { render, click, change, find, h } = await artifactView()
+  click('圣遗物'); click('装备者：雷电将军')
+  assert.match(text(render()), /天赋.*替换推荐/)
+  click('替换推荐：雷电将军 · 死之羽')
+  assert.equal(find('死之羽').props['aria-pressed'], true)
+  for (const pos of ['生之花', '死之羽', '时之沙', '空之杯', '理之冠']) click(pos)
+  assert.match(text(render()), /数据不足/)
+  click('返回角色详情'); assert.match(text(render()), /天赋.*明威之镡/)
+  click('替换推荐：雷电将军 · 生之花'); click('概览'); click('角色')
+  assert.doesNotMatch(text(render()), /保留四件套/)
+  click('替换推荐：雷电将军 · 生之花'); change('原神区服', otherServer.uid)
+  assert.doesNotMatch(text(render()), /保留四件套|雷电将军|久岐忍/)
+  assert.equal(h.requests.length, 1)
+})
+
+test('artifact panel: no candidates does not hide unreported equipment or round away source values', async () => {
+  const piece = flower(7, 21)
+  piece.subs[3] = prop('攻击力', '4.96%')
+  const details = [{ ...gsDetail('1'), artifacts: [piece] }, { ...gsDetail('2'), artifacts: null }]
+  const { render, click, h } = gameView(() => ({ ...loadSaved, snapshots: [{ ...savedRoster, details }] }))
+  render(); h.restore(); await settle(); click('圣遗物'); click('替换推荐：琴 · 生之花')
+  assert.match(text(render()), /接口未提供 1 名角色的相关数据/)
+  assert.match(text(render()), /4\.96%/)
+  assert.match(text(render()), /没有同部位候选/)
+})
+
+test('artifact panel: Kazuha defaults to EM support rather than Hyperbloom', async () => {
+  const hero = { id: '10000047', name: '枫原万叶' }
+  const snapshot = { ...savedRoster, characters: [hero], details: [gsDetail(hero.id)] }
+  const { render, click, h, find } = gameView(() => ({ ...loadSaved, snapshots: [snapshot] }))
+  render(); h.restore(); await settle(); click('圣遗物'); click('替换推荐：枫原万叶 · 死之羽')
+  assert.equal(find('玩法').props.value, 'support')
+  assert.equal(h.rateArtifact(flower(7, 60), 'support').score, 20)
+})
+
+test('artifact panel: no default for an unknown hero, manual scoring works and reset clears it', async () => {
+  const details = savedRoster.details.map(d => ({ ...d, artifacts: [{ ...flower(7, 21), pos: 2, main: prop('攻击力', '311'),
+    subs: [prop('暴击率', '7%'), prop('暴击伤害', '21%'), prop('元素精通', '21'), prop('防御力', '19')] }] }))
+  const { render, click, h, change, find } = gameView(() => ({ ...loadSaved, snapshots: [{ ...savedRoster, details }] }))
+  render(); h.restore(); await settle(); click('圣遗物')
+  assert.match(text(render()), /替换推荐/)
+  click('替换推荐：琴 · 死之羽')
+  assert.equal(find('玩法').props.value, '')
+  assert.doesNotMatch(text(render()), /推荐替换/)
+  change('玩法', 'attack'); assert.match(text(render()), /建议保留/)
+  click('生之花'); assert.match(text(render()), /未装备/)
+  click('重置'); assert.equal(find('玩法').props.value, '')
 })
 
 test('Genshin: two steps, equipment filters and owner jump use the same detail batches', async () => {
