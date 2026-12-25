@@ -448,7 +448,7 @@ test('Genshin: two steps, equipment filters and owner jump use the same detail b
   assert.doesNotMatch(text(render()), /羽毛/)
   change('部位', '2')
   click('装备者：琴')
-  assert.match(text(render()), /琴.*天赋.*8.*试作斩岩.*羽毛/)
+  assert.match(text(render()), /琴.*天赋.*1 \/ 8 \/ 9.*试作斩岩.*羽毛/)
   assert.equal(h.requests.length, 4)
 })
 
@@ -647,6 +647,20 @@ test('Genshin: manual sync, local filters, same-profile stale data and account i
   assert.doesNotMatch(text(roster()), /500000002/)
 })
 
+test('Genshin: account and coin summary belongs only to daily check-in', () => {
+  const h = harness(), status = fixture()
+  status.login.accountName = '旅行者测试'
+  status.community.balance = { totalPoints: 1234, day: '2020-01-01' }
+  const main = () => h.render('section', () => h.tree(status))
+  const press = key => nodes(main()).find(n => n.type?.name === 'Button' && text(n) === h.t(key)).props.onClick()
+  assert.match(text(main()), /旅行者测试.*已登录.*米游币余额.*1234/)
+  press('rosterTab')
+  assert.equal(nodes(main()).some(n => n.props.className === 'mys-overview'), false)
+  assert.doesNotMatch(text(main()), /旅行者测试|已登录|米游币余额/)
+  press('checkinTab')
+  assert.match(text(main()), /旅行者测试.*已登录.*米游币余额.*1234/)
+})
+
 test('Genshin: show why sync is disabled and offer SMS login if only the record session expired', async () => {
   const status = fixture()
   status.running = true
@@ -695,6 +709,8 @@ test('Genshin: logout unmounts old roster even when status refresh is offline', 
   press('rosterTab')
   assert.equal(nodes(main()).some(n => n.type?.name === 'GenshinRoster'), false)
   assert.match(text(main()), /请先登录米游社/)
+  assert.equal(nodes(main()).some(n => n.props.className === 'mys-overview'), false)
+  assert.ok(nodes(main()).some(n => n.type?.name === 'Button' && text(n) === h.t('login')))
 })
 
 test('Genshin: a late settings reply cannot restore the previous account after SMS confirmation', async () => {

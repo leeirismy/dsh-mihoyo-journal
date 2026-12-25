@@ -389,7 +389,8 @@ test('roster: rely on explicit server acceptance, not whether the returned chall
   assert.equal(calls.length, 9)
 })
 
-const equip = id => ({ base: { id, weapon_type: 1 }, skills: [{ skill_type: 2, level: 8 }],
+const equip = id => ({ base: { id, weapon_type: 1 }, skills: [
+  { skill_type: 1, level: 6 }, { skill_type: 1, level: 8 }, { skill_type: 1, level: 13 }, { skill_type: 2, level: 1 }],
   weapon: { id: 321, name: '试作斩岩', level: 90, affix_level: 2, rarity: 4, icon, other: 'private' },
   relics: [{ pos: 2, set: { name: '角斗士' }, name: '羽毛', level: 20, rarity: 5,
     main_property: { property_type: 1, value: '311' }, sub_property_list: [{ property_type: 1, value: '5.8%' }] }] })
@@ -709,6 +710,34 @@ test('snapshots: verified list and details save only normalized results, not the
   assert.equal((await snapshots()).snapshots[0].details[0].id, '9')
   assert.doesNotMatch(fs.readFileSync(rosterFile(service), 'utf8'), /server-only|widget-id|user-validation|user-code|challenge/)
 })
+
+test('details: normal, skill and burst survive passive entries and snapshot reload', async t => {
+  const { sync, mock, details, finish, snapshots } = rosterSetup(t)
+  mock.record = () => rosterRows([10000003, 10000004, 10000005])
+  const list = await sync()
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [equip(10000003),
+    { ...equip(10000004), skills: [{ skill_type: '1', level: '1' }, { skill_type: 2, level: 1 },
+      { skill_type: 1, level: 0 }, { skill_type: 1, level: 10 }] },
+    { ...equip(10000005), skills: [{ skill_type: 2, level: 1 }] }] } })
+  const batch = await details(list)
+  const expected = [[6, 8, 13], [1, null, 10], [null, null, null]]
+  assert.deepEqual(batch.details.map(d => d.talents), expected)
+  assert.equal((await finish(batch)).ok, true)
+  assert.deepEqual((await snapshots()).snapshots[0].details.map(d => d.talents), expected)
+})
+
+test('details: alternate sprints never take the burst slot for Ayaka and Mona', async t => {
+  const { sync, mock, details } = rosterSetup(t)
+  mock.record = () => rosterRows([10000002, 10000041])
+  const list = await sync()
+  const active = (skill_id, level) => ({ skill_type: 1, skill_id, level })
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [
+    { ...equip(10000002), skills: [active(10024, 9), active(10018, 10), active(99999, 1), active(10019, 13)] },
+    { ...equip(10000041), skills: [active(10411, 1), active(10412, 7), active(10413, 1), active('10415', 8)] },
+  ] } })
+  assert.deepEqual((await details(list)).details.map(d => d.talents), [[9, 10, 13], [1, 7, 8]])
+})
+
 test('details: bounded batches are bound to the roster and cannot be replayed or redirected', async t => {
   const { calls, sync, mock, details, post, service } = rosterSetup(t)
   const ids = Array.from({ length: 21 }, (_, i) => i + 1)
@@ -722,7 +751,7 @@ test('details: bounded batches are bound to the roster and cannot be replayed or
   assert.equal(first.details.length, 20)
   assert.match(calls[2].url, /character\/detail$/)
   assert.deepEqual(JSON.parse(calls[2].body), { role_id: 100000001, server: 'cn_gf01', character_ids: ids.slice(0, 20) })
-  assert.deepEqual(first.details[0].talents, [null, 8, null])
+  assert.deepEqual(first.details[0].talents, [6, 8, 13])
   assert.equal(first.details[0].weapon.refinement, 2)
   assert.equal(first.details[0].artifacts[0].main.value, '311')
   assert.deepEqual(first.details[0].artifacts[0].subs, [{ name: '攻击力', value: '5.8%' }])

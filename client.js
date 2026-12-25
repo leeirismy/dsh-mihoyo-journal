@@ -2401,6 +2401,8 @@ window.__ModuleLoader__.load({
       const needsStoken = login.state === 'active' && login.hasStoken === false
       const communityRepair = login.state !== 'anonymous' && status?.community?.capability?.available === false
       const loginAction = reloginNeeded ? 'relogin' : needsStoken ? 'upgradeLogin' : login.state === 'anonymous' ? 'login' : null
+      const loginButton = status !== null && loginAction !== null
+        ? h(Button, { size: 'sm', onClick: loginFlow.startLogin, disabled: loginFlow.busy }, t(loginFlow.busy ? 'smsBusy' : loginAction)) : null
       const projectsText = config === null ? '' : [
         fill(t('gamesCount'), { count: Object.values(config.games ?? {}).filter((value) => value === true).length }),
         config?.community?.enabled === true ? t('dabieye') : null,
@@ -2422,7 +2424,7 @@ window.__ModuleLoader__.load({
             h(Button, { size: 'sm', 'aria-pressed': showRoster, onClick: () => setShowRoster(true) }, t('rosterTab'))),
           !showRoster && projectsText ? h('span', { className: 'mys-record-meta' }, projectsText) : null),
 
-        h('div', { className: 'mys-overview' },
+        !showRoster && h('div', { className: 'mys-overview' },
           h('div', { className: 'mys-account' },
             h('span', { className: 'mys-avatar', 'aria-hidden': true },
               login.accountName ? Array.from(login.accountName)[0] : h('svg', { viewBox: '0 0 24 24', width: 24, height: 24, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 },
@@ -2432,8 +2434,7 @@ window.__ModuleLoader__.load({
             status === null ? null : h('span', {
               className: 'mys-tag', 'data-tone': login.state === 'active' ? 'ok' : login.state === 'expired' ? 'error' : '',
             }, loginLabel),
-            status !== null && loginAction !== null
-              ? h(Button, { size: 'sm', onClick: loginFlow.startLogin, disabled: loginFlow.busy }, t(loginFlow.busy ? 'smsBusy' : loginAction)) : null),
+            loginButton),
           status !== null && login.state !== 'anonymous' ? h('div', { className: 'mys-coins' },
             h('svg', { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, 'aria-hidden': true },
               h('circle', { cx: 12, cy: 12, r: 9 }), h('path', { d: 'M12 7l4 5-4 5-4-5z' })),
@@ -2450,7 +2451,7 @@ window.__ModuleLoader__.load({
           t('gsCommunity'), h(Button, { size: 'sm', onClick: () => setShowRoster(false) }, t('checkinTab'))) : null,
         login.state === 'active' && validRevision(status.accountRevision)
           ? h(GenshinRoster, { key: status.accountRevision, accountRevision: status.accountRevision, visible: showRoster, running: status.running, t, refresh, startLogin: loginFlow.startLogin })
-          : showRoster && status ? h('div', { className: 'mys-page-section mys-gs' }, gameNav(t, guestPage, setGuestPage), t(guestPage), t('rosterLogin')) : null,
+          : showRoster && status ? h('div', { className: 'mys-page-section mys-gs' }, gameNav(t, guestPage, setGuestPage), t(guestPage), t('rosterLogin'), loginButton) : null,
         showRoster ? null : h(React.Fragment, null,
         needsStoken ? h('div', { className: 'mys-banner', 'data-tone': 'warn' }, `${t('noStoken')}${t('noStokenHint')}`) : null,
         communityRepair ? h('div', { className: 'mys-row' },
