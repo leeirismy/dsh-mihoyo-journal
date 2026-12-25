@@ -136,6 +136,12 @@ window.__ModuleLoader__.load({
 .mys-art-table th:first-child{width:32%;text-align:start}
 .mys-art-table thead{background:var(--dsw-alias-bg-layer-2)}
 .mys-art-note{background:var(--mys-soft);padding:10px;border-radius:9px;line-height:1.6}
+.mys-art-note,.mys-art-table :is(td,th),.mys-art details{overflow-wrap:anywhere}
+.mys-art-head .mys-switcher,.mys-art-limit{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.mys-art-limit .mys-input{width:104px}
+.mys-art-limit .mys-input[aria-invalid=true]{border-color:var(--dsw-alias-state-error-primary)}
+.mys-art-result{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:4px 0}
+.mys-art-result strong{font-size:17px}
 .mys-art-list{display:grid;gap:7px;max-height:52vh;overflow-y:auto;padding:3px}
 .mys-art-list .mys-character-info{flex:1}.mys-art-list .mys-avatar{width:34px;height:34px;border-radius:50%}
 @container mys (max-width:775px){.mys-art-slots .mys-gs-item{flex-direction:column;gap:5px;text-align:center}.mys-art-slots button.mys-gs-block{padding:8px 2px}.mys-art-slots .mys-grade{justify-content:center;font-size:12px}}
@@ -495,12 +501,24 @@ window.__ModuleLoader__.load({
       gsPos1: '生之花', gsPos2: '死之羽', gsPos3: '时之沙', gsPos4: '空之杯', gsPos5: '理之冠',
       artOpen: '替换推荐', artEntry: '替换推荐：{name} · {slot}', artListBack: '返回圣遗物', artHeroBack: '返回角色详情', artReset: '重置',
       artMode: '玩法', artAuto: '自动推荐', artManual: '手动选择', artChoose: '请选择玩法', artRules: '评级说明', artLock: '保留四件套',
+      artMains: '沙 / 杯 / 冠', artLocal: '本地玩法权重', artMiao: '喵喵基础权重', artC2: '二命及以上：攻击 100%', artSignature: '血染荒城：充能 −5 点',
+      artLauma: '输出：攻击 50%、双暴 100%', artFavonius: '西风系列：暴击率 100%', artSource: '参考喵喵 aeeb694f；本地适配分，不复刻原分。套装建议不加分。',
       art_burst: '爆发输出', art_attack: '攻击输出', art_vitality: '生命输出', art_defense: '防御输出', art_mastery: '精通输出', art_bloom: '超绽放', art_shield: '生命辅助',
       art_cr: '暴击率', art_cd: '暴击伤害', art_er: '充能效率', art_atk: '攻击力%', art_hp: '生命值%', art_def: '防御力%', art_em: '元素精通',
-      art_support: '精通辅助', artWeights: '词条权重', artFormula: '双暴分 = 副词条暴击率 × 2 + 暴击伤害。适配分按有效副词条的五星平均强化次数 × 权重 × 6.6 累加，固定攻防血不计。超绽放的精通主词条、生命辅助的生命百分比主词条按满级五星比例另计，最多 40 分。',
+      art_support: '精通辅助', artWeights: '词条权重', artFormula: '双暴分 = 副词条暴击率 × 2 + 暴击伤害。适配分按有效副词条的五星平均强化次数 × 权重 × 6.6 累加，固定攻防血不计。',
+      artMainBonus: '本玩法主词条折算：{stat}，按满级五星比例另计，最多 40 分。',
       artScale: '其余 C。只比较当前数值，分差不是伤害提升率。',
       artNow: '当前', artNext: '候选', artDelta: '变化', artCV: '双暴分', artScore: '适配分', artSub: '副词条', artNA: '数据不足',
-      artPick: '选择候选：{name}', artCandidates: '同部位候选 · {n}', artOrder: '按适配分降序', artNone: '没有同部位候选', artFiltered: '没有可确认保留四件套的候选，可关闭筛选查看。',
+      artPick: '选择候选：{name}', artCandidates: '同部位候选 · {n}', artOrder: '按建议类型、收益、适配分排序', artNone: '没有同部位候选', artFiltered: '没有可确认保留四件套的候选，可关闭筛选查看。',
+      artTier_dynamic: '动态推荐', artTier_score: '评分建议', artTier_compare: '仅对比', artProjection: '面板变化', artEffective: '有效暴击率', artOverflow: '暴击溢出',
+      artTotal_hp: '生命值', artTotal_atk: '攻击力', artTotal_def: '防御力', artLimit: '最低充能效率', artOptional: '选填', artLimitHint: '100–500%，留空不设',
+      artErInvalid: '请输入 100–500 之间的充能百分数', artErLow: '充能未达标', artErUnknown: '无法确认充能达标', artErDrop: '充能下降，请核对技能循环。',
+      artConflict: '角色与详情不一致，请重新更新详情', artConditions: '仅支持零命、70 级以上且对应天赋与元素已确认的基准', artConversion: '无法核实武器、套装或属性转化',
+      artUnmodeled: '此玩法暂未建模', artPartial: '面板字段不全，请更新详情', artNoPanel: '缺少面板，请更新详情', artImpossible: '基准为零或属性异常',
+      artNewSet: '新增套装效果无法核算', artNoGain: '预计单段收益未提高', artNoScore: '适配分未提高', artEstimate: '预计单段收益', artOnly: '仅评级',
+      artAssume: '静态面板 · 零命单段估算。计入自身基础提升、精通与有效双暴；不含队友及面板外的武器、套装增伤（含常驻）。实际排序可能不同，不代表整队输出。',
+      hit_sandrone: '冷凝射线 · 星超导 · 辉映，含攻转精通', hit_flins: '雷霆交响 · 月感电 · 初辉，含攻转精通', hit_nefer: '幻戏虚影一段 · 月绽放 · 初辉，零层帷幕',
+      hit_zibai: '灵驹飞踏第二段 · 月结晶 · 初辉，无太阴降', hit_odetteWind: '破晓终奏 · 星扩散 · 辉映，四层华彩与攻击增幅', hit_odetteIce: '破晓终奏 · 星超导 · 辉映，四层华彩与攻击增幅',
       artReplace: '推荐替换', artKeep: '建议保留', artRisk: '会拆掉「{set}」{n} 件套', artUnknown: '套装信息不足，暂不推荐', artTrade: '主词条不同或数值下降，请权衡',
       artSafe: '原有套装效果保留', artOwner: '这件目前由{name}装备。', artSet: '{set} · {n} 件', artScope: '仅对比当前区服已同步的穿戴装备，不含背包。不会更换装备。',
       gsType1: '单手剑', gsType10: '法器', gsType11: '双手剑', gsType12: '弓', gsType13: '长柄武器',
@@ -806,12 +824,24 @@ window.__ModuleLoader__.load({
       gsPos1: 'Flower', gsPos2: 'Plume', gsPos3: 'Sands', gsPos4: 'Goblet', gsPos5: 'Circlet',
       artOpen: 'Compare upgrades', artEntry: 'Compare upgrades: {name} · {slot}', artListBack: 'Back to artifacts', artHeroBack: 'Back to character', artReset: 'Reset',
       artMode: 'Play style', artAuto: 'Suggested', artManual: 'Manual', artChoose: 'Choose a play style', artRules: 'Rating guide', artLock: 'Keep 4-piece set',
+      artMains: 'Sands / Goblet / Circlet', artLocal: 'Local build weights', artMiao: 'Miao base weights', artC2: 'C2+: ATK 100%', artSignature: 'Bloodsoaked Ruins: ER −5 pts',
+      artLauma: 'DPS: ATK 50%, both CRIT stats 100%', artFavonius: 'Favonius: CRIT Rate 100%', artSource: 'Based on Miao aeeb694f. Local fit score, not an exact replica. No points for suggested sets.',
       art_burst: 'Burst DPS', art_attack: 'ATK DPS', art_vitality: 'HP DPS', art_defense: 'DEF DPS', art_mastery: 'EM DPS', art_bloom: 'Hyperbloom', art_shield: 'HP support',
       art_cr: 'CRIT Rate', art_cd: 'CRIT DMG', art_er: 'Energy Recharge', art_atk: 'ATK%', art_hp: 'HP%', art_def: 'DEF%', art_em: 'Elemental Mastery',
-      art_support: 'EM support', artWeights: 'Stat weights', artFormula: 'CV = 2 × CRIT Rate + CRIT DMG from substats. Each average 5-star roll earns its weight × 6.6 points. Flat ATK, DEF and HP do not count. EM mains for Hyperbloom and HP% mains for HP support earn up to 40 points relative to a maxed 5-star main stat.',
+      art_support: 'EM support', artWeights: 'Stat weights', artFormula: 'CV = 2 × CRIT Rate + CRIT DMG from substats. Each average 5-star roll earns its weight × 6.6 points. Flat ATK, DEF and HP do not count.',
+      artMainBonus: 'This build awards up to 40 points for a {stat} main stat, relative to a maxed 5-star artifact.',
       artScale: 'otherwise C. Current stats only. Differences are not damage gains.',
       artNow: 'Current', artNext: 'Candidate', artDelta: 'Change', artCV: 'Crit value', artScore: 'Fit score', artSub: 'Substats', artNA: 'Insufficient data',
-      artPick: 'Select candidate: {name}', artCandidates: 'Same slot · {n}', artOrder: 'Highest score first', artNone: 'No same-slot candidates', artFiltered: 'No confirmed 4-piece matches. Turn off the filter to see more.',
+      artPick: 'Select candidate: {name}', artCandidates: 'Same slot · {n}', artOrder: 'By tier, gain, then score', artNone: 'No same-slot candidates', artFiltered: 'No confirmed 4-piece matches. Turn off the filter to see more.',
+      artTier_dynamic: 'Dynamic upgrade', artTier_score: 'Score suggestion', artTier_compare: 'Compare only', artProjection: 'Panel changes', artEffective: 'Effective CRIT Rate', artOverflow: 'CRIT overflow',
+      artTotal_hp: 'HP', artTotal_atk: 'ATK', artTotal_def: 'DEF', artLimit: 'Minimum Energy Recharge', artOptional: 'Optional', artLimitHint: '100–500%; blank for none',
+      artErInvalid: 'Enter a percentage from 100 to 500', artErLow: 'Below recharge target', artErUnknown: 'Cannot verify recharge target', artErDrop: 'Recharge decreases. Check your rotation.',
+      artConflict: 'Character and details disagree. Update details.', artConditions: 'Requires C0, level 70+, confirmed talent and element', artConversion: 'Unverified weapon, set or stat conversion',
+      artUnmodeled: 'No model for this build', artPartial: 'Incomplete stats. Update details.', artNoPanel: 'Missing stats. Update details.', artImpossible: 'Zero baseline or invalid stats',
+      artNewSet: 'New set effect not modeled', artNoGain: 'No estimated hit improvement', artNoScore: 'No fit score improvement', artEstimate: 'Estimated hit gain', artOnly: 'Rating only',
+      artAssume: 'Static stats, one C0 hit. Includes innate base bonus, EM and effective CRIT. Excludes teammates and off-panel weapon/set bonuses, even permanent ones. Ranking may vary. Not team DPS.',
+      hit_sandrone: 'Condensation Ray · Stellar Superconduct · Radiance, ATK to EM', hit_flins: 'Thunderous Symphony · Lunar-Charged · Nascent Gleam, ATK to EM', hit_nefer: 'Phantasm I · Lunar-Bloom · Nascent Gleam, zero stacks',
+      hit_zibai: 'Spirit Steed II · Lunar-Crystallize · Nascent Gleam, no flat bonus', hit_odetteWind: 'Coda · Stellar Swirl · Radiance, 4 Splendor stacks and ATK multiplier', hit_odetteIce: 'Coda · Stellar Superconduct · Radiance, 4 Splendor stacks and ATK multiplier',
       artReplace: 'Suggested upgrade', artKeep: 'Keep current', artRisk: 'Breaks {set} ({n}-piece)', artUnknown: 'Unknown set bonus, no recommendation', artTrade: 'Different or lower main stat. Review the trade-off.',
       artSafe: 'Existing set bonuses preserved', artOwner: 'Currently equipped by {name}.', artSet: '{set} · {n} pieces', artScope: 'Only synced, equipped items on this server. Excludes inventory. No equipment is changed.',
       gsType1: 'Sword', gsType10: 'Catalyst', gsType11: 'Claymore', gsType12: 'Bow', gsType13: 'Polearm',
@@ -1843,12 +1873,279 @@ window.__ModuleLoader__.load({
       bloom: { em: 100 }, support: { em: 100, er: 40 }, shield: { hp: 100 },
     }
     const artifactGrades = [['SSS', 45], ['SS', 40], ['S', 35], ['A', 28], ['B', 21]]
-    const artifactDefaults = new Map([
-      ['10000052', 'burst', 'bloom'], ['10000023', 'burst'], ['10000025', 'burst'], ['10000056', 'burst'],
-      ['10000065', 'bloom'], ['10000073', 'mastery'], ['10000047', 'support'],
-      ['10000046', 'vitality'], ['10000060', 'vitality'], ['10000087', 'vitality'],
-      ['10000030', 'shield'], ['10000057', 'defense'],
-    ].map(([id, ...modes]) => [id, modes]))
+    // miao-plugin aeeb694f (MIT): hp, atk, def, cr, cd, em, elemental, physical, er, heal.
+    // The ordered style IDs are local; the first is the default. See docs/artifact-presets.md.
+    const weightRows = [
+      ['10000002', '神里绫华', [0, 85, 0, 100, 100, 0, 100, 0, 55, 0], 'attack burst'],
+      ['10000003', '琴', [0, 100, 0, 0, 0, 0, 0, 0, 100, 100], 'healAtk burst'],
+      ['10000006', '丽莎', [0, 75, 0, 0, 0, 0, 0, 0, 100, 0], 'energy aggravate'],
+      ['10000014', '芭芭拉', [100, 0, 0, 0, 0, 0, 0, 0, 55, 100], 'heal bloomCore'],
+      ['10000015', '凯亚', [0, 75, 0, 0, 0, 0, 0, 0, 100, 0], 'energy burst'],
+      ['10000016', '迪卢克', [0, 75, 0, 100, 100, 75, 100, 0, 0, 0], 'attack amplify'],
+      ['10000020', '雷泽', [0, 75, 0, 100, 100, 0, 100, 100, 0, 0], 'physical aggravate'],
+      ['10000021', '安柏', [0, 75, 0, 100, 100, 75, 100, 0, 0, 0], 'attack amplify'],
+      ['10000022', '温迪', [0, 100, 0, 100, 100, 0, 100, 0, 45, 0], 'attack support'],
+      ['10000023', '香菱', [0, 75, 0, 100, 100, 75, 100, 0, 100, 0], 'burst amplify'],
+      ['10000024', '北斗', [75, 0, 0, 0, 0, 0, 0, 0, 100, 0], 'shield burst'],
+      ['10000025', '行秋', [0, 75, 0, 100, 100, 0, 100, 0, 100, 0], 'burst energy'],
+      ['10000026', '魈', [0, 75, 0, 100, 100, 0, 100, 0, 55, 0], 'attack burst'],
+      ['10000027', '凝光', [0, 75, 0, 100, 100, 0, 100, 0, 30, 0], 'attack burst'],
+      ['10000029', '可莉', [0, 75, 0, 100, 100, 75, 100, 0, 30, 0], 'attack amplify'],
+      ['10000030', '钟离', [100, 0, 0, 0, 0, 0, 0, 0, 55, 0], 'shield burst'],
+      ['10000031', '菲谢尔', [0, 75, 0, 100, 100, 75, 100, 0, 50, 0], 'attack aggravate'],
+      ['10000032', '班尼特', [100, 0, 0, 0, 0, 0, 0, 0, 100, 100], 'heal burst'],
+      ['10000033', '达达利亚', [0, 75, 0, 100, 100, 75, 100, 0, 30, 0], 'attack amplify'],
+      ['10000034', '诺艾尔', [0, 0, 100, 0, 0, 0, 0, 0, 0, 99], 'healDef defense'],
+      ['10000035', '七七', [0, 100, 0, 0, 0, 0, 0, 0, 75, 100], 'healAtk burst'],
+      ['10000036', '重云', [0, 75, 0, 100, 100, 75, 100, 0, 55, 0], 'burst amplify'],
+      ['10000037', '甘雨', [0, 75, 0, 100, 100, 75, 100, 0, 0, 0], 'attack amplify'],
+      ['10000038', '阿贝多', [0, 0, 75, 100, 100, 0, 100, 0, 0, 0], 'defense skill'],
+      ['10000039', '迪奥娜', [100, 0, 0, 0, 0, 0, 0, 0, 100, 100], 'heal shield'],
+      ['10000041', '莫娜', [0, 75, 0, 100, 100, 75, 100, 0, 75, 0], 'burst amplify'],
+      ['10000042', '刻晴', [0, 75, 0, 100, 100, 0, 100, 0, 0, 0], 'attack aggravate'],
+      ['10000043', '砂糖', [0, 0, 0, 0, 0, 100, 0, 0, 100, 0], 'support attack'],
+      ['10000044', '辛焱', [0, 75, 75, 100, 100, 0, 100, 100, 0, 0], 'physical guardDef'],
+      ['10000045', '罗莎莉亚', [0, 75, 0, 100, 0, 0, 0, 0, 100, 0], 'critSupport burst'],
+      ['10000046', '胡桃', [80, 50, 0, 100, 100, 75, 100, 0, 0, 0], 'vitality hpVape'],
+      ['10000047', '枫原万叶', [0, 0, 0, 0, 0, 100, 0, 0, 75, 0], 'support attack'],
+      ['10000048', '烟绯', [0, 75, 0, 100, 100, 75, 100, 0, 30, 0], 'attack amplify'],
+      ['10000049', '宵宫', [0, 75, 0, 100, 100, 75, 100, 0, 0, 0], 'attack amplify'],
+      ['10000050', '托马', [100, 0, 0, 0, 0, 0, 0, 0, 100, 0], 'shield burgeon'],
+      ['10000051', '优菈', [0, 75, 0, 100, 100, 0, 40, 100, 55, 0], 'physical cryo'],
+      ['10000052', '雷电将军', [0, 75, 0, 100, 100, 0, 75, 0, 90, 0], 'burst bloom aggravate'],
+      ['10000053', '早柚', [0, 100, 0, 0, 0, 0, 0, 0, 100, 100], 'healAtk support'],
+      ['10000054', '珊瑚宫心海', [100, 0, 0, 0, 0, 75, 100, 0, 55, 100], 'heal bloomCore'],
+      ['10000055', '五郎', [0, 0, 75, 0, 0, 0, 0, 0, 100, 0], 'buffDef defense'],
+      ['10000056', '九条裟罗', [0, 75, 0, 100, 100, 0, 100, 0, 100, 0], 'burst energy'],
+      ['10000057', '荒泷一斗', [0, 50, 100, 100, 100, 0, 100, 0, 30, 0], 'defense defBurst'],
+      ['10000058', '八重神子', [0, 75, 0, 100, 100, 75, 75, 0, 55, 0], 'attack aggravate'],
+      ['10000059', '鹿野院平藏', [0, 75, 0, 100, 100, 30, 100, 0, 30, 0], 'attack support'],
+      ['10000060', '夜兰', [80, 0, 0, 100, 100, 0, 100, 0, 100, 0], 'vitality hpBurst'],
+      ['10000061', '绮良良', [100, 0, 0, 0, 0, 0, 0, 0, 75, 0], 'shield spread'],
+      ['10000062', '埃洛伊', [0, 75, 0, 100, 100, 0, 100, 0, 0, 0], 'attack burst'],
+      ['10000063', '申鹤', [0, 100, 0, 0, 0, 0, 0, 0, 100, 0], 'buffAtk burst'],
+      ['10000064', '云堇', [0, 0, 100, 0, 0, 0, 0, 0, 80, 0], 'buffDef defense'],
+      ['10000065', '久岐忍', [100, 0, 0, 0, 0, 100, 0, 0, 55, 100], 'bloom heal'],
+      ['10000066', '神里绫人', [50, 75, 0, 100, 100, 0, 100, 0, 30, 0], 'attack burst'],
+      ['10000067', '柯莱', [0, 0, 0, 0, 0, 0, 0, 0, 100, 0], 'energy burst'],
+      ['10000068', '多莉', [100, 0, 0, 0, 0, 0, 0, 0, 100, 100], 'heal bloom'],
+      ['10000069', '提纳里', [0, 75, 0, 100, 100, 90, 100, 0, 30, 0], 'spread mastery'],
+      ['10000070', '妮露', [100, 0, 0, 0, 0, 80, 0, 0, 30, 0], 'hpBuff bloomCore'],
+      ['10000071', '赛诺', [0, 75, 0, 100, 100, 75, 100, 0, 55, 0], 'aggravate attack'],
+      ['10000072', '坎蒂丝', [100, 0, 0, 0, 0, 0, 0, 0, 100, 0], 'hpBuff hpBurst'],
+      ['10000073', '纳西妲', [0, 55, 0, 100, 100, 100, 100, 0, 55, 0], 'mastery emBuff'],
+      ['10000074', '莱依拉', [100, 0, 0, 0, 0, 0, 0, 0, 75, 0], 'shield burst'],
+      ['10000075', '流浪者', [0, 80, 0, 100, 100, 0, 100, 0, 35, 0], 'attack burst'],
+      ['10000076', '珐露珊', [0, 75, 0, 100, 100, 0, 100, 0, 100, 0], 'burst energy'],
+      ['10000077', '瑶瑶', [100, 0, 0, 0, 0, 75, 0, 0, 100, 100], 'heal bloomCore'],
+      ['10000078', '艾尔海森', [0, 55, 0, 100, 100, 100, 100, 0, 35, 0], 'spread mastery'],
+      ['10000079', '迪希雅', [75, 75, 0, 100, 100, 100, 100, 0, 55, 0], 'burgeon burst'],
+      ['10000080', '米卡', [100, 0, 0, 0, 0, 0, 0, 0, 100, 100], 'heal hpBuff'],
+      ['10000081', '卡维', [0, 75, 0, 100, 100, 75, 100, 0, 75, 0], 'spread bloomCore'],
+      ['10000082', '白术', [100, 0, 0, 0, 0, 50, 0, 0, 100, 100], 'heal bloomCore'],
+      ['10000083', '琳妮特', [0, 75, 0, 0, 0, 0, 0, 0, 100, 0], 'energy burst'],
+      ['10000084', '林尼', [0, 75, 0, 100, 100, 0, 100, 0, 30, 0], 'attack burst'],
+      ['10000085', '菲米尼', [0, 75, 0, 100, 100, 0, 100, 100, 55, 0], 'physical cryo'],
+      ['10000086', '莱欧斯利', [0, 75, 0, 100, 100, 75, 100, 0, 45, 0], 'attack amplify'],
+      ['10000087', '那维莱特', [100, 0, 0, 100, 100, 0, 100, 0, 55, 0], 'vitality hpCrit'],
+      ['10000088', '夏洛蒂', [0, 100, 0, 0, 0, 0, 0, 0, 100, 100], 'healAtk burst'],
+      ['10000089', '芙宁娜', [100, 0, 0, 100, 100, 0, 95, 0, 100, 95], 'vitality heal'],
+      ['10000090', '夏沃蕾', [100, 0, 0, 0, 0, 0, 0, 0, 55, 55], 'heal burst'],
+      ['10000091', '娜维娅', [0, 75, 0, 100, 100, 0, 100, 0, 55, 0], 'attack burst'],
+      ['10000092', '嘉明', [0, 75, 0, 100, 100, 75, 100, 0, 55, 0], 'attack amplify'],
+      ['10000093', '闲云', [0, 100, 0, 0, 0, 0, 0, 0, 100, 75], 'healAtk attack'],
+      ['10000094', '千织', [0, 50, 75, 100, 100, 0, 100, 0, 55, 0], 'defense skill'],
+      ['10000095', '希格雯', [100, 0, 0, 100, 100, 0, 95, 0, 30, 100], 'vitality heal'],
+      ['10000096', '阿蕾奇诺', [0, 75, 0, 100, 100, 75, 100, 0, 30, 0], 'attack amplify'],
+      ['10000097', '赛索斯', [0, 30, 0, 100, 100, 100, 100, 0, 55, 0], 'aggravate attack'],
+      ['10000098', '克洛琳德', [0, 100, 0, 100, 100, 30, 100, 0, 35, 0], 'attack aggravate'],
+      ['10000099', '艾梅莉埃', [0, 100, 0, 100, 100, 30, 100, 0, 55, 0], 'attack burst'],
+      ['10000100', '卡齐娜', [0, 0, 75, 100, 100, 0, 100, 0, 75, 0], 'defense skill'],
+      ['10000101', '基尼奇', [0, 85, 0, 100, 100, 0, 100, 0, 50, 0], 'attack burst'],
+      ['10000102', '玛拉妮', [100, 0, 0, 100, 100, 100, 100, 0, 45, 0], 'vitality hpVape'],
+      ['10000103', '希诺宁', [0, 0, 100, 0, 0, 0, 0, 0, 100, 100], 'healDef defense'],
+      ['10000104', '恰斯卡', [0, 85, 0, 100, 100, 30, 85, 0, 40, 0], 'attack burst'],
+      ['10000105', '欧洛伦', [0, 75, 0, 100, 100, 50, 100, 0, 75, 0], 'attack aggravate'],
+      ['10000106', '玛薇卡', [0, 75, 0, 100, 100, 85, 100, 0, 0, 0], 'attack amplify'],
+      ['10000107', '茜特菈莉', [0, 50, 0, 50, 50, 100, 80, 0, 100, 0], 'emShield amplify'],
+      ['10000108', '蓝砚', [0, 100, 0, 0, 0, 30, 0, 0, 75, 0], 'guardAtk support'],
+      ['10000109', '梦见月瑞希', [0, 0, 0, 0, 0, 100, 0, 0, 75, 95], 'support healEm'],
+      ['10000110', '伊安珊', [0, 100, 0, 0, 0, 0, 0, 0, 100, 0], 'buffAtk burst'],
+      ['10000111', '瓦雷莎', [0, 90, 0, 100, 100, 0, 100, 0, 40, 0], 'attack burst'],
+      ['10000112', '爱可菲', [0, 100, 0, 100, 100, 0, 99, 0, 75, 95], 'healAtk burst'],
+      ['10000113', '伊法', [0, 75, 0, 0, 0, 100, 0, 0, 35, 100], 'support healEm'],
+      ['10000114', '丝柯克', [0, 100, 0, 100, 100, 0, 100, 0, 0, 0], 'attack normal'],
+      ['10000115', '塔利雅', [100, 0, 0, 0, 0, 0, 0, 0, 100, 0], 'shield burst'],
+      ['10000116', '伊涅芙', [0, 75, 0, 100, 100, 75, 0, 0, 40, 0], 'lunarCharge guardAtk'],
+      ['10000119', '菈乌玛', [0, 0, 0, 0, 0, 100, 0, 0, 100, 0], 'lunarSupport lunarBloom'],
+      ['10000120', '菲林斯', [0, 100, 0, 100, 100, 50, 0, 0, 50, 0], 'lunarCharge chargeCycle'],
+      ['10000121', '爱诺', [0, 0, 0, 0, 0, 100, 0, 0, 100, 0], 'emBuff energy'],
+      ['10000122', '奈芙尔', [0, 0, 0, 100, 100, 100, 0, 0, 20, 0], 'lunarBloom emCycle'],
+      ['10000123', '杜林', [0, 75, 0, 100, 100, 75, 100, 0, 20, 0], 'attack amplify'],
+      ['10000124', '雅珂达', [0, 100, 0, 0, 0, 0, 0, 0, 100, 100], 'healAtk burst'],
+      ['10000125', '哥伦比娅', [100, 0, 0, 100, 100, 75, 0, 0, 100, 0], 'lunarHp hpBuff'],
+      ['10000126', '兹白', [0, 0, 100, 100, 100, 60, 0, 0, 40, 0], 'lunarCrystal defCycle'],
+      ['10000127', '叶洛亚', [0, 0, 0, 0, 0, 100, 0, 0, 100, 0], 'emBuff energy'],
+      ['10000128', '法尔伽', [0, 100, 0, 100, 100, 0, 99, 0, 20, 0], 'attack burst'],
+      ['10000129', '洛恩', [0, 100, 0, 100, 100, 0, 100, 0, 30, 0], 'attack burst'],
+      ['10000130', '莉奈娅', [0, 0, 100, 100, 100, 50, 0, 0, 50, 99], 'lunarCrystal healDef'],
+      ['10000131', '尼可', [0, 100, 0, 0, 0, 0, 0, 0, 0, 0], 'buffAtk burst'],
+      ['10000132', '布伦妮', [0, 100, 0, 0, 0, 0, 0, 0, 100, 0], 'energy burst'],
+      ['10000133', '桑多涅', [0, 85, 0, 100, 100, 60, 0, 0, 50, 0], 'stellarIce starMaster'],
+      ['10000136', '米提亚', [0, 0, 0, 100, 100, 100, 0, 0, 50, 0], 'starMaster stellarIce'],
+      ['10000137', '瓦列里', [0, 100, 0, 0, 0, 0, 0, 0, 100, 0], 'guardAtk stellarIce'],
+      ['10000140', '沃雅妮莎', [100, 0, 0, 0, 0, 0, 0, 0, 0, 75], 'heal hpBuff'],
+      ['10000143', '薇斯纳', [0, 100, 0, 100, 100, 100, 0, 0, 50, 0], 'stellarWind starMasterWind'],
+      ['10000147', '达妮卡', [0, 100, 0, 0, 0, 0, 0, 0, 100, 0], 'guardAtk stellarIce'],
+      ['10000148', '阿罗夏', [0, 100, 0, 0, 0, 0, 0, 0, 100, 99], 'healAtk burst'],
+      ['10000149', '安娜丝塔夏', [0, 100, 0, 100, 100, 100, 0, 0, 45, 0], 'stellarIce starMaster'],
+      ['10000150', '奥黛塔', [0, 100, 0, 100, 100, 75, 0, 0, 20, 0], 'stellarWind stellarIce'],
+      ['20000000', '旅行者', [0, 75, 0, 100, 100, 0, 100, 0, 55, 0], 'elemental'],
+    ]
+    const byAvatar = new Map(weightRows.map(row => [row[0], row]))
+    const traveler = { Pyro: 'attack amplify', Hydro: 'attack burst', Anemo: 'support attack', Electro: 'energy aggravate',
+      Geo: 'burst attack', Dendro: 'energy spread', Cryo: 'cryo burst' }
+    const manekin = { ...traveler, Electro: 'attack aggravate', Dendro: 'spread burst' }
+    const segments = { '10000133:stellarIce': 'sandrone', '10000122:lunarBloom': 'nefer', '10000120:lunarCharge': 'flins',
+      '10000126:lunarCrystal': 'zibai', '10000150:stellarWind': 'odetteWind', '10000150:stellarIce': 'odetteIce' }
+
+    // Keep bilingual rules together. Keys are registered in the same dictionaries as the panel.
+    function artifactText(key, cn, english) {
+      zh[key] = cn
+      en[key] = english
+      return key
+    }
+    const mainPlans = {
+      atk: ['攻击 / 对应元素 / 双暴', 'ATK / Element / CRIT'], burst: ['充能或攻击 / 对应元素 / 双暴', 'ER or ATK / Element / CRIT'],
+      hp: ['生命 / 生命 / 生命', 'HP / HP / HP'], heal: ['生命或充能 / 生命 / 治疗', 'HP or ER / HP / Healing'],
+      healAtk: ['攻击或充能 / 攻击 / 治疗', 'ATK or ER / ATK / Healing'], healDef: ['防御或充能 / 防御 / 治疗', 'DEF or ER / DEF / Healing'],
+      hpDmg: ['生命 / 对应元素 / 双暴', 'HP / Element / CRIT'], hpBurst: ['充能或生命 / 生命 / 双暴', 'ER or HP / HP / CRIT'],
+      def: ['防御 / 对应元素 / 双暴', 'DEF / Element / CRIT'], defBuff: ['防御或充能 / 防御 / 防御', 'DEF or ER / DEF / DEF'],
+      em: ['精通 / 精通 / 精通', 'EM / EM / EM'], emEr: ['充能或精通 / 精通 / 精通', 'ER or EM / EM / EM'],
+      emDmg: ['精通 / 对应元素 / 双暴', 'EM / Element / CRIT'], emCrit: ['精通 / 精通 / 双暴', 'EM / EM / CRIT'],
+      emHeal: ['精通 / 精通 / 治疗', 'EM / EM / Healing'], er: ['充能 / 对应元素 / 暴击率', 'ER / Element / CRIT Rate'],
+      atkBuff: ['攻击或充能 / 攻击 / 攻击', 'ATK or ER / ATK / ATK'], phys: ['攻击 / 物伤 / 双暴', 'ATK / Physical / CRIT'],
+      star: ['攻击 / 攻击或精通 / 双暴', 'ATK / ATK or EM / CRIT'], crystal: ['防御 / 防御或精通 / 双暴', 'DEF / DEF or EM / CRIT'],
+      defEr: ['充能 / 防御 / 双暴', 'ER / DEF / CRIT'], atkEr: ['充能 / 攻击 / 双暴', 'ER / ATK / CRIT'],
+      emCycle: ['充能 / 精通 / 双暴', 'ER / EM / CRIT'], hpVape: ['精通 / 对应元素 / 双暴', 'EM / Element / CRIT'],
+    }
+    const setPlans = {
+      atk: ['角斗士的终幕礼', 'Gladiator’s Finale', '两件提高攻击', '2pc: ATK'],
+      normal: ['角斗士的终幕礼', 'Gladiator’s Finale', '四件，近战武器普攻', '4pc: sword, claymore or polearm Normal Attacks'],
+      er: ['绝缘之旗印', 'Emblem of Severed Fate', '两件补充能', '2pc: ER'],
+      burst: ['绝缘之旗印', 'Emblem of Severed Fate', '四件，根据充能提高爆发伤害', '4pc: ER boosts Burst damage'],
+      noblesse: ['昔日宗室之仪', 'Noblesse Oblige', '四件，施放爆发后增攻，不叠加', '4pc: team ATK after Burst; does not stack'],
+      heal: ['海染砗磲', 'Ocean-Hued Clam', '两件增加治疗加成', '2pc: Healing Bonus'],
+      hp: ['千岩牢固', 'Tenacity of the Millelith', '两件提高生命', '2pc: HP'],
+      def: ['华馆梦醒形骸记', 'Husk of Opulent Dreams', '两件提高防御', '2pc: DEF'],
+      em: ['流浪大地的乐团', 'Wanderer’s Troupe', '两件提高精通', '2pc: EM'],
+      bloom: ['乐园遗落之花', 'Flower of Paradise Lost', '四件，佩戴者触发绽放、超绽放或烈绽放', '4pc: wearer triggers Bloom, Hyperbloom or Burgeon'],
+      swirl: ['翠绿之影', 'Viridescent Venerer', '四件，前台扩散对应元素减抗', '4pc: Swirl on field to shred the swirled element’s RES'],
+      dendro: ['深林的记忆', 'Deepwood Memories', '四件，战技或爆发命中降低草抗', '4pc: Skill or Burst hits shred Dendro RES'],
+      phys: ['苍白之火', 'Pale Flame', '两件提高物伤', '2pc: Physical DMG'],
+      skill: ['黄金剧团', 'Golden Troupe', '四件，后台战技额外增伤', '4pc: extra off-field Skill DMG'],
+      cryo: ['冰风迷途的勇士', 'Blizzard Strayer', '两件提高冰伤', '2pc: Cryo DMG'],
+    }
+    for (const [id, values] of Object.entries(mainPlans)) artifactText(`main_${id}`, ...values)
+    for (const [id, [cn, english, why, when]] of Object.entries(setPlans)) {
+      artifactText(`set_${id}`, cn, english)
+      artifactText(`when_${id}`, why, when)
+    }
+    const critBuild = weights => ({ cr: 100, cd: 100, ...weights })
+    const builds = {}
+    function build(id, cn, english, reasonZh, reasonEn, mains, set, weights, mainBonus) {
+      builds[id] = { id, label: artifactText(`style_${id}`, cn, english), reason: artifactText(`reason_${id}`, reasonZh, reasonEn),
+        mains: `main_${mains}`, set: `set_${set}`, condition: `when_${set}`, weights, mainBonus }
+    }
+    build('attack', '攻击输出', 'ATK DPS', '以攻击倍率直伤为主', 'Direct ATK scaling', 'atk', 'atk', artifactModes.attack)
+    build('burst', '爆发输出', 'Burst DPS', '兼顾爆发与循环', 'Burst damage and uptime', 'burst', 'burst', artifactModes.burst)
+    build('normal', '普攻输出', 'Normal Attacks', '以前台普攻为主', 'On-field Normal Attacks', 'atk', 'normal', critBuild({ atk: 100 }))
+    build('amplify', '蒸发 / 融化', 'Vaporize / Melt', '自己触发增幅反应', 'Trigger amplifying reactions', 'emDmg', 'em', critBuild({ atk: 80, em: 85, er: 30 }))
+    build('physical', '物理输出', 'Physical DPS', '物理直伤为主', 'Prioritize physical hits', 'phys', 'phys', artifactModes.attack)
+    build('cryo', '冰伤输出', 'Cryo DPS', '优先冰元素直伤', 'Direct Cryo hits', 'atk', 'cryo', artifactModes.attack)
+    build('energy', '充能辅助', 'Burst uptime', '优先循环与后台功能', 'Prioritize utility and uptime', 'er', 'noblesse', { er: 100, cr: 55, atk: 35 })
+    build('critSupport', '暴击辅助', 'CRIT support', '兼顾暴击分享与循环', 'CRIT sharing and uptime', 'er', 'noblesse', { cr: 100, er: 90 })
+    build('buffAtk', '攻击辅助', 'ATK support', '优先攻击与技能覆盖', 'ATK scaling and uptime', 'atkBuff', 'atk', { atk: 100, er: 75 })
+    build('buffDef', '防御辅助', 'DEF support', '防御与辅助循环', 'DEF and support uptime', 'defBuff', 'er', { def: 100, er: 90 })
+    build('hpBuff', '生命辅助', 'HP support', '提高生命相关效果', 'HP-based utility', 'hp', 'hp', { hp: 100, er: 60 }, 'hp')
+    build('guardDef', '防御护盾', 'DEF shield', '按防御提高护盾', 'DEF-based shielding', 'defBuff', 'def', { def: 100, er: 65 })
+    build('guardAtk', '攻击护盾', 'ATK shield', '按攻击提高护盾', 'ATK-based shielding', 'atkBuff', 'atk', { atk: 100, er: 60 })
+    build('shield', '护盾辅助', 'HP shield', '提高生命护盾', 'HP-based shielding', 'hp', 'hp', { hp: 100, er: 55 }, 'hp')
+    build('emShield', '精通护盾', 'EM shield', '按精通提高护盾', 'EM-based shielding', 'emEr', 'em', artifactModes.support)
+    build('heal', '治疗辅助', 'Healing', '生命治疗与续航', 'HP-based healing', 'heal', 'heal', { hp: 100, er: 65, em: 30 })
+    build('healAtk', '攻击治疗', 'ATK healing', '按攻击提高治疗', 'ATK-based healing', 'healAtk', 'heal', { atk: 100, er: 85 })
+    build('healDef', '防御治疗', 'DEF healing', '按防御提高治疗', 'DEF-based healing', 'healDef', 'heal', { def: 100, er: 80 })
+    build('healEm', '精通治疗', 'EM healing', '按精通提高治疗', 'EM-based healing', 'emHeal', 'heal', { em: 100, er: 70 })
+    build('support', '精通辅助', 'Swirl support', '扩散与减抗', 'Swirl and RES shred', 'em', 'swirl', artifactModes.support)
+    build('emBuff', '精通增益', 'EM support', '优先精通相关增益', 'Prioritize EM utility', 'emEr', 'em', { em: 100, er: 85 })
+    build('bloom', '超绽放', 'Hyperbloom', '雷触发草原核', 'Trigger cores with Electro', 'em', 'bloom', artifactModes.bloom, 'em')
+    build('burgeon', '烈绽放', 'Burgeon', '火触发草原核', 'Trigger cores with Pyro', 'emEr', 'bloom', { em: 100, er: 65 }, 'em')
+    build('bloomCore', '绽放触发', 'Bloom trigger', '自身产核时堆精通', 'EM when creating cores', 'em', 'bloom', { em: 100, er: 45 }, 'em')
+    build('aggravate', '超激化', 'Aggravate', '雷击命中激化目标', 'Electro on Quickened enemies', 'emDmg', 'em', critBuild({ atk: 65, em: 100, er: 45 }))
+    build('spread', '蔓激化', 'Spread', '草伤命中激化目标', 'Dendro on Quickened enemies', 'emDmg', 'dendro', critBuild({ atk: 55, em: 90, er: 40 }))
+    build('mastery', '精通输出', 'EM DPS', '优先精通与双暴', 'EM and CRIT damage', 'emDmg', 'em', artifactModes.mastery)
+    build('vitality', '生命输出', 'HP DPS', '优先生命与双暴', 'Direct HP scaling', 'hpDmg', 'hp', artifactModes.vitality)
+    build('hpVape', '生命蒸发', 'HP Vaporize', '生命倍率，自身蒸发', 'HP-based Vaporize', 'hpVape', 'em', critBuild({ hp: 80, em: 95 }))
+    build('hpBurst', '生命爆发', 'HP Burst', '兼顾生命与循环', 'HP and Burst uptime', 'hpBurst', 'er', critBuild({ hp: 85, er: 90 }))
+    build('hpCrit', '生命直伤', 'HP goblet', '已有高增伤时改用生命杯', 'HP goblet with high DMG Bonus', 'hpBurst', 'hp', critBuild({ hp: 85, er: 35 }))
+    build('defense', '防御输出', 'DEF DPS', '优先防御倍率直伤', 'Direct DEF scaling', 'def', 'def', artifactModes.defense)
+    build('skill', '后台战技', 'Off-field Skill', '提高后台战技伤害', 'Off-field Skill damage', 'def', 'skill', critBuild({ def: 90, atk: 35 }))
+    build('defBurst', '防御循环', 'DEF uptime', '开爆发后站场', 'Stay on field after Burst', 'def', 'er', critBuild({ def: 95, er: 85 }))
+    build('lunarSupport', '月绽放辅助', 'Lunar-Bloom support', '精通增益与循环', 'EM buffs and uptime', 'emEr', 'dendro', { em: 100, er: 100 })
+    build('lunarBloom', '月绽放输出', 'Lunar-Bloom DPS', '精通驱动月绽放直伤', 'EM-based Lunar-Bloom hits', 'emCrit', 'em', critBuild({ em: 100, er: 40 }))
+    build('emCycle', '月绽放循环', 'Lunar-Bloom uptime', '精通输出兼顾充能', 'ER for EM-based damage', 'emCycle', 'er', critBuild({ em: 100, er: 85 }))
+    build('lunarCharge', '月感电', 'Lunar-Charged', '攻击驱动月感电直伤', 'ATK-based Lunar-Charged hits', 'star', 'atk', critBuild({ atk: 100, em: 65 }))
+    build('chargeCycle', '月感电循环', 'Lunar-Charged uptime', '优先补足爆发循环', 'Prioritize Burst availability', 'atkEr', 'er', critBuild({ atk: 90, er: 90, em: 50 }))
+    build('lunarHp', '月反应输出', 'Lunar DPS', '生命倍率月反应直伤', 'HP-based Lunar hits', 'hpBurst', 'hp', critBuild({ hp: 100, em: 75 }))
+    build('lunarCrystal', '月结晶', 'Lunar-Crystallize', '防御驱动月结晶直伤', 'DEF-based Lunar-Crystallize hits', 'crystal', 'def', critBuild({ def: 100, em: 60 }))
+    build('defCycle', '月结晶循环', 'Lunar-Crystallize uptime', '优先充能与防御', 'ER and DEF priority', 'defEr', 'er', critBuild({ def: 95, er: 80, em: 50 }))
+    build('stellarIce', '星超导', 'Stellar Superconduct', '冰雷队中侧重攻击与双暴', 'ATK and CRIT in Cryo/Electro teams', 'star', 'atk', critBuild({ atk: 100, em: 85, er: 30 }))
+    build('stellarWind', '星扩散', 'Stellar Swirl', '星扩散分支优先攻击与双暴', 'ATK and CRIT for Stellar Swirl', 'star', 'atk', critBuild({ atk: 100, em: 75 }))
+    build('starMaster', '星超导·精通', 'Stellar Superconduct · EM', '攻击充足时偏精通', 'EM with sufficient ATK', 'emCrit', 'em', critBuild({ em: 100, atk: 65, er: 45 }))
+    build('starMasterWind', '星扩散·精通', 'Stellar Swirl · EM', '攻击充足时偏精通', 'EM with sufficient ATK', 'emCrit', 'em', critBuild({ em: 100, atk: 65, er: 45 }))
+
+    // For these builds the sole weighted substat cannot roll alongside the matching main.
+    const supportMains = { '10000034:healDef': 'def', '10000067:energy': 'er', '10000131:buffAtk': 'atk', '10000140:heal': 'hp' }
+    const mainMax = { em: 187, hp: 46.6, atk: 46.6, def: 58.3, er: 51.8 }
+    const manualProfiles = Object.fromEntries(Object.entries(artifactModes).map(([id, weights]) =>
+      [id, { weights, mainBonus: builds[id]?.mainBonus }]))
+    const scoringProfile = mode => typeof mode === 'string' ? manualProfiles[mode] : mode
+
+    function artifactProfiles(hero, detail) {
+      const id = String(hero.id), element = detail?.panel?.element ?? (detail?.previous ? null : hero.element)
+      const isTraveler = ['10000005', '10000007', '20000000'].includes(id)
+      const local = ['10000117', '10000118'].includes(id)
+      const row = byAvatar.get(isTraveler ? '20000000' : id)
+      const styles = isTraveler ? traveler[element] : local ? manekin[element] : row?.[3]
+      if (typeof styles !== 'string') return []
+      const [hp, atk, def, cr, cd, em, , , er] = row?.[2] ?? []
+      const weapon = detail?.weapon?.name
+      return styles.split(' ').map((style, i) => {
+        const build = builds[style], adjustments = []
+        const original = !i && !local && !['bloom', 'burgeon'].includes(style) && (!isTraveler || style === 'attack')
+        const weights = original ? { hp, atk, def, cr, cd, em, er } : { ...build.weights }
+        if (!original) adjustments.push('artLocal')
+        if (id === '10000133' && detail?.panel?.constellation >= 2) {
+          weights.atk = 100
+          adjustments.push('artC2')
+        }
+        if (id === '10000120' && weapon === '血染荒城') {
+          weights.er -= 5
+          adjustments.push('artSignature')
+        }
+        if (id === '10000119' && style === 'lunarBloom') {
+          Object.assign(weights, { atk: 50, er: 100, cr: 100, cd: 100 })
+          adjustments.push('artLauma')
+        }
+        if (['西风剑', '西风大剑', '西风长枪', '西风猎弓', '西风秘典'].includes(weapon)) {
+          weights.cr = 100
+          adjustments.push('artFavonius')
+        }
+        const key = `${id}:${style}`
+        return { ...build, weights, adjustments, model: segments[key], mainBonus: supportMains[key] ?? build.mainBonus }
+      })
+    }
+
     const rollSize = { cr: 3.3, cd: 6.6, atk: 4.96, hp: 4.96, def: 6.2, er: 5.5, em: 19.8 }
     const statKeys = new Map([
       ['暴击率', 'cr'], ['暴击伤害', 'cd'], ['元素充能效率', 'er'], ['元素精通', 'em'],
@@ -1869,6 +2166,8 @@ window.__ModuleLoader__.load({
         if (!percent) key += 'Flat'
       } else if (percent === (key === 'em')) return null
       const value = parseFloat(stat.value)
+      // Loose upper bounds above legal rolls, including the flat flower and plume mains.
+      if (value > (percent ? 100 : { em: 200, hpFlat: 5000, atkFlat: 350, defFlat: 200 }[key])) return null
       // Flat rolls and flat flower/plume mains are integers. Other slots never have flat HP/ATK/DEF mains.
       if (key.endsWith('Flat') && !Number.isInteger(value)) return null
       if (mainPos === 1 && key !== 'hpFlat' || mainPos === 2 && key !== 'atkFlat') return null
@@ -1889,17 +2188,140 @@ window.__ModuleLoader__.load({
         subs.set(s.key, s)
       }
       const cv = tenth(2 * (subs.get('cr')?.value ?? 0) + (subs.get('cd')?.value ?? 0))
-      const weights = artifactModes[mode]
+      const { weights, mainBonus } = scoringProfile(mode) ?? {}
       if (!weights || !main) return { ...unavailable, subs, cv }
       let score = 0
       for (const [key, weight] of Object.entries(weights)) {
         score += (subs.get(key)?.value ?? 0) / rollSize[key] * 6.6 * weight / 100
       }
-      const max = mode === 'bloom' && main.key === 'em' ? 187 : mode === 'shield' && main.key === 'hp' ? 46.6 : 0
+      const max = main.key === mainBonus ? mainMax[mainBonus] : 0
       if (max) score += 40 * Math.min(1, main.value / max)
       score = tenth(score)
       const grade = artifactGrades.find(([, min]) => score >= min)?.[0] ?? 'C'
       return { score, grade, cv, main, subs }
+    }
+
+    const panelBases = { hp: 'baseHp', atk: 'baseAtk', def: 'baseDef' }
+    const panelStats = ['hp', 'atk', 'def', 'em', 'cr', 'cd', 'er']
+    const hasPanelStats = panel => panelStats.some(k => panel?.[k] != null)
+    function projectPanel(panel, before, after) {
+      if (!panel || !before.main || !after.main || !before.subs || !after.subs) return null
+      const amount = (rating, key) => rating.main.key === key ? rating.main.value : rating.subs.get(key)?.value ?? 0
+      const delta = key => amount(after, key) - amount(before, key)
+      const next = { ...panel }
+      for (const key of panelStats) {
+        const base = panelBases[key]
+        if (panel[key] == null) continue
+        if (base && delta(key) && panel[base] == null) next[key] = null
+        else if (base) next[key] += delta(`${key}Flat`) + (panel[base] ?? 0) * delta(key) / 100
+        else next[key] += delta(key)
+      }
+      return next
+    }
+
+    // Static, same-target single hits. Only known weapons without stat-to-stat
+    // conversions are accepted. Exclude out-of-panel weapon and set effects.
+    const blades = ['无锋剑', '银剑', '西风剑', '祭礼剑', '黎明神剑', '试作斩岩', '笛剑', '天目影打刀', '息燧之笛']
+    const hitModels = {
+      sandrone: { element: 'Cryo', talent: 0, stat: 'atk',
+        weapons: ['训练大剑', '佣兵重剑', '西风大剑', '祭礼大剑', '试作古华', '螭骨剑', '狼的末路', '天空之傲'] },
+      flins: { element: 'Electro', talent: 2, stat: 'atk',
+        weapons: ['新手长枪', '铁尖枪', '西风长枪', '白缨枪', '决斗之枪', '和璞鸢', '天空之脊', '血染荒城'] },
+      nefer: { element: 'Dendro', talent: 1, stat: 'em',
+        weapons: ['学徒笔记', '口袋魔导书', '西风秘典', '祭礼残章', '流浪乐章', '魔导绪论', '匣里日月', '万国诸海图谱', '千夜浮梦'] },
+      zibai: { element: 'Geo', talent: 1, stat: 'def', weapons: blades },
+      odetteWind: { element: 'Cryo', talent: 1, stat: 'atk', coda: true, weapons: blades },
+      odetteIce: { element: 'Cryo', talent: 1, stat: 'atk', coda: true, weapons: blades },
+    }
+    const activeCrit = cr => Math.max(0, Math.min(cr, 100))
+    const atkMastery = atk => Math.min(160, atk * 0.08)
+
+    // Both ATK→EM characters ascend with CRIT. Use worn EM solely to identify
+    // whether the displayed total already contains the passive, not as a panel.
+    function masteryIncluded(detail) {
+      const { panel, artifacts } = detail
+      if (!artifacts) return null
+      let raw = 0
+      const sets = new Map()
+      for (const item of artifacts) {
+        const { main, subs } = rateArtifact(item, 'attack')
+        if (!main || !subs || !item.set) return null
+        raw += main.key === 'em' ? main.value : subs.get('em')?.value ?? 0
+        sets.set(item.set, (sets.get(item.set) ?? 0) + 1)
+      }
+      for (const [set, count] of sets) {
+        if (count < 2) continue
+        if (['流浪大地的乐团', '饰金之梦', '乐园遗落之花', '教官', '穹境示现之夜', '晨星与月的晓歌'].includes(set)) raw += 80
+        else if (!['角斗士的终幕礼', '绝缘之旗印', '追忆之注连', '冰风迷途的勇士', '黄金剧团', '如雷的盛怒', '昔日宗室之仪', '战狂',
+          '纺月的夜歌', '风起之日', '天之美赐', '影中沉凝的幻灭', '血红之证', '炉火融炼之心', '肇史之遗', '遥天奉翠华引'].includes(set)) return null
+      }
+      const gap = panel.em - raw, passive = atkMastery(panel.atk)
+      // Account for independent rounding of five display rolls and the total.
+      const plain = Math.abs(gap) <= 3, included = Math.abs(gap - passive) <= 3
+      return plain === included ? null : included
+    }
+
+    function hitValue(model, p, em) {
+      const scale = p[model.stat]
+      const base = Math.min(0.14, scale * (model.stat === 'em' ? 0.000175 : 0.00007))
+      // Odette: four stacks of Splendor and the independent A4 multiplier.
+      const independent = model.coda ? 1 + Math.max(0, Math.min(0.30, (scale - 1000) * 0.00015)) : 1
+      const bonus = model.coda ? 0.60 : 0
+      return scale * (1 + base) * independent * (1 + bonus + 6 * em / (2000 + em)) * (1 + activeCrit(p.cr) * p.cd / 10000)
+    }
+
+    function segmentGain(profile, hero, detail, panel) {
+      const current = detail.panel, model = hitModels[profile?.model]
+      const skip = reason => ({ gain: null, reason, panel })
+      const context = ['constellation', 'level', 'element']
+      if (current && context.some(k => current[k] != null && current[k] !== hero[k] && (model || detail.previous || hero[k] != null))) {
+        panel = null
+        return skip('artConflict')
+      }
+      // Weapon and passive checks belong to the character, not to a play style.
+      // Changing the selected style or omitting CD must not change projected EM.
+      const passive = hero.id === '10000133' ? hitModels.sandrone : hero.id === '10000120' ? hitModels.flins : null
+      const rules = passive ?? model
+      if (rules && !rules.weapons.includes(detail.weapon?.name)) {
+        if (panel && passive) panel = { ...panel, em: null }
+        return skip('artConversion')
+      }
+      const talent = detail.talents?.[model?.talent]
+      const skillUnavailable = model && (!Number.isInteger(talent) || talent < 1 || talent > 10)
+      const meetsBaseline = data => data.element === model.element && data.constellation === 0 && data.level >= 70
+      if (model && (!meetsBaseline(hero) || (current && !meetsBaseline(current)))) {
+        if (panel && passive) panel = { ...panel, em: null }
+        return skip('artConditions')
+      }
+      if (!hasPanelStats(current)) return skip(skillUnavailable ? 'artConditions' : 'artNoPanel')
+      if (!panel) return skip('artNA')
+      let em = current.em, nextEM = panel.em
+      if (passive && em != null) {
+        const counted = current.atk == null ? null : masteryIncluded(detail)
+        if (counted == null || current.constellation !== 0 || !(current.level >= 70)) {
+          panel = { ...panel, em: null }
+          return skip('artConversion')
+        }
+        if (panel.atk == null) {
+          if (counted) panel = { ...panel, em: null }
+          return skip(skillUnavailable ? 'artConditions' : 'artPartial')
+        }
+        if (counted) {
+          nextEM += atkMastery(panel.atk) - atkMastery(current.atk)
+          panel = { ...panel, em: nextEM }
+        } else {
+          em += atkMastery(current.atk)
+          nextEM += atkMastery(panel.atk)
+        }
+      }
+      if (!model) return skip('artUnmodeled')
+      if (skillUnavailable) return skip('artConditions')
+      const fields = [model.stat, 'em', 'cr', 'cd']
+      if (fields.some(k => !Number.isFinite(current[k]) || !Number.isFinite(panel[k]))) return skip('artPartial')
+      if ([current, panel].some(p => p[model.stat] <= 0 || p.em < 0 || p.cd < 0)) return skip('artImpossible')
+      const start = hitValue(model, current, em), end = hitValue(model, panel, nextEM)
+      if (!(start > 0 && end > 0 && Number.isFinite(end / start))) return skip('artImpossible')
+      return { gain: tenth((end / start - 1) * 100), reason: null, panel }
     }
 
     // A four-piece bonus can only be lost if exactly three matching pieces remain.
@@ -1913,10 +2335,23 @@ window.__ModuleLoader__.load({
       })
     }
 
-    function artifactChoices(characters, details, owner, pos, mode, lock) {
-      const worn = details.get(owner.id)?.artifacts ?? []
+    function rechargeLimit(input = '') {
+      const text = String(input).trim()
+      if (!text) return null
+      const amount = Number(text)
+      return /^\d+(?:\.\d+)?$/.test(text) && amount >= 100 && amount <= 500 ? amount : NaN
+    }
+
+    const tierRank = { dynamic: 0, score: 1, compare: 2 }
+    function compareArtifacts(a, b) {
+      return tierRank[a.tier] - tierRank[b.tier] || Number(b.gain != null) - Number(a.gain != null)
+        || b.gain - a.gain || (b.rating.score ?? -1) - (a.rating.score ?? -1) || Number(a.owner.id) - Number(b.owner.id)
+    }
+
+    function artifactChoices(characters, details, owner, pos, mode, lock, erText) {
+      const detail = details.get(owner.id), worn = detail?.artifacts ?? [], limit = rechargeLimit(erText)
       const current = worn.find(a => a.pos === pos)
-      if (!current) return { worn, choices: [] }
+      if (!current) return { worn, choices: [], limit }
       const before = rateArtifact(current, mode)
       const remaining = worn.filter(a => a !== current)
       const count = worn.filter(a => a.set === current.set).length
@@ -1936,10 +2371,23 @@ window.__ModuleLoader__.load({
         const rating = rateArtifact(item, mode)
         const diff = rating.score == null || before.score == null ? null : tenth(rating.score - before.score)
         const mainOK = Boolean(rating.main && rating.main.key === before.main?.key && rating.main.value >= before.main.value)
-        choices.push({ owner: hero, item, rating, loss, diff, mainOK, recommend: loss === 0 && mainOK && diff > 0 })
+        const added = !same && [1, 3].includes(remaining.filter(a => a.set === item.set).length)
+        const setIssue = loss == null ? 'artUnknown' : loss ? 'artRisk' : added ? 'artNewSet' : null
+        const projection = setIssue ? null : projectPanel(detail.panel, before, rating)
+        const estimate = setIssue ? { gain: null, reason: setIssue } : segmentGain(mode, owner, detail, projection)
+        const { panel, gain } = estimate
+        const erIssue = limit === null ? null : Number.isNaN(limit) ? 'artErInvalid'
+          : panel?.er == null ? 'artErUnknown' : Number(panel.er.toFixed(8)) < limit ? 'artErLow' : null
+        const safety = setIssue || erIssue || (!mode ? 'artChoose' : diff == null ? 'artNA' : !mainOK ? 'artTrade' : null)
+        const positive = !safety && diff > 0
+        const canScore = ['artNoPanel', 'artPartial', 'artUnmodeled'].includes(estimate.reason)
+        const tier = positive && gain > 0 ? 'dynamic' : positive && canScore ? 'score' : 'compare'
+        const reason = safety || (gain != null && gain <= 0 ? 'artNoGain' : estimate.reason)
+        choices.push({ owner: hero, item, rating, loss, diff, mainOK, panel, gain, tier, reason, erIssue,
+          modelIssue: estimate.reason, recommend: tier !== 'compare' })
       }
-      choices.sort((a, b) => (b.rating.score ?? -1) - (a.rating.score ?? -1) || Number(a.owner.id) - Number(b.owner.id))
-      return { worn, current, before, choices, filtered }
+      choices.sort(compareArtifacts)
+      return { worn, current, before, choices, filtered, limit }
     }
 
     function setWarning(t, set, loss) {
@@ -1963,7 +2411,24 @@ window.__ModuleLoader__.load({
         n == null ? '—' : `${n > 0 ? '+' : ''}${points(n)}${percent ? '%' : ''}`)
     }
 
-    function artifactComparison(t, current, owner, before, candidate, mode) {
+    function artifactResult(t, current, candidate, mode, panel, limit) {
+      const { gain, tier, reason, erIssue, modelIssue, loss, diff } = candidate
+      const warning = setWarning(t, current.set, loss)
+      const drop = limit == null && panel?.er != null && candidate.panel?.er != null && candidate.panel.er < panel.er
+      const notes = new Set([warning, erIssue && t(erIssue), diff != null && diff <= 0 && t('artNoScore'),
+        !warning && reason && reason !== modelIssue && t(reason), !warning && modelIssue && t(modelIssue)])
+      return h('div', { className: 'mys-art-note' },
+        h('strong', { 'data-sign': tier === 'dynamic' ? 'up' : erIssue ? 'down' : undefined }, t(`artTier_${tier}`),
+          ' · ', t(candidate.recommend ? 'artReplace' : 'artKeep')),
+        gain != null ? h('div', null, t(`hit_${mode.model}`),
+          h('div', { className: 'mys-art-result' }, t('artEstimate'), artifactDelta(gain, true)),
+          h('div', { className: 'mys-card-desc' }, t('artAssume'))) : diff != null && ` · ${t('artOnly')}`,
+        h('div', { className: tier === 'compare' ? 'mys-art-warn' : undefined, 'data-sign': erIssue ? 'down' : undefined }, [...notes].filter(Boolean).join(' · ')),
+        drop && h('div', { className: 'mys-art-warn' }, t('artErDrop')),
+        h('div', null, loss === 0 && `${t('artSafe')} · `, fill(t('artOwner'), { name: candidate.owner.name })))
+    }
+
+    function artifactComparison(t, current, owner, before, candidate, mode, panel, limit) {
       const after = candidate?.rating
       function card(title, item, hero, rating) {
         return h('div', { className: 'mys-gs-detail' }, h('strong', null, `${t(title)} · ${hero.name}`),
@@ -1978,9 +2443,12 @@ window.__ModuleLoader__.load({
           candidate && h('td', null, right), candidate && h('td', null, artifactDelta(a == null || b == null ? null : tenth(b - a), percent)))
       }
       const keys = new Set([...(before.subs?.keys() ?? []), ...(after?.subs?.keys() ?? [])])
-      const warning = candidate && setWarning(t, current.set, candidate.loss)
-      const verdict = candidate && (warning || (!mode ? t('artChoose') : candidate.diff == null ? t('artNA')
-        : !candidate.mainOK ? t('artTrade') : t(candidate.recommend ? 'artReplace' : 'artKeep')))
+      const next = candidate?.panel
+      function statRow(key, label, a, b, percent) {
+        const show = n => n == null ? '—' : `${points(n)}${percent ? '%' : ''}`
+        return row(key, label, a, b, percent, show(a), show(b))
+      }
+      const overflow = n => n == null ? null : Math.max(0, n - 100)
       return h('div', { className: 'mys-gs-block', 'aria-live': 'polite' },
         h('div', { className: candidate ? 'mys-art-duo' : undefined }, card('artNow', current, owner, before),
           candidate && card('artNext', candidate.item, candidate.owner, after)),
@@ -1991,35 +2459,47 @@ window.__ModuleLoader__.load({
           return row(key, s.name + (s.percent && ['atk', 'hp', 'def'].includes(key) ? ' %' : ''),
             before.subs ? a?.value ?? 0 : null, after?.subs ? b?.value ?? 0 : null, s.percent, a?.raw ?? '—', b?.raw ?? '—')
         }), row('cv', t('artCV'), before.cv, after?.cv), row('score', t('artScore'), before.score, after?.score))),
-        candidate && h('div', { className: 'mys-art-note' },
-          h('strong', { className: candidate.loss !== 0 ? 'mys-art-warn' : undefined },
-            candidate.loss !== 0 || candidate.diff != null && !candidate.mainOK ? `${t('artKeep')} · ${verdict}` : verdict),
-          candidate.loss === 0 && ` · ${t('artSafe')}`, h('div', null, fill(t('artOwner'), { name: candidate.owner.name }))))
+        panel && h('table', { className: 'mys-art-table' }, h('thead', null, h('tr', null,
+          (candidate ? ['artProjection', 'artNow', 'artNext', 'artDelta'] : ['artProjection', 'artNow']).map(key => h('th', { key, scope: 'col' }, t(key))))),
+        h('tbody', null, panelStats.map(k => statRow(k, t(panelBases[k] ? `artTotal_${k}` : `art_${k}`), panel[k], next?.[k], ['cr', 'cd', 'er'].includes(k))),
+          statRow('effective', t('artEffective'), panel.cr == null ? null : activeCrit(panel.cr), next?.cr == null ? null : activeCrit(next.cr), true),
+          statRow('overflow', t('artOverflow'), overflow(panel.cr), overflow(next?.cr), true))),
+        candidate && artifactResult(t, current, candidate, mode, panel, limit))
     }
 
     function artifactPanel(t, characters, details, owner, view, update, back) {
-      const { pos, lock, pick } = view, presets = artifactDefaults.get(owner.id) ?? []
-      const preferred = presets[0] ?? ''
-      const mode = view.mode ?? preferred, weights = artifactModes[mode]
-      const { worn, current, before, choices, filtered } = artifactChoices(characters, details, owner, pos, mode, lock)
+      const { pos, lock, pick } = view, presets = artifactProfiles(owner, details.get(owner.id))
+      const mode = presets.length ? presets.find(p => p.id === view.mode) ?? presets[0] : view.mode
+      const { weights, mainBonus } = scoringProfile(mode) ?? {}
+      const stats = details.get(owner.id).panel, panel = hasPanelStats(stats) ? stats : null
+      const { worn, current, before, choices, filtered, limit } = artifactChoices(characters, details, owner, pos, mode, lock, view.erText)
       const activeSets = new Map()
       for (const a of worn) if (a.set) activeSets.set(a.set, (activeSets.get(a.set) ?? 0) + 1)
       const missing = characters.filter(c => !details.get(c.id)?.artifacts).length
       const selected = choices.find(c => c.owner.id === pick) ?? choices[0]
       const change = patch => update({ ...view, pick: null, ...patch })
-      const modes = presets.length > 1 ? presets : Object.keys(artifactModes)
+      const selectMode = mode => change({ mode, erText: '' })
       return h('section', { className: 'mys-art', 'aria-label': t('artOpen') },
         h('div', { className: 'mys-plan-head' }, h(Button, { size: 'sm', onClick: () => update(null) }, t(back)),
           h(Button, { size: 'sm', onClick: () => update({ id: owner.id, start: view.start, pos: view.start, lock: false }) }, t('artReset'))),
         h('div', { className: 'mys-plan-head mys-art-head' },
           h('div', { className: 'mys-gs-item' }, gameIcon(owner), h('div', { className: 'mys-character-info' }, h('strong', null, owner.name),
             [owner.level && `Lv. ${owner.level}`, ...[...activeSets].filter(([, n]) => n >= 2).map(([set, n]) => fill(t('artSet'), { set, n }))].filter(Boolean).join(' · '))),
-          h('div', { className: 'mys-gs-detail' }, h('span', null, t(mode && mode === preferred ? 'artAuto' : 'artManual'), ' · ', t('artMode')),
-            modes.length === 2 ? h('div', { className: 'mys-switcher' }, modes.map(m => h(Button, { key: m, size: 'sm', 'aria-pressed': m === mode, onClick: () => change({ mode: m }) }, t(`art_${m}`))))
-              : gameSelect(t('artMode'), mode, [...(preferred ? [] : [['', t('artChoose')]]), ...modes.map(m => [m, t(`art_${m}`)])], mode => change({ mode })))),
+          h('div', { className: 'mys-gs-detail' }, h('span', null, t(presets.length && !view.mode ? 'artAuto' : 'artManual'), ' · ', mode?.label ? t(mode.label) : t('artMode')),
+            presets.length ? h('div', { className: 'mys-switcher' }, presets.map(p => h(Button, { key: p.id, size: 'sm', 'aria-pressed': p === mode, onClick: () => selectMode(p.id) }, t(p.label))))
+              : gameSelect(t('artMode'), mode ?? '', [['', t('artChoose')], ...Object.keys(artifactModes).map(m => [m, t(`art_${m}`)])], selectMode))),
         h('details', null, h('summary', null, t('artRules')), h('p', null, t('artFormula')),
+          mainBonus && h('p', null, fill(t('artMainBonus'), { stat: t(`art_${mainBonus}`) })),
           h('p', null, artifactGrades.map(([grade, min]) => `${grade} ≥ ${min}`).join(' · '), ' · ', t('artScale')),
-          weights && h('p', null, `${t('artWeights')} · `, Object.entries(weights).map(([k, w]) => `${t(`art_${k}`)} ${w}%`).join(' · '))),
+          mode?.label && h('div', null, h('p', null, t(mode.reason), ' · ', t('artMains'), '：', t(mode.mains)),
+            h('p', null, t(mode.set), ' · ', t(mode.condition)), h('p', null, t('artSource')),
+            [...(mode.adjustments.includes('artLocal') ? [] : ['artMiao']), ...mode.adjustments].map(key => t(key)).join(' · ')),
+          weights && h('p', null, `${t('artWeights')} · `, Object.entries(weights).filter(([, w]) => w).map(([k, w]) => `${t(`art_${k}`)} ${w}%`).join(' · '))),
+        h('label', { className: 'mys-art-limit' }, t('artLimit'),
+          h('input', { className: 'mys-input', type: 'text', inputMode: 'decimal', value: view.erText ?? '', 'aria-label': t('artLimit'),
+            'aria-invalid': Number.isNaN(limit), placeholder: t('artOptional'), onChange: e => change({ erText: e.target.value }) }),
+          h('small', { 'data-sign': Number.isNaN(limit) ? 'down' : undefined }, t(Number.isNaN(limit) ? 'artErInvalid' : 'artLimitHint'))),
+        !panel && h('div', { className: 'mys-card-desc' }, t('artNoPanel')),
         h('div', { className: 'mys-art-slots' }, positions.map(p => {
           const item = worn.find(a => a.pos === p), label = t(`gsPos${p}`)
           return h('button', { key: p, type: 'button', className: 'mys-gs-block', 'aria-pressed': pos === p, 'aria-label': label, onClick: () => change({ pos: p }) },
@@ -2030,7 +2510,7 @@ window.__ModuleLoader__.load({
           h(Button, { size: 'sm', variant: lock ? 'primary' : 'outline', 'aria-pressed': lock, onClick: () => change({ lock: !lock, pick }) }, t('artLock'))),
         missing > 0 && h('div', { className: 'mys-card-desc' }, fill(t('gsUnreported'), { n: missing })),
         !current ? h('div', { className: 'mys-gs-block' }, t('gsNoGear')) : h('div', { className: 'mys-art-body' },
-          artifactComparison(t, current, owner, before, selected, mode),
+          artifactComparison(t, current, owner, before, selected, mode, panel, limit),
           h('aside', { className: 'mys-gs-block' }, h('div', { className: 'mys-plan-head' }, h('strong', null, fill(t('artCandidates'), { n: choices.length })),
             h('small', null, t(mode ? 'artOrder' : 'artChoose'))),
           !choices.length ? t(filtered ? 'artFiltered' : 'artNone') : h('div', { className: 'mys-art-list' }, choices.map(c =>
@@ -2039,12 +2519,14 @@ window.__ModuleLoader__.load({
             h('span', { className: 'mys-gs-item' }, gameIcon(c.owner), h('span', { className: 'mys-character-info' }, h('strong', null, c.owner.name),
               [c.item.name, mainLabel(c.item)].filter(Boolean).join(' · ')), artifactDelta(c.diff)),
             h('span', { className: 'mys-plan-head' }, artifactGrade(t, c.rating),
-              c.loss !== 0 ? h('small', { className: 'mys-art-warn' }, setWarning(t, current.set, c.loss))
-                : c.recommend && h('small', { 'data-sign': 'up' }, t('artReplace')))))))),
+              h('small', { 'data-sign': c.erIssue ? 'down' : c.recommend ? 'up' : undefined }, t(`artTier_${c.tier}`)),
+              c.gain != null && artifactDelta(c.gain, true)),
+            c.loss !== 0 ? h('small', { className: 'mys-art-warn' }, setWarning(t, current.set, c.loss))
+              : c.erIssue && h('small', { 'data-sign': 'down' }, t(c.erIssue))))))),
         h('div', { className: 'mys-card-desc' }, t('artScope')))
     }
 
-    function gearCard(t, item, owner, jump, compare) {
+    function gearCard(t, item, owner, jump, compare, detail) {
       const pos = item.pos
       const kind = pos ? t(`gsPos${pos}`) : t(weaponTypes.includes(item.type) ? `gsType${item.type}` : 'gsUnknown')
       const info = [kind, item.rarity && `${item.rarity}★`, item.level != null && `${pos ? '+' : 'Lv. '}${item.level}`,
@@ -2054,7 +2536,7 @@ window.__ModuleLoader__.load({
           h('strong', null, item.name || t('gsUnknown')), h('span', null, info.filter(Boolean).join(' · ')))),
         pos ? h('strong', null, statLabel(item.main) || t('gsMissing')) : null,
         pos ? h('div', { className: 'mys-gs-sub' }, item.subs?.map((s, i) => h('span', { key: i }, statLabel(s)))) : null,
-        pos && compare ? h('div', { className: 'mys-plan-head' }, artifactGrade(t, rateArtifact(item, artifactDefaults.get(owner.id)?.[0])),
+        pos && compare ? h('div', { className: 'mys-plan-head' }, artifactGrade(t, rateArtifact(item, artifactProfiles(owner, detail)[0])),
           h(Button, { size: 'sm', 'aria-label': fill(t('artEntry'), { name: owner.name, slot: kind }), onClick: () => compare(owner.id, pos) }, t('artOpen'))) : null,
         jump ? h(Button, { size: 'sm', onClick: () => jump(owner.id) }, fill(t('gsOwner'), { name: owner.name })) : null)
     }
@@ -2069,7 +2551,7 @@ window.__ModuleLoader__.load({
           h('h3', null, t('gsWeapons')), data.weapon ? gearCard(t, data.weapon) : t('gsMissing'),
           h('h3', null, t('gsArtifacts')), positions.map(pos => {
             const piece = data.artifacts?.find(a => a.pos === pos)
-            return piece ? gearCard(t, piece, hero, null, compare) : h('div', { key: pos, className: 'mys-gs-block' }, `${t(`gsPos${pos}`)} · ${t(data.artifacts ? 'gsNoGear' : 'gsMissing')}`)
+            return piece ? gearCard(t, piece, hero, null, compare, data) : h('div', { key: pos, className: 'mys-gs-block' }, `${t(`gsPos${pos}`)} · ${t(data.artifacts ? 'gsNoGear' : 'gsMissing')}`)
           })))
     }
 
@@ -2095,7 +2577,7 @@ window.__ModuleLoader__.load({
             h('input', { type: 'search', className: 'mys-input', 'aria-label': t('gsWeaponQuery'), placeholder: t('gsWeaponQuery'), value: filters.q ?? '', onChange: e => update({ ...filters, q: e.target.value }) }),
             select('gsType', 'type', weaponTypes, n => t(`gsType${n}`)), select('gsRarity', 'stars', [5, 4, 3, 2, 1], n => `${n}★`)) : h(React.Fragment, null,
             select('gsSet', 'set', options(a => a.set)), select('gsSlot', 'pos', positions, n => t(`gsPos${n}`)), select('gsMain', 'main', options(mainLabel)))),
-          shown.length ? h('div', { className: 'mys-gs-grid' }, shown.map(({ item, owner }) => gearCard(t, item, owner, jump, compare))) : t('gsNoMatch')))
+          shown.length ? h('div', { className: 'mys-gs-grid' }, shown.map(({ item, owner }) => gearCard(t, item, owner, jump, compare, details.get(owner.id)))) : t('gsNoMatch')))
     }
 
     const wishPools = ['100', '200', '301', '302', '500']
@@ -2232,7 +2714,7 @@ window.__ModuleLoader__.load({
 
     function savedRoster({ profile, characters, syncedAt, details, detailTime, previous }) {
       return { profile, characters, syncedAt, detailTime, previous,
-        details: detailTime ? new Map(details.map(d => [d.id, d])) : null }
+        details: detailTime ? new Map(details.map(d => [d.id, previous ? { ...d, previous: true } : d])) : null }
     }
 
     function GenshinRoster({ t, visible, accountRevision, refresh, running, startLogin }) {

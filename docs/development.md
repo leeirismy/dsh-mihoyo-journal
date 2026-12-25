@@ -14,6 +14,8 @@ node --check lib/service.js
 
 测试使用合成凭据、临时状态目录和假接口，不需要真实米游社账号。客户端单元测试检查组件描述与回调，不代表实际浏览器布局、官方极验或线上签到已验收。涉及 UI 与宿主接口的改动，另在现有 DSH 界面验证；渠道、登录和签到应分别说明是否经过实测。
 
+圣遗物专项可运行 `node --test --test-name-pattern='artifact |panel:' test/client-community.test.mjs test/service.test.mjs`。角色详情参考 [genshin.py 的公开结构](https://github.com/thesadru/genshin.py/blob/3ea001fa140216c873b4b426e965705e78b62c6d/genshin/models/genshin/chronicle/characters.py#L203-L272)，未据此假定国服一定返回面板。版本 1 可选 `detail.panel`：只保留基础/最终攻防血、精通、暴击率、暴击伤害、充能效率与同批等级、命座、元素；50% 存为 50。未知键拒读，旧形状不重写。变更玩法时同步维护[覆盖清单及手算例](artifact-presets.md)，不能把缺字段的评分建议标成单段收益。
+
 ## 项目结构
 
 | 路径 | 职责 |

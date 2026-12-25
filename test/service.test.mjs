@@ -399,6 +399,64 @@ const detailRows = ids => jsonResponse({ retcode: 0, data: { list: ids.map(equip
 const rosterFile = service => path.join(service.store.directory, 'roster-900000.json')
 const rosterRows = ids => jsonResponse({ retcode: 0, data: { list: ids.map(id => ({ ...avatar, id })) } })
 
+test('panel: preserve base, total, zero and same-batch context across a partial refresh and reject hidden fields', async t => {
+  const { service, sync, mock, details, finish, snapshots } = rosterSetup(t)
+  mock.record = () => rosterRows([1, 2])
+  const list = await sync()
+  const row = equip(1)
+  Object.assign(row.base, { level: 90, element: 'Cryo', actived_constellation_num: 0 })
+  row.base_properties = [{ property_type: 1, base: '900', add: '1200', final: '2100', secret: 'private' },
+    { name: '生命值上限', base: '11000', final: '18000' }, { name: '防御力', base: '600', final: '800' }]
+  row.extra_properties = [{ name: '元素精通', final: '0' }, { name: '暴击率', final: '72.5%' },
+    { name: '暴击伤害', final: '152.9%' }, { name: '元素充能效率', final: '123.4%' }]
+  row.selected_properties = [{ name: '暴击率', final: '72.50%' }]
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row, equip(2)], property_map: { 1: { name: '攻击力' } } } })
+  const batch = await details(list)
+  const panel = batch.details[0].panel
+  assert.deepEqual(panel, { baseHp: 11000, hp: 18000, baseAtk: 900, atk: 2100, baseDef: 600, def: 800,
+    em: 0, cr: 72.5, cd: 152.9, er: 123.4, level: 90, element: 'Cryo', constellation: 0 })
+  assert.equal('panel' in batch.details[1], false)
+  assert.equal((await finish(batch)).ok, true)
+  mock.record = () => rosterRows([1, 2])
+  const refreshed = await sync()
+  mock.record = () => detailRows([1])
+  assert.equal((await finish(await details(refreshed))).retained, true)
+  assert.deepEqual((await snapshots()).snapshots[0].details, batch.details)
+  const file = rosterFile(service), saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const stored = saved.snapshots[0].details[0]
+  for (const fields of [{ cr: '50%' }, { er: -1 }, { element: 'Invalid' }, { secret: 'private' }]) {
+    stored.panel = { ...panel, ...fields }
+    fs.writeFileSync(file, JSON.stringify(saved))
+    assert.throws(() => service.rosterArchive.read('900000'), /invalid roster archive/)
+  }
+})
+
+test('panel: retain verified detail context for profile selection even if no totals were returned', async t => {
+  const { sync, mock, details, finish, snapshots } = rosterSetup(t)
+  mock.record = () => rosterRows([10000133])
+  const list = await sync(), row = equip(10000133)
+  Object.assign(row.base, { actived_constellation_num: 2, level: 90, element: 'Cryo' })
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row] } })
+  const batch = await details(list)
+  assert.equal(batch.details[0].panel?.constellation, 2)
+  assert.equal(batch.details[0].panel.atk, null)
+  assert.equal((await finish(batch)).ok, true)
+  assert.deepEqual((await snapshots()).snapshots[0].details, batch.details)
+})
+
+test('panel: conflicting values, unknown units and malformed totals do not replace missing fields', async t => {
+  const { sync, mock, details } = rosterSetup(t)
+  mock.record = () => rosterRows([1])
+  const list = await sync(), row = equip(1)
+  row.base_properties = [{ name: '攻击力', add: '1000', final: '2100' }, { name: '生命值', base: '300%', final: '99e3' }]
+  row.extra_properties = [{ name: '暴击率', final: '50' }, { name: '元素精通', final: '100' }, { name: '暴击伤害', final: '140%' }]
+  row.element_properties = [{ name: '元素精通', final: '300' }, { name: '元素充能效率', final: '100%' }]
+  row.selected_properties = [null, { name: '元素精通', final: '100' }]
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row] } })
+  assert.deepEqual((await details(list)).details[0].panel, { baseAtk: null, atk: 2100, baseHp: null, hp: null, baseDef: null, def: null,
+    cr: null, em: null, cd: 140, er: 100, level: null, element: null, constellation: null })
+})
+
 test('snapshots: logout cleans only owner temp files and continues after a removal fails', async t => {
   const { service, sync } = rosterSetup(t)
   await sync()

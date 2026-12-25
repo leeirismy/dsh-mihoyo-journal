@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -12,6 +13,10 @@ const source = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   `      units: { createCheckinPanel: typeof createCheckinPanel === 'function' && createCheckinPanel,
     createConfigSaveQueue: typeof createConfigSaveQueue === 'function' && createConfigSaveQueue,
     rateArtifact: typeof rateArtifact === 'function' && rateArtifact,
+    artifactProfiles: typeof artifactProfiles === 'function' && artifactProfiles,
+    weightRows: typeof weightRows !== 'undefined' && weightRows,
+    projectPanel: typeof projectPanel === 'function' && projectPanel,
+    segmentGain: typeof segmentGain === 'function' && segmentGain,
     artifactChoices: typeof artifactChoices === 'function' && artifactChoices }, inject: ['slots', 'locale'],`,
 )
 function harness({ respond = () => { throw new Error('Unexpected offline request') }, locale = 'zh', keepPanel = false } = {}) {
@@ -282,8 +287,8 @@ test('Genshin: distinguish verification outcomes, displaying only a safe service
   }
 })
 
-function gameView(respond, status = fixture()) {
-  const h = harness({ respond: r => r.method === 'GET' ? status : respond(r) })
+function gameView(respond, status = fixture(), locale = 'zh') {
+  const h = harness({ locale, respond: r => r.method === 'GET' ? status : respond(r) })
   const main = () => h.render('section', () => h.tree(status))
   nodes(main()).find(n => n.type?.name === 'Button' && text(n) === h.t('rosterTab')).props.onClick()
   function render() {
@@ -515,22 +520,23 @@ test('artifact choices: score for the target, never recommend a lost set bonus, 
   const details = new Map([['1', { artifacts: worn }], ['2', { artifacts: [alt] }], ['3', { artifacts: [flower(7, 63)] }]])
   const list = (mode = 'burst', lock = false) => artifactChoices(heroes, details, heroes[0], 1, mode, lock).choices
   assert.equal(list().length, 2)
-  assert.equal(list()[0].owner.id, '2')
-  assert.equal(list()[0].loss, 4)
-  assert.equal(list()[0].recommend, false)
-  assert.equal(list()[1].recommend, true)
+  assert.equal(list()[0].owner.id, '3')
+  assert.equal(list()[1].loss, 4)
+  assert.equal(list()[1].recommend, false)
+  assert.equal(list()[0].recommend, true)
   assert.equal(list('bloom')[0].owner.id, '3')
   assert.equal(list('burst', true).length, 1)
   worn[4].set = worn[0].set
   assert.equal(list('burst', true)[0].recommend, true)
   worn.splice(2)
-  assert.equal(list()[0].loss, 2)
-  assert.equal(list()[0].recommend, false)
+  const alternative = () => list().find(c => c.owner.id === '2')
+  assert.equal(alternative().loss, 2)
+  assert.equal(alternative().recommend, false)
   alt.set = null
-  assert.equal(list()[0].recommend, false)
+  assert.equal(alternative().recommend, false)
   alt.set = worn[0].set
   alt.main = prop('生命值', '4000')
-  assert.equal(list()[0].recommend, false)
+  assert.equal(alternative().recommend, false)
   worn.push({ ...flower(3.5, 21), pos: 3, main: prop('元素充能效率', '51.8%') })
   details.get('2').artifacts.push({ ...alt, pos: 3, main: prop('攻击力', '46.6%') })
   const [different] = artifactChoices(heroes, details, heroes[0], 3, 'burst', false).choices
@@ -581,7 +587,8 @@ test('artifact panel: list opens a comparison beyond filters, changes play style
   assert.doesNotMatch(text(render()), /梦中的铁花/)
   click('替换推荐：雷电将军 · 生之花')
   assert.match(text(render()), /上次详情.*自动推荐.*爆发输出.*评级说明/)
-  assert.match(text(render()), /当前.*雷电将军.*候选.*香菱.*双暴分.*\+14\.0.*推荐替换/)
+  assert.match(text(render()), /当前.*雷电将军.*候选.*香菱.*双暴分.*\+14\.0.*评分建议/)
+  assert.match(text(render()), /缺少面板，请更新详情/)
   assert.match(text(render()), /梦中的铁花/)
   click('超绽放')
   assert.match(text(render()), /候选.*久岐忍.*元素精通.*\+63.*拆掉.*4 件套/)
@@ -627,22 +634,345 @@ test('artifact panel: no candidates does not hide unreported equipment or round 
   assert.match(text(render()), /没有同部位候选/)
 })
 
+test('artifact profiles: every ID, name and ten weights match the pinned upstream catalog', () => {
+  // miao-plugin aeeb694f: join character/data.json and artifact/artis-mark.js by exact name,
+  // then hash compact UTF-8 JSON [id, name, ten weights] rows in ascending ID order.
+  const { weightRows } = harness()
+  const rows = weightRows.map(([id, name, weights]) => [id, name, weights]).sort(([a], [b]) => Number(a) - Number(b))
+  assert.equal(createHash('sha256').update(JSON.stringify(rows)).digest('hex'),
+    '8b78fa9e9ef9613e474e6e276827737999505f2a9cbd8d02815d7abab8086e11')
+})
+
+test('artifact profiles: every catalog ID and elemental form has bilingual, distinct, role-specific builds', () => {
+  const { artifactProfiles, weightRows, t } = harness(), en = harness({ locale: 'en' }).t
+  assert.equal(weightRows.length, 125)
+  const ids = Array.from({ length: 150 }, (_, i) => i + 1).filter(n =>
+    ![1, 4, 5, 7, 8, 9, 10, 11, 12, 13, 17, 18, 19, 28, 40, 117, 118, 134, 135, 138, 139, 141, 142, 144, 145, 146].includes(n))
+  const forms = ['Pyro', 'Anemo', 'Hydro', 'Electro', 'Dendro', 'Cryo', 'Geo']
+  const heroes = ids.map(i => ({ id: String(10000000 + i) }))
+  for (const id of ['10000005', '10000007', '10000117', '10000118']) {
+    heroes.push(...forms.map(element => ({ id, element })))
+    assert.equal(artifactProfiles({ id }).length, 0)
+  }
+  const models = []
+  for (const hero of heroes) {
+    const options = artifactProfiles(hero)
+    assert.ok(options.length >= 2, hero.id)
+    assert.equal(new Set(options.map(p => p.id)).size, options.length, hero.id)
+    assert.equal(new Set(options.map(p => JSON.stringify([p.weights, p.mains, p.set, p.model]))).size, options.length, hero.id)
+    for (const p of options) {
+      if (p.model) models.push(`${hero.id}:${p.model}`)
+      assert.ok(Object.values(p.weights).some(w => w === 100), hero.id)
+      for (const key of [p.label, p.reason, p.mains, p.set, p.condition]) {
+        assert.ok(key && t(key) !== key && en(key) !== key && t(key) !== en(key), `${hero.id}:${key}`)
+      }
+    }
+  }
+  assert.deepEqual(models.sort(), ['10000120:flins', '10000122:nefer', '10000126:zibai', '10000133:sandrone', '10000150:odetteIce', '10000150:odetteWind'])
+  assert.equal(artifactProfiles({ id: '10000075', name: '自定义' })[0].id, 'attack')
+  assert.equal(artifactProfiles({ id: '99999999', name: '雷电将军' }).length, 0)
+  for (const [id, names] of [[52, '爆发输出,超绽放,超激化'], [65, '超绽放,治疗辅助'], [30, '护盾辅助,爆发输出'],
+    [119, '月绽放辅助,月绽放输出'], [150, '星扩散,星超导']]) {
+    assert.equal(artifactProfiles({ id: String(10000000 + id) }).map(p => t(p.label)).join(','), names)
+  }
+})
+
+test('artifact profiles: single-stat supports score their main, not the same main on a damage build', () => {
+  const { artifactProfiles, rateArtifact } = harness()
+  for (const [id, stat, full] of [[34, '防御力', 58.3], [67, '元素充能效率', 51.8], [131, '攻击力', 46.6], [140, '生命值', 46.6]]) {
+    const [support, alternate] = artifactProfiles({ id: String(10000000 + id) })
+    const sands = { pos: 3, level: 20, rarity: 5, main: prop(stat, `${full}%`),
+      subs: [prop('生命值', '239'), prop('攻击力', '16'), prop('防御力', '19'), prop('元素精通', '40')] }
+    assert.equal(rateArtifact(sands, support).score, 40, stat)
+    const low = { ...sands, level: 0, main: prop(stat, `${full / 5}%`) }
+    assert.equal(rateArtifact(low, support).score, 8)
+    if (id !== 140) assert.equal(rateArtifact(sands, alternate).score, rateArtifact(low, alternate).score)
+  }
+})
+
+test('artifact profiles: exclusive modifiers use target detail only and do not mutate defaults or alternate modes', () => {
+  const { artifactProfiles, rateArtifact } = harness()
+  const profiles = (id, constellation, name) => artifactProfiles({ id: String(10000000 + id), constellation: 6 },
+    { panel: { constellation }, weapon: name ? { name } : null })
+  assert.equal(profiles(133, 2)[0].weights.atk, 100)
+  assert.equal(profiles(133, 0)[0].weights.atk, 85)
+  assert.equal(profiles(133, null)[0].weights.atk, 85)
+  assert.equal(profiles(120, 0, '血染荒城')[0].weights.er, 45)
+  assert.equal(profiles(120, 0)[0].weights.er, 50)
+  assert.equal(profiles(119, 0)[0].weights.cr ?? 0, 0)
+  assert.equal(profiles(119, 0)[1].weights.atk, 50)
+  assert.equal(profiles(119, 0)[1].weights.cd, 100)
+  assert.equal(profiles(119, 0, '西风秘典')[0].weights.cr, 100)
+  assert.equal(profiles(119, 0, '西风的回忆')[0].weights.cr ?? 0, 0)
+  const raiden = profiles(52, 0)
+  assert.equal(raiden[0].id, 'burst')
+  assert.equal(rateArtifact(flower(10.5, 63), raiden[0]).score, 42)
+  assert.equal(rateArtifact(flower(10.5, 63), raiden[1]).score, 21)
+  assert.equal(rateArtifact(flower(10.5, 63), raiden[2]).score, 63)
+})
+
+const basePanel = { baseHp: 12000, hp: 18000, baseAtk: 900, atk: 1800, baseDef: 800, def: 1800,
+  em: 0, cr: 65, cd: 200, er: 150, level: 90, constellation: 0, element: 'Cryo' }
+
+function modelFixture(id, changes = {}) {
+  const [name, element, weapon] = { 133: ['桑多涅', 'Cryo', '西风大剑'], 120: ['菲林斯', 'Electro', '西风长枪'],
+    122: ['奈芙尔', 'Dendro', '西风秘典'], 126: ['兹白', 'Geo', '西风剑'], 150: ['奥黛塔', 'Cryo', '西风剑'] }[id]
+  const hero = { id: String(10000000 + id), name, element, level: 90, constellation: 0 }
+  const panel = { ...basePanel, element, ...changes }
+  return { hero, detail: { id: hero.id, talents: [9, 9, 9], panel, weapon: { name: weapon }, artifacts: [] } }
+}
+
+test('artifact projection: only apply raw differences, not total ATK percentages or rounded score rolls', () => {
+  const { projectPanel, rateArtifact } = harness()
+  const sample = (atk, flat, cr, er) => rateArtifact({ ...flower(7, 21), subs: [prop('攻击力', atk), prop('攻击力', flat),
+    prop('暴击率', cr), prop('元素充能效率', er)] }, 'attack')
+  const old = sample('5%', '15', '4%', '12%'), next = sample('15%', '30', '10%', '6%')
+  const panel = { ...basePanel, atk: 2100, cr: 98 }
+  assert.deepEqual({ ...projectPanel(panel, old, next) }, { ...panel, atk: 2205, cr: 104, er: 144 })
+  assert.equal(projectPanel({ ...panel, baseAtk: null }, old, next).atk, null)
+  assert.equal(projectPanel({ ...panel, baseAtk: null }, old, old).atk, 2100)
+  assert.equal(panel.atk, 2100)
+  const main = (name, value) => rateArtifact({ ...flower(7, 21), pos: 4, main: prop(name, value) }, 'attack')
+  const out = projectPanel(panel, main('防御力', '50%'), main('生命值', '40%'))
+  assert.equal(out.def, 1400)
+  assert.equal(out.hp, 22800)
+})
+
+test('artifact gain: six direct hits match hand-calculated ratios, cap conversions and reject unsupported contexts', () => {
+  const { artifactProfiles, segmentGain } = harness()
+  for (const [id, index, start, end, expected] of [
+    [133, 0, {}, { atk: 1900 }, 7.8], [120, 0, { em: 144 }, { atk: 1900 }, 7.8],
+    [122, 0, { em: 600 }, { em: 650 }, 13.2], [126, 0, {}, { def: 1900 }, 6.2],
+    [150, 0, {}, { atk: 1900 }, 7.6], [150, 1, {}, { atk: 1900, em: 50 }, 17.5],
+    [133, 0, { atk: 2000 }, { atk: 2100 }, 5], [126, 0, { cr: 98 }, { cr: 104 }, 1.4],
+  ]) {
+    const { hero, detail } = modelFixture(id, start), profile = artifactProfiles(hero, detail)[index]
+    const estimate = (patch = {}) => segmentGain(profile, hero, detail, { ...detail.panel, ...patch })
+    assert.equal(estimate(end).gain, expected, `${id} ${index}`)
+    assert.equal(estimate().gain, 0)
+    assert.equal(estimate({ cd: null }).gain, null)
+    assert.equal(estimate({ em: -1 }).gain, null)
+    assert.equal(estimate({ er: 188 }).gain, 0)
+    detail.talents = [null, null, null]
+    assert.equal(estimate(end).gain, null)
+    detail.talents = [9, 9, 9]
+    hero.constellation = 1
+    assert.equal(estimate(end).reason, 'artConflict')
+    detail.panel.constellation = 1
+    assert.equal(estimate(end).reason, 'artConditions')
+  }
+  const { hero, detail } = modelFixture(133, { em: 90 })
+  const profile = artifactProfiles(hero, detail)[0]
+  assert.equal(segmentGain(profile, hero, detail, { ...detail.panel, atk: 1900 }).reason, 'artConversion')
+  detail.panel.em = 144
+  const counted = segmentGain(profile, hero, detail, { ...detail.panel, atk: 1900 })
+  assert.equal(counted.panel.em, 152)
+  assert.equal(counted.gain, 7.8)
+  detail.weapon.name = '未核实的武器'
+  assert.equal(segmentGain(profile, hero, detail, detail.panel).reason, 'artConversion')
+  const nefer = modelFixture(122)
+  assert.equal(segmentGain(artifactProfiles(nefer.hero, nefer.detail)[0], nefer.hero, nefer.detail, { ...nefer.detail.panel, em: 40 }).gain, null)
+})
+
+test('artifact tiers: dynamic outranks higher scores, only verified positive gains and recharge pass', () => {
+  const { artifactChoices, artifactProfiles } = harness(), { hero, detail } = modelFixture(150, { cr: 105, em: 100 })
+  const piece = (cr, cd, er = 10) => ({ ...flower(cr, 21), subs: [prop('暴击率', `${cr}%`), prop('暴击伤害', `${cd}%`),
+    prop('元素充能效率', `${er}%`), prop('元素精通', '21')] })
+  detail.artifacts = [piece(7, 21)]
+  const heroes = [hero, { id: '2' }, { id: '3' }, { id: '4' }, { id: '5' }]
+  const details = new Map([[hero.id, detail], ['2', { artifacts: [piece(17, 10)] }], ['3', { artifacts: [piece(10, 21.01)] }],
+    ['4', { artifacts: [piece(7, 30, 5)] }], ['5', { artifacts: [piece(12, 25)] }]])
+  const list = er => artifactChoices(heroes, details, hero, 1, artifactProfiles(hero, detail)[0], false, er).choices
+  assert.equal(Array.from(list(''), c => c.owner.id).join(), '4,5,3,2')
+  assert.equal(list()[0].tier, 'dynamic')
+  assert.equal(list()[0].gain, 3)
+  assert.equal(list()[2].gain, 0)
+  assert.equal(list()[2].recommend, false)
+  assert.ok(list()[3].gain < 0 && list()[3].diff > 0 && !list()[3].recommend)
+  for (const v of ['99', '501', '-1', '1e2', 'xx']) assert.ok(list(v).every(c => !c.recommend && c.reason === 'artErInvalid'))
+  assert.equal(list('100')[0].owner.id, '4')
+  assert.equal(list('150')[0].owner.id, '5')
+  assert.equal(list('500')[0].reason, 'artErLow')
+  detail.panel.er = null
+  assert.ok(list('120').every(c => !c.recommend && c.reason === 'artErUnknown'))
+  detail.panel.cr = null
+  assert.equal(list()[0].tier, 'score')
+  detail.panel.constellation = 1
+  assert.ok(list().every(c => c.tier === 'compare' && c.gain == null))
+  delete detail.panel
+  assert.equal(list()[0].tier, 'score')
+  assert.ok(list('100').every(c => !c.recommend))
+})
+
+test('artifact tiers: set gains, unverified passives and damaged records never become score suggestions', () => {
+  const { artifactChoices, artifactProfiles } = harness(), { hero, detail } = modelFixture(126, { em: 100 })
+  const current = flower(3.5, 21, 'A'), piece = flower(10.5, 21, 'B')
+  detail.artifacts = [current, { pos: 2, set: 'B' }]
+  const heroes = [hero, { id: '1' }], details = new Map([[hero.id, detail], ['1', { artifacts: [piece] }]])
+  const first = mode => artifactChoices(heroes, details, hero, 1, mode ?? artifactProfiles(hero, detail)[0], false).choices[0]
+  assert.equal(first().tier, 'compare')
+  assert.equal(first().reason, 'artNewSet')
+  assert.equal(first().gain, null)
+  assert.equal(first('attack').tier, 'compare')
+  piece.set = 'C'
+  assert.equal(first().tier, 'dynamic')
+  assert.equal(first('attack').tier, 'score')
+  detail.weapon.name = '未知转化'
+  assert.equal(first().tier, 'compare')
+  piece.subs.pop()
+  assert.equal(first().gain, null)
+  assert.equal(first().recommend, false)
+})
+
+function conversionCase() {
+  const { artifactProfiles, artifactChoices } = harness(), { hero, detail } = modelFixture(133, { em: 165 })
+  const current = flower(3.5, 21), next = flower(7, 21)
+  current.subs[3] = prop('攻击力', '5%')
+  next.subs[3] = prop('攻击力', '15%')
+  detail.artifacts = [current]
+  const details = new Map([[hero.id, detail], ['1', { artifacts: [next] }]])
+  const first = (i = 0, limit = '') => artifactChoices([hero, { id: '1' }], details, hero, 1,
+    artifactProfiles(hero, detail)[i], false, limit).choices[0]
+  return { hero, detail, first, current, next }
+}
+
+test('artifact tiers: missing fields cannot turn an unverified conversion into a score suggestion', () => {
+  const { detail, first } = conversionCase()
+  detail.panel.em = 90
+  assert.equal(first().tier, 'compare')
+  detail.panel.cd = null
+  assert.equal(first().reason, 'artConversion')
+  assert.equal(first().tier, 'compare')
+  detail.weapon.name = '未知转化'
+  delete detail.panel
+  assert.equal(first().tier, 'compare')
+})
+
+test('artifact projection: same gear projects the same ATK to EM change across models and partial panels', () => {
+  const { detail, first } = conversionCase()
+  assert.ok(Math.abs(first().panel.em - 172.2) < 1e-9)
+  assert.equal(first(1).panel.em, first().panel.em)
+  detail.talents[0] = null
+  assert.equal(first().panel.em, first(1).panel.em)
+  assert.equal(first().tier, 'compare')
+  detail.talents[0] = 9
+  detail.panel.cd = null
+  assert.ok(Math.abs(first().panel.em - 172.2) < 1e-9)
+  assert.equal(first().tier, 'score')
+  detail.panel.em = 90
+  assert.equal(first().panel?.em ?? null, null)
+})
+
+test('artifact tiers: decimal recharge threshold equality passes, but slightly higher targets still fail', () => {
+  const { detail, first, current, next } = conversionCase()
+  detail.panel.er = 110.1
+  current.subs[3] = prop('元素充能效率', '4.5%')
+  next.subs[3] = prop('元素充能效率', '5.8%')
+  assert.equal(first(0, '111.4').tier, 'dynamic')
+  assert.equal(first(0, '111.40001').reason, 'artErLow')
+})
+
+test('artifact tiers: no ATK cannot establish whether the shown EM includes a passive', () => {
+  const { detail, first } = conversionCase()
+  detail.panel.atk = null
+  for (const em of [165, 210]) {
+    detail.panel.em = em
+    assert.equal(first().panel.em, null)
+    assert.equal(first().reason, 'artConversion')
+    assert.equal(first().tier, 'compare')
+  }
+})
+
+test('artifact tiers: missing panel cannot bypass known model restrictions', () => {
+  const { hero, detail, first } = conversionCase()
+  delete detail.panel
+  detail.talents = [1, 1, 1]
+  assert.equal(first().tier, 'score')
+  hero.level = 20
+  assert.equal(first().tier, 'compare')
+  hero.level = 90
+  hero.element = 'Anemo'
+  assert.equal(first().reason, 'artConditions')
+})
+
+test('artifact tiers: require current list context for modeled estimates', () => {
+  const { hero, detail, first } = conversionCase()
+  hero.constellation = null
+  assert.equal(first().gain, null)
+  detail.previous = true
+  hero.constellation = 2
+  delete detail.panel
+  assert.equal(first().tier, 'compare')
+})
+
+test('artifact panel: a legacy Traveler must not borrow a later roster element', async () => {
+  const hero = { id: '10000005', name: '旅行者', element: 'Geo' }
+  const snapshot = { ...savedRoster, previous: true, characters: [hero], details: [gsDetail(hero.id)] }
+  const { render, click, h, find } = gameView(() => ({ ...loadSaved, snapshots: [snapshot] }))
+  render(); h.restore(); await settle(); click('圣遗物'); click('替换推荐：旅行者 · 死之羽')
+  assert.equal(find('玩法')?.props.value, '')
+})
+
+test('artifact tiers: reject implausible stats instead of presenting extreme gains', () => {
+  const { next, first } = conversionCase()
+  next.subs[3] = prop('攻击力', '999999%')
+  assert.equal(first().tier, 'compare')
+  assert.equal(first().rating.score, null)
+})
+
+test('artifact panel: real stat deltas, overflow, recharge safety, mode changes and reset are local', async () => {
+  const { hero, detail } = modelFixture(150, { cr: 98, em: 100 })
+  const old = flower(3.5, 21), next = flower(9.5, 21)
+  old.subs[3] = prop('元素充能效率', '12%')
+  next.subs[3] = prop('元素充能效率', '6%')
+  detail.artifacts = [old]
+  const snapshot = { ...savedRoster, characters: [hero, { name: '安柏', id: '2' }], details: [detail, { id: '2', artifacts: [next] }] }
+  const response = () => ({ ...loadSaved, snapshots: [snapshot] })
+  const { render, h, click, change, find } = gameView(response)
+  render(); h.restore(); await settle()
+  const before = h.requests.length
+  click('圣遗物'); click('替换推荐：奥黛塔 · 生之花')
+  assert.match(text(render()), /自动推荐.*星扩散.*喵喵.*沙 \/ 杯 \/ 冠|自动推荐.*星扩散.*沙 \/ 杯 \/ 冠.*喵喵/)
+  assert.match(text(render()), /面板变化.*有效暴击率.*98\.0%.*100\.0%.*溢出.*4\.0%/)
+  assert.match(text(render()), /动态推荐.*破晓终奏.*星扩散.*预计单段收益.*\+1\.4%/)
+  assert.match(text(render()), /充能下降.*循环/)
+  change('最低充能效率', '160')
+  assert.match(text(render()), /仅对比.*充能未达标/)
+  assert.doesNotMatch(text(render()), /动态推荐/)
+  click('死之羽'); assert.equal(find('最低充能效率').props.value, '160')
+  click('生之花'); change('最低充能效率', '999')
+  assert.equal(find('最低充能效率').props['aria-invalid'], true)
+  click('星超导')
+  assert.equal(find('最低充能效率').props.value, '')
+  assert.match(text(render()), /手动选择.*星超导.*破晓终奏.*星超导/)
+  assert.doesNotMatch(text(render()), /破晓终奏 · 星扩散/)
+  change('最低充能效率', '140'); click('重置')
+  assert.equal(find('最低充能效率').props.value, '')
+  assert.equal(find('星扩散').props['aria-pressed'], true)
+  assert.equal(h.requests.length, before)
+  const en = gameView(response, fixture(), 'en')
+  en.render(); en.h.restore(); await settle(); en.click('Artifacts'); en.click('Compare upgrades: 奥黛塔 · Flower')
+  assert.match(text(en.render()), /Effective CRIT Rate.*Dynamic upgrade.*Stellar Swirl.*Estimated hit gain.*\+1\.4%/)
+  assert.doesNotMatch(text(en.render()), /art[A-Z]|hit_odette/)
+})
+
 test('artifact panel: Kazuha defaults to EM support rather than Hyperbloom', async () => {
   const hero = { id: '10000047', name: '枫原万叶' }
   const snapshot = { ...savedRoster, characters: [hero], details: [gsDetail(hero.id)] }
   const { render, click, h, find } = gameView(() => ({ ...loadSaved, snapshots: [snapshot] }))
   render(); h.restore(); await settle(); click('圣遗物'); click('替换推荐：枫原万叶 · 死之羽')
-  assert.equal(find('玩法').props.value, 'support')
+  assert.equal(find('精通辅助').props['aria-pressed'], true)
   assert.equal(h.rateArtifact(flower(7, 60), 'support').score, 20)
 })
 
 test('artifact panel: no default for an unknown hero, manual scoring works and reset clears it', async () => {
   const details = savedRoster.details.map(d => ({ ...d, artifacts: [{ ...flower(7, 21), pos: 2, main: prop('攻击力', '311'),
     subs: [prop('暴击率', '7%'), prop('暴击伤害', '21%'), prop('元素精通', '21'), prop('防御力', '19')] }] }))
-  const { render, click, h, change, find } = gameView(() => ({ ...loadSaved, snapshots: [{ ...savedRoster, details }] }))
+  const characters = savedRoster.characters.map(c => c.id === '1' ? { ...c, name: '未知角色' } : c)
+  const { render, click, h, change, find } = gameView(() => ({ ...loadSaved, snapshots: [{ ...savedRoster, details, characters }] }))
   render(); h.restore(); await settle(); click('圣遗物')
   assert.match(text(render()), /替换推荐/)
-  click('替换推荐：琴 · 死之羽')
+  click('替换推荐：未知角色 · 死之羽')
   assert.equal(find('玩法').props.value, '')
   assert.doesNotMatch(text(render()), /推荐替换/)
   change('玩法', 'attack'); assert.match(text(render()), /建议保留/)
