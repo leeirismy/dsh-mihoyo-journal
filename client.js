@@ -224,14 +224,14 @@ window.__ModuleLoader__.load({
 .mys-gs-sub{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--dsw-alias-label-secondary);font-size:12px}
 .mys-gs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:10px;align-items:start}
 .mys-gs-grid .mys-btn{height:auto;min-height:28px;white-space:normal;overflow-wrap:anywhere}
-.mys-art{display:grid;gap:12px;min-width:0;font-size:13px;font-variant-numeric:tabular-nums}
-.mys-art-head{padding:14px;border-radius:14px;background:linear-gradient(110deg,var(--mys-soft),var(--dsw-alias-bg-layer-2))}
-.mys-art-head .mys-avatar{width:58px;height:58px;border-radius:50%;border:2px solid var(--mys-line)}
-.mys-art-head .mys-character-info strong{font-size:18px}
-.mys-art summary{color:var(--mys-brand);cursor:pointer;width:fit-content}
+.mys-art{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:15px;min-width:0;font-size:13px;font-variant-numeric:tabular-nums}
+.mys-art summary{color:var(--mys-brand);cursor:pointer;width:fit-content;font-size:12px}
 .mys-art-slots,.mys-art-duo,.mys-art-body{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
 .mys-art-duo{grid-template-columns:repeat(2,minmax(0,1fr))}
-.mys-art-body{grid-template-columns:minmax(0,1.65fr) minmax(220px,1fr);align-items:start;gap:12px}
+.mys-art-body{grid-template-columns:minmax(206px,1fr) minmax(0,1.75fr);align-items:start;gap:clamp(12px,1.8cqi,22px)}
+.mys-art-body aside{order:-1}
+.mys-art .mys-art-body>.mys-gs-block{background:none;border:0;padding:0;gap:10px}
+.mys-art-body .mys-plan-head small{color:var(--dsw-alias-label-secondary)}
 .mys-art button.mys-gs-block{cursor:pointer;text-align:start;width:100%;padding:10px;align-content:start}
 .mys-art button.mys-gs-block:hover,.mys-art button[aria-pressed=true]{border-color:var(--mys-brand);background:var(--mys-soft);color:var(--mys-brand)}
 .mys-art button:focus-visible{outline:2px solid var(--mys-brand);outline-offset:1px}
@@ -248,28 +248,39 @@ window.__ModuleLoader__.load({
 .mys-art-table thead{background:var(--dsw-alias-bg-layer-2)}
 .mys-art-note{background:var(--mys-soft);padding:10px;border-radius:9px;line-height:1.6}
 .mys-art-note,.mys-art-table :is(td,th),.mys-art details{overflow-wrap:anywhere}
-.mys-art-head .mys-switcher,.mys-art-limit{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.mys-art-limit .mys-input{width:104px}
+.mys-training-filters{padding-bottom:12px;border-bottom:1px solid var(--mys-line);font-size:13px;color:var(--dsw-alias-label-secondary)}
+.mys-art-limit{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.mys-art-limit .mys-input{width:78px;height:34px;background:var(--dsw-alias-bg-layer-2)}
 .mys-art-limit .mys-input[aria-invalid=true]{border-color:var(--dsw-alias-state-error-primary)}
+.mys-art-lock{cursor:pointer;border:none;background:none;color:inherit;font:inherit;padding:6px 0}
+.mys-art-lock:before{content:'';display:inline-block;width:14px;height:14px;line-height:14px;margin-right:6px;border:1px solid var(--mys-line);border-radius:4px;vertical-align:-2px}
+.mys-art-lock[aria-pressed=true]:before{content:'✓';vertical-align:0;background:var(--mys-solid);color:white}
+.mys-page .mys-art button.mys-art-lock[aria-pressed=true]{box-shadow:none;background:none}
 .mys-art-result{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:4px 0}
 .mys-art-result strong{font-size:17px}
-.mys-art-list{display:grid;gap:7px;max-height:52vh;overflow-y:auto;padding:3px}
+.mys-art-list{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;max-height:min(66vh,680px);overflow-y:auto;padding:3px}
 .mys-art-list .mys-character-info{flex:1}.mys-art-list .mys-avatar{width:34px;height:34px;border-radius:50%}
-@container mys (max-width:775px){.mys-art-slots .mys-gs-item{flex-direction:column;gap:5px;text-align:center}.mys-art-slots button.mys-gs-block{padding:8px 2px}.mys-art-slots .mys-grade{justify-content:center;font-size:12px}}
+.mys-art-slots .mys-gs-item{flex-direction:column;gap:4px;text-align:center}
+.mys-art-slots .mys-character-info{justify-items:center;gap:2px}
+.mys-art-slots .mys-gs-item .mys-avatar{width:clamp(34px,6cqi,60px);height:auto;aspect-ratio:1;font-size:20px;background:none}
+.mys-art-slots .mys-avatar:has(img:not([hidden])){color:transparent}
+.mys-art-slots button.mys-gs-block{position:relative;padding:10px 2px;justify-content:center;background:var(--dsw-alias-bg-layer-2)}
+.mys-art-slots button[aria-pressed=true]:before{content:'';width:9px;height:9px;position:absolute;top:-6px;left:50%;background:var(--mys-brand);border:2px solid var(--dsw-alias-bg-layer-1);transform:translateX(-50%) rotate(45deg)}
+.mys-art .mys-art-slots .mys-grade{justify-content:center;font-size:13px}
+.mys-art .mys-art-slots .mys-tag{margin:0;padding:0 3px}
 .mys-page .mys-art button[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
-.mys-page .mys-art button[aria-pressed=true] .mys-character-info strong:before{content:'✓ ';color:var(--mys-brand)}
+.mys-page .mys-art-list button[aria-pressed=true] .mys-character-info strong:before{content:'✓ ';color:var(--mys-brand)}
 .mys-page .mys-art :is(.mys-gs-item,.mys-input,.mys-switcher){min-width:0;max-width:100%}
-.mys-page[data-mys-theme=furina] .mys-art-head{background:var(--mys-sea);color:white;border:1px solid #d3b679}
-.mys-page[data-mys-theme=furina] .mys-art-head :is(.mys-character-info,strong){color:inherit}
-.mys-page[data-mys-theme=furina] .mys-art-head .mys-avatar{border-color:#efd397}
-.mys-page[data-mys-theme=furina] .mys-art-head .mys-switcher{color:var(--mys-ink)}
-.mys-page[data-mys-theme=furina] .mys-art-body>.mys-gs-block{background:var(--mys-card);border-radius:var(--mys-radius)}
+.mys-page[data-mys-theme=furina] .mys-art button.mys-gs-block{background:linear-gradient(135deg,#fcfdff,#f1f7fe)}
+.mys-page[data-mys-theme=furina] .mys-art button.mys-gs-block:is(:hover,[aria-pressed=true]){border-color:#5597db;box-shadow:inset 0 0 0 1px #5597db;background:linear-gradient(140deg,#e4f6ff,#d3e7ff)}
+.mys-page[data-mys-theme=furina] .mys-art-body h3{font:600 17px/1.4 Georgia,'Songti SC',serif}
+.mys-page[data-mys-theme=furina] .mys-art-table td{font-weight:650}
+.mys-page[data-mys-theme=furina] .mys-art-slots .mys-grade .mys-tag{font:italic 700 14px Georgia,serif;color:#915e1b;background:none;padding:0}
 .mys-page[data-mys-theme=furina] .mys-art-note{border-left:3px solid #c19c58;background:linear-gradient(120deg,#fff7e8,#ecf7ff);padding:14px}
 .mys-page[data-mys-theme=furina] .mys-art-note>strong{font-size:16px}
 .mys-page[data-mys-theme=breeze] .mys-art-table{background:white;border-radius:12px}
 .mys-page[data-mys-theme=breeze] .mys-art-table thead{background:#def4e9}
 .mys-page[data-mys-theme=breeze] .mys-art-body aside{background:white;border-radius:var(--mys-radius)}
-.mys-page[data-mys-theme=starlight] .mys-art-body{grid-template-columns:minmax(240px,1fr) minmax(0,1.65fr)}
 .mys-page[data-mys-theme=starlight] .mys-art-list .mys-avatar{width:44px;height:44px;background:linear-gradient(140deg,#8663d2,#282747)}
 .mys-page[data-mys-theme=starlight] .mys-art-list button[aria-pressed=true]{background:linear-gradient(120deg,#463673,#24243d)}
 .mys-page[data-mys-theme=compact] :is(.mys-art,.mys-art-body,.mys-art-slots,.mys-art-list){gap:6px}
@@ -279,16 +290,25 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=compact] .mys-art-table :is(th,td){padding:3px}
 .mys-page[data-mys-theme=compact] .mys-pick-row .mys-avatar{width:24px;height:24px}
 .mys-page[data-mys-theme=compact] .mys-pick-row .mys-character-info{display:flex;gap:2px 8px;align-items:center;flex-wrap:wrap}
-@container mys (max-width:715px){
-  .mys-page[data-mys-theme] .mys-art-body{grid-template-columns:minmax(0,1fr)}
-  .mys-page[data-mys-theme=starlight] .mys-art-list{display:flex;overflow:auto}
-  .mys-page[data-mys-theme=starlight] .mys-art-list button.mys-gs-block{flex:0 0 min(226px,90%)}
+@container mys (max-width:680px){
+  .mys-page .mys-art-body{grid-template-columns:minmax(0,1fr);gap:18px}
+  .mys-page .mys-art-list{display:flex;overflow:auto;scroll-snap-type:x proximity}
+  .mys-page .mys-art-list button.mys-gs-block{flex:0 0 max(92px,calc((100% - 14px)/3));scroll-snap-align:start;padding:7px 4px;gap:4px;text-align:center;font-size:12px}
+  .mys-page .mys-art-list .mys-gs-item,.mys-page .mys-art-list .mys-plan-head{flex-direction:column;justify-content:center;gap:3px}
+  .mys-page .mys-art-list .mys-character-info{font-size:10px}
+  .mys-page .mys-art-list .mys-character-info strong{font-size:12px}
+  .mys-page .mys-art-list .mys-grade{justify-content:center;font-size:12px}
+  .mys-page .mys-art-list .mys-grade .mys-tag{padding:0 3px}
+  .mys-page .mys-training-filters{font-size:12px;gap:5px}
+  .mys-page .mys-art-limit .mys-input{width:62px}
 }
-@container mys (max-width:450px){.mys-art-slots{gap:3px}.mys-art-slots .mys-avatar{width:32px;height:32px}.mys-art-duo .mys-gs-item{flex-wrap:wrap}.mys-art-duo .mys-avatar{width:34px;height:34px}.mys-art .mys-gs-block{padding:8px}.mys-art .mys-grade .mys-tag{margin:0;padding:0 3px}}
-@container mys (max-width:380px){
-  .mys-page .mys-art-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .mys-page .mys-art-slots .mys-character-info strong{font-size:12px}
-  .mys-page .mys-art-slots .mys-character-info small{font-size:11px}
+@container mys (max-width:450px){
+  .mys-page .mys-art-slots{gap:4px}
+  .mys-page .mys-art-slots .mys-character-info strong,.mys-page .mys-art-slots .mys-character-info small,.mys-page .mys-art-slots .mys-grade{font-size:11px}
+  .mys-page .mys-art-slots .mys-grade{gap:2px}
+  .mys-page .mys-art-duo .mys-gs-item{flex-wrap:wrap}.mys-page .mys-art-duo .mys-avatar{width:34px;height:34px}
+  .mys-page .mys-art .mys-gs-block{padding:8px 1px;border-radius:8px}
+  .mys-page .mys-art .mys-art-body>.mys-gs-block{padding:0}
 }
 .mys-wishes{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:13px}
 .mys-wishes input[type=file]{max-width:100%;font:inherit;min-width:0}
@@ -296,8 +316,6 @@ window.__ModuleLoader__.load({
 .mys-wish-row{display:grid;align-items:center;grid-template-columns:minmax(128px,1fr) auto minmax(80px,1fr) minmax(64px,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--mys-line);font-variant-numeric:tabular-nums}
 .mys-wish-row time{font-size:12px;color:var(--dsw-alias-label-secondary)}
 .mys-wish-row[data-stars='5'] strong{color:var(--dsw-alias-state-warn-label)}
-.mys-page .mys-wish-link{justify-content:flex-start;color:var(--mys-brand)}
-.mys-page .mys-wish-link button:after{content:'›';font-size:16px;margin-left:5px}
 .mys-page .mys-wish-breakdown{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
 .mys-page .mys-intervals{width:100%;list-style:none;padding:0;margin:0;font-variant-numeric:tabular-nums}
 .mys-page ol.mys-intervals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,120px),1fr));gap:9px}
@@ -328,13 +346,9 @@ window.__ModuleLoader__.load({
 .mys-page .mys-intervals tr>:last-child{text-align:right}
 @container mys (max-width:540px){.mys-wish-row{grid-template-columns:minmax(0,1fr) auto;gap:6px}}
 .mys-gs-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:8px}
-.mys-gs-tile,.mys-gs-block{display:grid;gap:7px;padding:12px;border-radius:12px;color:inherit;background:var(--dsw-alias-bg-base);border:1px solid var(--mys-line);min-width:0;text-align:start;font:inherit;font-size:13px}
-.mys-gs-tile{cursor:pointer;align-content:space-between}
-.mys-gs-tile:hover,.mys-gs-tile:focus-visible,.mys-character:hover{border-color:var(--mys-brand);background:var(--mys-soft)}
-.mys-gs-tile strong,.mys-gs-number{font-size:22px;line-height:1.3;font-weight:650;font-variant-numeric:tabular-nums}
-.mys-gs-tile:first-child{background:var(--mys-soft)}
-.mys-gs-bar{display:block;background:var(--mys-line);height:4px;border-radius:3px;overflow:hidden}
-.mys-gs-bar i{display:block;height:100%;background:var(--mys-brand)}
+.mys-gs-block{display:grid;gap:7px;padding:12px;border-radius:12px;color:inherit;background:var(--dsw-alias-bg-base);border:1px solid var(--mys-line);min-width:0;text-align:start;font:inherit;font-size:13px}
+.mys-character:hover{border-color:var(--mys-brand);background:var(--mys-soft)}
+.mys-gs-number{font-size:22px;line-height:1.3;font-weight:650;font-variant-numeric:tabular-nums}
 .mys-gs .mys-roster-tools>*{max-width:100%;box-sizing:border-box}
 .mys-roster-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .mys-roster-tools .mys-input{flex:1 1 135px;min-width:0;height:34px;font-size:13px}
@@ -353,7 +367,6 @@ window.__ModuleLoader__.load({
 .mys-page :is(.mys-gs-summary,.mys-talent-band){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:13px}
 .mys-page :is(.mys-gs-summary,.mys-talent-band)>*{border:1px solid var(--mys-line);border-radius:var(--mys-radius);background:var(--dsw-alias-bg-base);padding:13px 6px;display:grid;gap:3px;align-content:center;text-align:center}
 .mys-page :is(.mys-gs-summary,.mys-talent-band) strong{font:700 clamp(19px,2.6cqi,28px)/1.25 system-ui;font-variant-numeric:tabular-nums}
-.mys-page .mys-gs-summary .mys-gs-bar{display:none}
 .mys-page .mys-hero-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-inline:clamp(12px,3cqi,32px);border-radius:var(--mys-radius);background:var(--mys-soft);font-size:13px;overflow:hidden}
 .mys-page .mys-gs .mys-hero-banner h2{font-size:clamp(19px,2.6cqi,26px);line-height:1.4;margin:5px 0;color:inherit}
 .mys-page[data-mys-theme] .mys-gs .mys-hero-banner h2:before{display:none}
@@ -379,7 +392,6 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=furina] :is(.mys-gs-summary,.mys-talent-band)>*{background:none;color:inherit;border:0;border-radius:0;padding-block:2px}
 .mys-page[data-mys-theme=furina] :is(.mys-gs-summary,.mys-talent-band)>*+*{border-left:1px solid #ffe59f55}
 .mys-page[data-mys-theme=furina] :is(.mys-hero-banner,.mys-gs-summary,.mys-talent-band) strong{color:#ffe4a1}
-.mys-page[data-mys-theme=furina] .mys-gs-summary button:is(:hover,:focus-visible){outline:2px solid #ffe4a1;outline-offset:-2px}
 .mys-page[data-mys-theme=furina] .mys-hero-banner{position:relative;isolation:isolate;background:radial-gradient(circle at 85% 48%,#c4f5ff75 8%,#93d9ff4a 14%,#f7d68f99 14.2%,transparent 14.4% 18%,#8bdfff55 18.2%,transparent 18.6%),var(--mys-sea)}
 .mys-page[data-mys-theme=furina] .mys-hero-banner:before{content:'';position:absolute;inset:50% -10% -100% 20%;border-radius:50%;transform:rotate(-12deg);background:linear-gradient(#81eaff30,transparent);box-shadow:0 -1px #b5edff77,0 -8px #8abde226,0 -9px #ffdea080,0 -27px #a8daff14;z-index:-1}
 .mys-page[data-mys-theme=furina] .mys-hero-banner:after{content:'✦';position:absolute;top:14%;left:37%;color:#f8eac7;text-shadow:10cqi 3cqi #afe4ff,22cqi 7cqi #ffe9a1,31cqi -1cqi #d7f2ff,50cqi 5cqi white;opacity:.8;z-index:-1}
@@ -391,7 +403,7 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=furina] .mys-gear-card .mys-avatar{background:linear-gradient(145deg,#d6f1ff,#f4f9ff);border:1px solid #dfc99b}
 .mys-page[data-mys-theme=furina] .mys-gear-owner{border-color:#e5d4af}
 .mys-page[data-mys-theme=breeze] :is(.mys-roster-grid,.mys-roster-preview){grid-template-columns:repeat(auto-fill,minmax(min(46%,171px),1fr));gap:14px}
-.mys-page[data-mys-theme=breeze] :is(.mys-profile-title,.mys-hero-banner){background:linear-gradient(130deg,#dcf5e7,color-mix(in srgb,var(--tone,#95ead6) 42%,white));padding:12px 16px;border-radius:var(--mys-radius)}
+.mys-page[data-mys-theme=breeze] .mys-hero-banner{background:linear-gradient(130deg,#dcf5e7,color-mix(in srgb,var(--tone,#95ead6) 42%,white));padding:12px 16px;border-radius:var(--mys-radius)}
 .mys-page .mys-plate{position:relative;display:grid;justify-items:center;aspect-ratio:1.24;background:radial-gradient(circle at 65% 70%,#fff9 35%,transparent 35.5%),linear-gradient(145deg,#fff8,transparent),color-mix(in srgb,var(--tone,#abe8d7) 54%,white)}
 .mys-page .mys-plate .mys-avatar{width:80%}
 .mys-page .mys-plate .mys-tag{position:absolute;bottom:8px;left:8px;background:#ffffffde;padding:3px 8px;border-radius:16px}
@@ -427,6 +439,242 @@ window.__ModuleLoader__.load({
   .mys-page .mys-gs-summary>*{font-size:12px}
   .mys-page .mys-character .mys-character-info{padding-inline:5px;font-size:11px}
   .mys-page .mys-hero-banner{padding-block:9px}
+}
+/* Keep status and verification mounted when a catalog becomes a profile or training view. */
+.mys-page[data-mys-theme] .mys-gs[data-overview]{padding:0;gap:var(--mys-gap);border:none;box-shadow:none;background:none}
+.mys-page .mys-inline-head{display:contents}
+.mys-page[data-mys-theme] .mys-gs[data-catalog]{--catalog-inset:clamp(12px,2.25cqi,20px);--catalog-gap:clamp(10px,1.7cqi,18px);gap:var(--catalog-gap)}
+.mys-page .mys-catalog-head,.mys-page .mys-catalog-filters,.mys-page .mys-wish-source{
+  min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px var(--catalog-inset);
+  background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line);border-radius:var(--mys-radius);box-shadow:0 3px 12px #162e5808
+}
+.mys-page[data-mys-theme=furina] .mys-catalog-head{background:linear-gradient(115deg,#fff 25%,#f1f9ff 85%,#e2f3ff);box-shadow:inset 0 1px white,0 5px 16px #1949910a}
+.mys-page .mys-catalog-title{display:flex;align-items:center;flex-wrap:wrap;gap:5px 13px}
+.mys-page .mys-catalog-title h2{font-size:clamp(17px,2cqi,21px);line-height:1.4;letter-spacing:.025em}
+.mys-page .mys-catalog-count{font:600 12px/1.5 system-ui;font-variant-numeric:tabular-nums;padding:3px 10px;border-radius:16px;background:var(--mys-soft);color:var(--mys-brand)}
+.mys-page .mys-catalog-meta{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;padding-top:10px;border-top:1px solid var(--mys-line);color:var(--dsw-alias-label-secondary)}
+.mys-page .mys-catalog-meta>*{min-width:0;max-width:100%}
+.mys-page .mys-catalog-meta strong{font-size:14px;color:var(--dsw-alias-label-primary)}
+.mys-page .mys-catalog-meta .mys-profile-record[open]{flex-basis:100%;line-height:1.8}
+.mys-page .mys-catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.3cqi,14px)}
+.mys-page .mys-catalog-filters .mys-input{height:38px;border-radius:9px;background:color-mix(in srgb,var(--dsw-alias-bg-base) 55%,var(--dsw-alias-bg-layer-1));padding-inline:10px}
+.mys-page .mys-catalog-filters .mys-card-desc{grid-column:1/-1}
+.mys-page [data-catalog=gsCharacters] .mys-catalog-filters{grid-template-columns:minmax(0,1.9fr) repeat(4,minmax(0,1fr))}
+.mys-page [data-catalog=gsWeapons] .mys-catalog-filters{grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr))}
+.mys-page [data-catalog=gsArtifacts] .mys-catalog-filters{grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr))}
+.mys-page [data-catalog] :is(.mys-roster-grid,.mys-gs-grid,.mys-wishes){gap:var(--catalog-gap)}
+.mys-page [data-catalog] .mys-wish-source select{width:auto;max-width:100%}
+.mys-page .mys-wish-source label{border-top:1px solid var(--mys-line);padding-top:10px}
+.mys-page[data-mys-theme=furina] .mys-roster-grid{grid-template-columns:repeat(auto-fill,minmax(min(46%,166px),1fr))}
+.mys-page[data-mys-theme=furina] .mys-roster-grid .mys-character{gap:10px;padding:6px 6px 0}
+.mys-page[data-mys-theme=furina] .mys-roster-grid .mys-character-info{padding-bottom:14px;gap:5px}
+.mys-page[data-mys-theme=compact] .mys-gs[data-catalog]{--catalog-inset:12px;--catalog-gap:8px}
+.mys-page[data-mys-theme=compact] :is(.mys-catalog-head,.mys-catalog-filters,.mys-wish-source){padding-block:9px;gap:7px;box-shadow:none}
+.mys-page[data-mys-theme=compact] .mys-catalog-meta{padding-top:6px}
+.mys-page[data-mys-theme=compact] .mys-catalog-title h2{font-size:16px}
+.mys-page[data-mys-theme=compact] .mys-catalog-filters .mys-input{height:32px;border-radius:6px}
+@container mys (max-width:820px){
+  .mys-page [data-catalog=gsCharacters] .mys-catalog-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mys-page [data-catalog=gsCharacters] .mys-catalog-filters input{grid-column:1/-1}
+}
+@container mys (max-width:610px){
+  .mys-page [data-catalog] .mys-catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mys-page .mys-catalog-filters input,.mys-page [data-catalog=gsArtifacts] .mys-catalog-filters select:first-of-type{grid-column:1/-1}
+  .mys-page .mys-catalog-head,.mys-page .mys-wish-source,.mys-page .mys-catalog-filters{padding-block:11px;gap:9px}
+  .mys-page .mys-catalog-meta .mys-profile-record{flex-basis:100%}
+  .mys-page .mys-catalog-meta .mys-profile-record summary{justify-content:start;column-gap:12px}
+  .mys-page .mys-catalog-title{column-gap:8px}
+  .mys-page .mys-catalog-filters .mys-input{padding-inline:7px;font-size:12px}
+}
+@container mys (max-width:370px){
+  .mys-page[lang=en-US] [data-catalog] .mys-catalog-filters{grid-template-columns:minmax(0,1fr)}
+}
+.mys-page .mys-profile-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.mys-page .mys-identity{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:13px;letter-spacing:.025em}
+.mys-page .mys-identity>*{max-width:100%;min-width:0}
+.mys-page .mys-identity>div{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.mys-page .mys-identity select{width:auto;max-width:min(100%,180px);font-size:12px}
+.mys-page .mys-identity>div span{font-variant-numeric:tabular-nums}
+.mys-page .mys-update{position:relative;z-index:2}
+.mys-page .mys-update-trigger{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;padding:8px 14px;font:inherit;font-weight:650;font-size:13px;cursor:pointer;color:var(--mys-brand);background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line)}
+.mys-page .mys-update-trigger:disabled{opacity:.72;cursor:default}
+.mys-page .mys-update-trigger:hover:enabled{box-shadow:0 2px 9px #142c5d33}
+.mys-page .mys-update-menu{position:absolute;right:0;top:calc(100% + 6px);display:grid;width:max-content;min-width:132px;padding:6px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);box-shadow:0 12px 32px #0c224633;border:1px solid var(--mys-line);border-radius:13px}
+.mys-page .mys-update-menu .mys-btn{justify-content:start;border:none;background:none;color:inherit;font-size:13px}
+.mys-page .mys-update-menu .mys-btn:enabled:is(:hover,:focus-visible){background:var(--mys-soft);color:var(--mys-brand);outline-offset:-2px}
+.mys-page .mys-profile-record{font-size:12px;font-variant-numeric:tabular-nums}
+.mys-page .mys-profile-record summary{list-style:none;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;cursor:pointer;padding-block:4px}
+.mys-page .mys-profile-record summary::-webkit-details-marker{display:none}
+.mys-page .mys-profile-record summary span{display:flex;align-items:center;gap:5px}
+.mys-page .mys-profile-record summary span:first-child:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-success-primary)}
+.mys-page .mys-profile-record:not([open]) summary svg:last-child{transform:rotate(-90deg)}
+.mys-page .mys-profile-record[open] summary{margin-bottom:5px}
+.mys-page .mys-profile{position:relative;isolation:isolate;border-radius:var(--mys-radius);background:var(--dsw-alias-bg-layer-1);padding:clamp(16px,2.8cqi,32px) clamp(16px,2.8cqi,32px) 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,2.25cqi,26px);font-size:12px}
+.mys-page .mys-profile .mys-artwork{border-radius:inherit}
+.mys-page .mys-profile .mys-artwork img{position:absolute;top:50%;transform:translateY(-50%);right:0;width:min(58%,710px);height:auto;max-width:none;mask-image:linear-gradient(90deg,transparent,#000 33%)}
+.mys-page .mys-profile .mys-profile-head{align-items:start}
+.mys-page .mys-profile .mys-identity>strong{font-size:clamp(22px,2.8cqi,32px);line-height:1.25;letter-spacing:.03em}
+.mys-page .mys-profile .mys-identity>div{flex-basis:100%}
+.mys-page .mys-rank{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:24px;font-size:12px;font-weight:650;border:1px solid var(--mys-line);background:var(--mys-soft)}
+.mys-page .mys-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,clamp(414px,49cqi,580px));font-size:13px;font-weight:600}
+.mys-page .mys-profile-stats>*{display:grid;align-content:space-between;gap:5px;min-width:0;font:inherit;color:inherit;border:none;background:none;text-align:start;padding:0}
+.mys-page .mys-profile-stats>*+*{border-left:1px solid var(--mys-line);padding-left:clamp(14px,2.8cqi,32px)}
+.mys-page .mys-profile-stats button{cursor:pointer;border-radius:6px}
+.mys-page .mys-profile-stats button:hover{background:#ffffff1a}
+.mys-page .mys-profile-stats span{display:flex;gap:6px;align-items:center}
+.mys-page .mys-profile-stats svg{flex:none}
+.mys-page .mys-profile-stats strong{font-size:clamp(22px,3.1cqi,36px);line-height:1.1;font-variant-numeric:tabular-nums}
+.mys-page .mys-profile .mys-profile-record{padding-top:8px;border-top:1px solid var(--mys-line)}
+.mys-page[data-mys-theme=furina] .mys-profile{background:var(--mys-sea);box-shadow:0 8px 18px #18457825;border-radius:21px;color:#fff;--profile-gold:#ffe5ad}
+.mys-page[data-mys-theme=furina] .mys-profile:before{content:'';position:absolute;inset:7px;border:1px solid #ffda9466;border-radius:15px;pointer-events:none}
+.mys-page[data-mys-theme=furina] .mys-profile .mys-artwork:before,.mys-page[data-mys-theme=furina] .mys-profile .mys-artwork:after{content:'';position:absolute;inset:85% -22% -49% -28%;border:1px solid #abedff4d;border-radius:50%;transform:rotate(4deg);box-shadow:0 -6px 0 -5px #86d8ff4d,0 -15px 0 -14px #ffdf9559;opacity:.52}
+.mys-page[data-mys-theme=furina] .mys-profile .mys-artwork:after{transform:rotate(-7deg);inset:83% -32% -34% -35%}
+.mys-page[data-mys-theme=furina] .mys-profile .mys-identity>strong,.mys-page[data-mys-theme=furina] .mys-profile-stats strong,.mys-page[data-mys-theme=furina] .mys-ring strong{font-family:Georgia,'Songti SC',serif}
+.mys-page[data-mys-theme=furina] .mys-profile :is(.mys-profile-record,.mys-profile-stats>*,.mys-rank){border-color:#ebf4ff38}
+.mys-page[data-mys-theme=furina] .mys-profile .mys-rank{background:#f0c47816;border-color:#f8e2a257}
+.mys-page[data-mys-theme=furina] .mys-profile :is(.mys-rank,.mys-profile-stats svg){color:var(--profile-gold)}
+.mys-page[data-mys-theme=furina] .mys-profile :is(.mys-identity>div,.mys-profile-record,.mys-profile-stats span){color:#deefff;text-shadow:0 1px 5px #10234c}
+.mys-page[data-mys-theme=furina] .mys-profile summary span:first-child:before{background:#94fbe7;box-shadow:0 0 8px #94fbe7}
+.mys-page[data-mys-theme=furina] .mys-profile .mys-update-trigger,.mys-page[data-mys-theme=furina] .mys-profile-head>.mys-btn{background:linear-gradient(160deg,white,#e4f6ff);color:#174578;border-color:#def2ff}
+.mys-page[data-mys-theme=furina] .mys-profile :is(button:not([role=menuitem]),summary,select):focus-visible{outline-color:var(--profile-gold)}
+.mys-page:is([data-mys-theme=furina],[data-mys-theme=starlight]) .mys-profile .mys-profile-record[open]{background:#0f1939ad;border-radius:8px;padding:7px 12px;color:white}
+.mys-page[data-mys-theme=breeze] .mys-profile{background:linear-gradient(130deg,#e1faee,#b5ebdc)}
+.mys-page[data-mys-theme=breeze] .mys-profile .mys-artwork img{top:auto;bottom:0;transform:none;opacity:.7}
+.mys-page[data-mys-theme=starlight] .mys-profile{background:linear-gradient(120deg,#29244a,#49356d)}
+.mys-page[data-mys-theme=compact] .mys-profile{gap:9px;padding:12px;border:1px solid var(--mys-line)}
+.mys-page[data-mys-theme=compact] .mys-profile :is(.mys-identity>strong,.mys-profile-stats strong){font-size:17px}
+.mys-page .mys-profile-panel{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line);border-radius:var(--mys-radius);padding:clamp(13px,2cqi,24px);font-size:13px;box-shadow:0 3px 14px #183b6f08}
+.mys-page .mys-profile-panel h2{font-size:clamp(16px,1.85cqi,21px);letter-spacing:.04em}
+.mys-page .mys-profile-panel button:not(.mys-character){cursor:pointer;border:none;border-radius:6px;font:inherit;font-weight:550;background:transparent;padding:4px 2px;color:inherit;min-width:0}
+.mys-page .mys-profile-panel button.mys-profile-link{color:var(--mys-brand);font-size:12px}
+.mys-page .mys-profile-link:after{content:'›';margin-left:7px;font-size:16px;line-height:1}
+.mys-page .mys-profile-panel button:not(.mys-character):hover{background:var(--mys-soft);color:var(--mys-brand)}
+.mys-page .mys-rarities{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;font-size:12px}
+.mys-page .mys-rarities strong{color:var(--mys-brand);margin-left:6px}
+.mys-page .mys-rarities button:before{content:'★';margin-right:5px;color:#c38a33}
+.mys-page .mys-rarities button+button:before{color:#9971cd}
+.mys-page .mys-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mys-gap)}
+.mys-page .mys-charts .mys-profile-panel{grid-template-rows:auto 1fr}
+.mys-page .mys-elements{display:grid;align-items:center;grid-template-columns:26% minmax(0,1fr);gap:4%}
+.mys-page .mys-ring{display:grid;position:relative;justify-items:center;align-content:center;aspect-ratio:1}
+.mys-page .mys-ring svg{position:absolute;inset:0;width:100%;height:100%}
+.mys-page .mys-ring strong{font-size:clamp(19px,2.35cqi,26px);line-height:1.25}
+.mys-page .mys-ring small{color:var(--dsw-alias-label-secondary)}
+.mys-page .mys-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6%}
+.mys-page .mys-legend button{display:flex;align-items:center;gap:6px}
+.mys-page .mys-legend button:before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--tone)}
+.mys-page .mys-legend strong{margin-left:auto}
+.mys-page .mys-levels{display:grid}
+.mys-page .mys-levels button{display:grid;grid-template-columns:68px 1fr 26px;align-items:center;gap:9px;text-align:start}
+.mys-page .mys-levels strong{text-align:end}
+.mys-page .mys-gs-bar{display:block;background:var(--mys-soft);height:8px;border-radius:5px;overflow:hidden}
+.mys-page .mys-gs-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--mys-brand),color-mix(in srgb,var(--mys-brand) 58%,#a3edff))}
+.mys-page[data-mys-theme=furina] .mys-gs-bar i{background:linear-gradient(90deg,#3c76c9,#72c5f4)}
+.mys-page:not([data-mys-theme=compact]) .mys-roster-preview{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mys-page[data-mys-theme=furina] .mys-roster-preview .mys-character{padding:0;background:linear-gradient(145deg,white,#f7fbff);border-radius:100px 100px 13px 13px}
+.mys-page .mys-roster-preview .mys-arch{aspect-ratio:1.12;border-color:#ffedcb;border-radius:100px 100px 0 0;background:linear-gradient(150deg,var(--tone,#5da2ef),#ffffffbf),var(--tone,#5da2ef)}
+.mys-page .mys-roster-preview .mys-arch:after{content:'';inset:3px;border:1px solid #fff9;border-radius:inherit;background:none}
+.mys-page .mys-roster-preview .mys-arch .mys-avatar{border-radius:0}
+.mys-page .mys-roster-preview .mys-arch .mys-tag{position:absolute;bottom:5px;left:6px;z-index:1;background:color-mix(in srgb,var(--tone,#5da2ef) 62%,#091831);color:white;border-radius:14px;padding:2px 5px;font-size:11px;font-weight:700}
+@container mys (max-width:805px){
+  .mys-page .mys-charts{grid-template-columns:minmax(0,1fr)}
+  .mys-page .mys-elements{grid-template-columns:min(30%,130px) minmax(0,1fr)}
+  .mys-page:not([data-mys-theme=compact]) .mys-roster-preview{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mys-page .mys-profile .mys-artwork img{width:65%;opacity:.75;right:-5%}
+}
+@container mys (max-width:595px){
+  .mys-page .mys-profile{padding:20px 16px 11px;gap:23px}
+  .mys-page .mys-profile .mys-identity{font-size:12px;gap:6px 8px}
+  .mys-page .mys-rank{font-size:11px;padding:3px 7px}
+  .mys-page .mys-update-trigger{font-size:12px;padding:6px 8px;gap:4px}
+  .mys-page .mys-profile .mys-artwork img{width:73%;right:0;top:41%;opacity:.56;mask-image:linear-gradient(to right,transparent 16%,#000 66%),linear-gradient(transparent,#000 30% 52%,transparent 84%);mask-composite:intersect}
+  .mys-page[data-mys-theme=furina] .mys-profile .mys-artwork img{right:6%;mask-image:linear-gradient(to right,transparent 16%,#000 66% 82%,transparent),linear-gradient(transparent,#000 30% 52%,transparent 84%)}
+  .mys-page .mys-profile-stats{font-size:11px;width:100%;margin-top:12px}
+  .mys-page .mys-profile-stats>*{text-align:center;justify-items:center}
+  .mys-page .mys-profile-stats>*+*{padding:0}
+  .mys-page .mys-profile-stats span{gap:3px}
+  .mys-page .mys-profile-stats svg{width:13px}
+  .mys-page[lang=en-US] .mys-profile-stats span{padding-inline:5px}
+  .mys-page[lang=en-US] .mys-profile-stats svg{display:none}
+  .mys-page .mys-profile-record summary{justify-content:space-between;gap:5px;font-size:11px}
+  .mys-page .mys-profile-panel{gap:9px;font-size:12px}
+  .mys-page .mys-legend{column-gap:4%}
+  .mys-page .mys-legend button{gap:4px}
+  .mys-page:is([data-mys-theme=starlight],[data-mys-theme=breeze]) .mys-roster-preview{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mys-page[data-mys-theme=furina] .mys-roster-preview .mys-character{gap:5px}
+  .mys-page[data-mys-theme=furina] .mys-roster-preview .mys-character-info{font-size:10px;padding:0 2px 6px;gap:2px}
+  .mys-page[data-mys-theme=furina] .mys-roster-preview .mys-character-info strong{font-size:12px}
+}
+@container mys (max-width:345px){
+  .mys-page .mys-profile-stats svg,.mys-page .mys-rank svg{display:none}
+  .mys-page .mys-elements{gap:3%;grid-template-columns:80px minmax(0,1fr)}
+  .mys-page .mys-legend{font-size:11px;column-gap:3px}
+  .mys-page .mys-ring small{font-size:9px}
+}
+/* One roster picker, inline or in the native modal. */
+.mys-page .mys-training{display:grid;grid-template-columns:clamp(218px,21cqi,246px) minmax(0,1fr);align-items:start;gap:var(--mys-gap)}
+.mys-page :is(.mys-training-picker,.mys-optimization){display:grid;grid-template-columns:minmax(0,1fr);gap:14px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line);border-radius:var(--mys-radius);padding:clamp(12px,2cqi,24px);box-shadow:0 3px 12px #223b6308}
+.mys-page .mys-training h2{font-size:clamp(17px,1.85cqi,21px);letter-spacing:.04em}
+.mys-page .mys-training-picker{position:sticky;top:12px;gap:11px;padding:15px;font-size:13px;max-height:calc(100dvh - 24px);grid-template-rows:auto auto auto minmax(0,1fr);box-sizing:border-box;overflow:auto}
+.mys-page .mys-training-picker h2{font-size:18px}
+.mys-page .mys-training-picker .mys-tag{margin-left:auto;padding:4px 7px;font-size:12px;font-weight:600;background:var(--mys-soft);color:var(--mys-brand)}
+.mys-page .mys-training-picker .mys-input{min-width:0;background:var(--dsw-alias-bg-layer-2);font-size:13px}
+.mys-page .mys-training-picker input{height:40px;border-radius:10px;padding-inline:12px}
+.mys-page .mys-trainees{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:5px;max-height:600px;overflow:auto;padding:4px;margin:-4px}
+.mys-page .mys-trainee{min-width:0;background:none;cursor:pointer;border:1px solid transparent;padding:7px 9px;border-radius:12px;font:inherit;text-align:start;color:inherit;overflow-wrap:anywhere}
+.mys-page .mys-trainee .mys-avatar{width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--tone,var(--mys-brand)) 38%,var(--dsw-alias-bg-layer-1))}
+.mys-page .mys-trainee:is(:hover,[aria-pressed=true]){background:linear-gradient(115deg,var(--mys-soft),var(--dsw-alias-bg-layer-2));color:var(--mys-brand);border-color:color-mix(in srgb,var(--mys-brand) 58%,transparent)}
+.mys-page .mys-trainee[aria-pressed=true] strong{color:var(--mys-brand)}
+.mys-page .mys-trainee svg{margin-left:auto;flex:none}
+.mys-page .mys-training-back{justify-self:start}
+.mys-page .mys-training .mys-training-head{position:relative;min-height:158px;box-sizing:border-box;align-content:center;padding:24px 28px;gap:10px;overflow:hidden}
+.mys-page .mys-training-head :is(.mys-identity,.mys-training-meta){padding-right:34%;position:relative}
+.mys-page .mys-training-head .mys-identity h2{font-size:clamp(22px,2.6cqi,29px);color:inherit;line-height:1.3}
+.mys-page[data-mys-theme] .mys-training-head h2:before{display:none}
+.mys-page .mys-training-meta{font-weight:550;font-size:13px;letter-spacing:.025em}
+.mys-page .mys-training-head>.mys-avatar{position:absolute;right:10%;bottom:0;width:min(33%,158px);height:auto;aspect-ratio:1;border-radius:0;background:none;color:inherit;pointer-events:none;font-size:44px;filter:drop-shadow(0 3px 9px #12245550)}
+.mys-page .mys-training-head .mys-avatar:has(img:not([hidden])){color:transparent}
+.mys-page .mys-training-head .mys-switcher{position:relative;align-items:center;padding:0;background:none;width:fit-content;gap:7px}
+.mys-page .mys-art .mys-switcher .mys-input{width:auto}
+.mys-page .mys-training-head .mys-btn,.mys-page .mys-training-switch{min-height:32px;padding:5px 11px;border-radius:18px;font-size:12px;font-weight:600;cursor:pointer;color:var(--mys-brand);background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line)}
+.mys-page .mys-training-head .mys-btn[aria-pressed=true]{color:white;background:var(--mys-solid);box-shadow:none}
+.mys-page[data-mys-theme=furina] .mys-training-head .mys-btn{color:white;border-color:#d8eefc78;background:#14366fc9}
+.mys-page[data-mys-theme=furina] .mys-training-head .mys-btn[aria-pressed=true]{background:white;color:#17528f}
+.mys-page[data-mys-theme=furina] .mys-training-head .mys-artwork img{width:60%;right:-3%;top:52%;opacity:.8}
+.mys-page[data-mys-theme=furina] .mys-training-head .mys-training-meta{text-shadow:0 1px 5px #10234c;color:#e4f4ff}
+.mys-page .mys-training-switch{display:none;align-items:center;gap:6px;border-radius:9px}
+.mys-page .mys-training .mys-art-reset{color:var(--mys-brand);background:none;border:none;padding:0;font-weight:600}
+.mys-page .mys-training-dialog{width:min(412px,90vw);max-height:min(840px,90dvh);padding:0}
+.mys-page .mys-training-dialog::backdrop{background:#0a265777}
+.mys-page .mys-training-dialog .mys-training-picker{position:relative;top:auto;padding:clamp(14px,5vw,24px);max-height:min(830px,89dvh);border:none;gap:13px}
+.mys-page .mys-training-dialog .mys-trainees{max-height:655px}
+.mys-page .mys-training-dialog :is(input,select,button):focus{outline:2px solid var(--mys-brand);outline-offset:2px}
+.mys-page .mys-training-close{font:22px/1 system-ui;cursor:pointer;color:inherit;background:var(--mys-soft);border:0;border-radius:10px;width:32px;height:32px}
+.mys-page[data-mys-theme=compact] :is(.mys-training-picker,.mys-optimization){gap:8px;padding:10px}
+.mys-page[data-mys-theme=compact] .mys-trainee{padding:3px 6px;gap:6px}
+.mys-page[data-mys-theme=compact] .mys-trainee .mys-avatar{width:32px;height:32px;border-radius:6px}
+.mys-page[data-mys-theme=compact] .mys-art .mys-training-head{padding:12px;min-height:100px;gap:5px}
+.mys-page[data-mys-theme=compact] .mys-training-head>.mys-avatar{width:min(25%,105px);right:4%}
+@container mys (min-width:785px){
+  .mys-page [data-training=true] .mys-profile-head:has(.mys-profile-record){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:16px}
+  .mys-page [data-training=true] .mys-profile-record summary{justify-content:flex-end}
+}
+@container mys (width < 785px){
+  .mys-page .mys-training{grid-template-columns:minmax(0,1fr)}
+  .mys-page .mys-training>.mys-training-picker{display:none}
+  .mys-page .mys-training-switch{display:inline-flex}
+  .mys-page [data-training=true] .mys-profile-record{grid-row:2;grid-column:1/-1}
+}
+@container mys (max-width:560px){
+  .mys-page .mys-training .mys-training-head{min-height:138px;padding:18px 16px;gap:10px}
+  .mys-page .mys-training-head>.mys-avatar{right:3%;width:min(38%,138px)}
+  .mys-page .mys-training-head .mys-switcher{gap:5px}
+  .mys-page .mys-training-head :is(.mys-btn,.mys-training-switch){padding:5px 8px;font-size:11px}
+  .mys-page .mys-training-meta{font-size:11px}
+  .mys-page .mys-optimization{gap:12px}
+  .mys-page .mys-art-limit{flex:1 1 160px}
+  .mys-page .mys-art-limit small{flex-basis:100%}
+  .mys-page .mys-training-filters{align-items:flex-start}
 }
 .mys-character-info{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
 .mys-character-info strong{font-size:14px;color:var(--dsw-alias-label-primary)}
@@ -571,12 +819,30 @@ window.__ModuleLoader__.load({
 .mys-page .mys-hero-actions .mys-launch{position:relative;overflow:hidden;min-width:152px;min-height:44px;padding:9px 20px;font-size:15px;font-weight:650;gap:9px;border-radius:24px;box-shadow:0 5px 16px #071f4526}
 .mys-page .mys-launch:before{content:'✓';line-height:14px;font-size:11px;border:1px solid currentColor;border-radius:50%;width:14px}
 .mys-page .mys-launch:disabled{opacity:.75;box-shadow:none}
-.mys-page .mys-journal-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:4px;min-width:0}
-.mys-page .mys-journal-nav button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:42px;min-width:0;padding:7px 3px;font:inherit;font-size:13px;line-height:1.35;font-weight:550;color:var(--dsw-alias-label-secondary);border:1px solid transparent;border-radius:10px;cursor:pointer;background:none;overflow-wrap:anywhere}
+.mys-page .mys-journal-nav{position:relative;z-index:3;display:grid;grid-template-columns:clamp(140px,13cqi,162px) minmax(0,1fr);gap:clamp(10px,1.6cqi,20px);align-items:stretch}
+.mys-page .mys-journal-nav button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:42px;min-width:0;padding:7px 3px;font:inherit;line-height:1.35;font-weight:600;color:var(--dsw-alias-label-secondary);border:1px solid transparent;border-radius:10px;cursor:pointer;background:none;overflow-wrap:anywhere}
 .mys-page .mys-journal-nav svg{flex:none}
-.mys-page .mys-journal-nav button:hover{background:var(--mys-soft)}
-.mys-page .mys-journal-nav button[aria-pressed=true]{color:white;background:var(--mys-solid);font-weight:700}
-.mys-page .mys-journal-nav button:focus-visible{outline-offset:-2px;outline:2px solid currentColor}
+.mys-page .mys-journal-nav button:where(:enabled):hover{background:var(--mys-soft)}
+.mys-page .mys-journal-nav button:focus-visible{outline-offset:-3px;outline:2px solid currentColor}
+.mys-page .mys-game-picker{position:relative;min-width:0;--mys-picker-icon:34px}
+.mys-page .mys-game-picker .mys-game-icon{width:var(--mys-picker-icon);height:var(--mys-picker-icon);border-radius:9px}
+.mys-page .mys-game-menu button>svg:first-child{width:var(--mys-picker-icon)}
+.mys-page .mys-game-picker .mys-game-trigger{justify-content:start;gap:11px;width:100%;height:100%;min-height:48px;padding:5px 13px 5px 7px;color:white;background:var(--mys-solid);font-size:16px;letter-spacing:.06em;font-weight:650}
+.mys-page .mys-game-picker .mys-game-trigger:hover{background:var(--mys-solid);filter:brightness(1.08)}
+.mys-page .mys-game-picker button>:last-child:not(:first-child){margin-inline-start:auto}
+.mys-page .mys-game-menu{position:absolute;top:calc(100% + 10px);left:0;width:240px;box-sizing:border-box;padding:6px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line);border-radius:16px;box-shadow:0 10px 26px #10275126}
+.mys-page .mys-game-menu button{justify-content:start;gap:12px;width:100%;padding:10px;text-align:start;color:var(--dsw-alias-label-primary)}
+.mys-page .mys-game-menu button[aria-checked=true]{color:var(--mys-brand);background:var(--mys-soft)}
+.mys-page .mys-game-menu button:disabled{cursor:default;color:var(--dsw-alias-label-secondary);font-weight:500}
+.mys-page .mys-game-menu button:disabled img{opacity:.55}
+.mys-page .mys-game-menu small{font-size:12px;flex:none}
+.mys-page .mys-gs-nav,.mys-page .mys-checkin-label{min-width:0;padding-inline-start:clamp(9px,1.5cqi,20px);border-inline-start:1px solid var(--mys-line)}
+.mys-page .mys-checkin-label{display:flex;align-items:center;color:var(--dsw-alias-label-secondary);font-weight:600}
+.mys-page .mys-gs-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.mys-page .mys-gs-nav button[aria-pressed=true]{color:white;background:var(--mys-solid);font-weight:700}
+.mys-page[lang=en-US] .mys-game-picker .mys-game-trigger{font-size:13px;gap:7px;letter-spacing:normal}
+.mys-page[lang=en-US] .mys-game-menu{width:282px;font-size:13px}
+.mys-page[lang=en-US] .mys-gs-nav button{font-size:13px;gap:5px}
 .mys-page .mys-dashboard{align-items:start}
 .mys-page .mys-projects{gap:9px}
 .mys-page .mys-dashboard :is(.mys-page-section,.mys-overview),.mys-page .mys-disclosure{border-radius:var(--mys-radius)}
@@ -612,8 +878,11 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=furina] .mys-launch:focus-visible{outline:3px solid #ffdc94}
 .mys-page[data-mys-theme=furina] .mys-launch:not([aria-busy=true]):after{content:'›';font-size:23px;margin-left:5px}
 .mys-page[data-mys-theme=furina] .mys-body{margin-top:-29px;padding:0}
-.mys-page[data-mys-theme=furina] .mys-journal-nav{padding:7px;border-radius:16px;border:1px solid #dcebf9;background:linear-gradient(white,#f6fcff);box-shadow:0 5px 16px #1436651c}
-.mys-page[data-mys-theme=furina] .mys-journal-nav button[aria-pressed=true]{background:linear-gradient(115deg,#1c418b,#2462ba 65%,#1a91c7);box-shadow:0 2px 9px #2964b04a}
+.mys-page[data-mys-theme=furina] .mys-journal-nav{padding:11px;border-radius:20px;border:1px solid #dcebf9;background:linear-gradient(white,#f6fcff);box-shadow:0 5px 16px #1436651c}
+.mys-page[data-mys-theme=furina] .mys-game-picker .mys-game-trigger{background:linear-gradient(112deg,#16366f,#1c67b3);box-shadow:0 3px 10px #2964b02e}
+.mys-page[data-mys-theme=furina] .mys-gs-nav button[aria-pressed=true]{position:relative;color:#16599f;background:linear-gradient(transparent,#e1f2ff);border-radius:6px}
+.mys-page[data-mys-theme=furina] .mys-gs-nav button[aria-pressed=true]:before{content:'';position:absolute;inset:auto 8% -1px;height:3px;background:linear-gradient(90deg,transparent,#3272ba 30%,#4989ca 70%,transparent)}
+.mys-page[data-mys-theme=furina] .mys-gs-nav button[aria-pressed=true]:after{content:'';position:absolute;bottom:-4px;width:7px;height:7px;background:linear-gradient(135deg,#f7d99c,#c6923d);border:2px solid white;transform:rotate(45deg)}
 .mys-page[data-mys-theme=furina] .mys-page-section h2:before{width:9px;height:9px;transform:rotate(45deg);border-radius:0;border:2px solid white;background:linear-gradient(125deg,#8ae7ff,#2868ba);outline:1px solid #51a3d2;vertical-align:1px;margin:0 12px 0 2px}
 .mys-page[data-mys-theme=furina] .mys-overview:after{content:'';position:absolute;inset:48% -15% -100% 25%;border:1px solid #ffffff4d;box-shadow:0 -9px 0 -8px #ffe4a0;border-radius:50%;transform:rotate(-15deg);pointer-events:none}
 .mys-page[data-mys-theme=breeze] .mys-mast{background:linear-gradient(130deg,#eafbf0,#c9f0e3 60%,#a6e2dd);color:var(--mys-ink);padding-bottom:34px}
@@ -637,6 +906,7 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=starlight] .mys-segments i{flex:1;height:6px;background:#686080;border-radius:3px}
 .mys-page[data-mys-theme=starlight] .mys-segments i[data-done=true]{background:linear-gradient(90deg,#af9eff,#eedfff);box-shadow:0 0 9px #c6b4ff66}
 .mys-page[data-mys-theme=starlight] .mys-journal-nav{padding:6px;border-radius:14px;background:#1d203b;border:1px solid var(--mys-line)}
+.mys-page[data-mys-theme=starlight] .mys-game-trigger{background:linear-gradient(110deg,#6956be,#473575)}
 .mys-page[data-mys-theme=starlight] .mys-journal-nav button[aria-pressed=true]{background:linear-gradient(105deg,#6151b5,#413770);border-color:#a796fe}
 .mys-page[data-mys-theme=starlight] .mys-choices{gap:9px}
 .mys-page[data-mys-theme=starlight] .mys-choices .mys-row{border:1px solid var(--mys-line);background:#191d35;border-radius:12px;padding:11px;display:grid;grid-template-columns:39px minmax(0,1fr) 17px;gap:8px}
@@ -659,7 +929,10 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=compact] .mys-coin-at{max-width:175px}
 .mys-page[data-mys-theme=compact] .mys-compact-schedule{display:grid;gap:2px;flex:1 1 135px}
 .mys-page[data-mys-theme=compact] .mys-hero-actions .mys-launch{min-height:33px;min-width:0;box-shadow:none;font-size:13px;padding:5px 14px;border-radius:7px}
-.mys-page[data-mys-theme=compact] .mys-journal-nav button{min-height:33px;border-radius:6px;font-size:12px}
+.mys-page[data-mys-theme=compact] .mys-journal-nav button{min-height:33px;border-radius:6px;font-size:12px;padding-block:5px}
+.mys-page[data-mys-theme=compact] .mys-game-picker{--mys-picker-icon:23px}
+.mys-page[data-mys-theme=compact] .mys-game-picker .mys-game-icon{border-radius:5px}
+.mys-page[data-mys-theme=compact] .mys-game-menu{border-radius:9px;padding:4px}
 .mys-page[data-mys-theme=compact] .mys-page-section{padding:11px 14px;gap:8px;border-radius:var(--mys-radius);box-shadow:none}
 .mys-page[data-mys-theme=compact] .mys-dashboard h2{font-size:14px}
 .mys-page[data-mys-theme=compact] .mys-choices .mys-row{padding:6px 0;gap:8px;display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,40%) 18px}
@@ -667,10 +940,20 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=compact] .mys-project-record{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,45%);gap:4px}
 .mys-page[data-mys-theme=compact] .mys-project-record .mys-status{padding:1px 3px}
 .mys-page[data-mys-theme=compact] .mys-choices .mys-row-label{flex-direction:row;flex-wrap:wrap;gap:0 8px;align-items:center}
+@container mys-shell (min-width:716px){
+  .mys-page[lang=en-US] .mys-journal-nav{grid-template-columns:188px minmax(0,1fr)}
+}
+@container mys-shell (min-width:716px) and (max-width:1050px){
+  .mys-page[lang=en-US] .mys-gs-nav button{flex-direction:column;gap:3px;font-size:12px;padding:4px 0}
+}
 @container mys-shell (min-width:840px){
   .mys-page[data-mys-theme=starlight] .mys-body{grid-template-columns:clamp(138px,15cqi,180px) minmax(0,1fr);align-items:start}
   .mys-page[data-mys-theme=starlight] .mys-journal-nav{grid-template-columns:minmax(0,1fr);position:sticky;top:12px;gap:7px;padding:10px}
-  .mys-page[data-mys-theme=starlight] .mys-journal-nav button{justify-content:flex-start;gap:11px;padding:10px}
+  .mys-page[data-mys-theme=starlight] .mys-game-picker .mys-game-trigger{gap:5px;padding-inline:6px;font-size:13px}
+  .mys-page[data-mys-theme=starlight] .mys-game-trigger .mys-game-icon{width:26px;height:26px}
+  .mys-page[data-mys-theme=starlight] .mys-gs-nav{grid-template-columns:minmax(0,1fr);padding:6px 0 0;border-inline-start:none;border-top:1px solid var(--mys-line)}
+  .mys-page[data-mys-theme=starlight] .mys-gs-nav button{flex-direction:row;justify-content:flex-start;gap:7px;padding:8px 4px}
+  .mys-page[data-mys-theme=starlight] .mys-checkin-label{border:none;padding:4px;font-size:13px}
 }
 @container mys (width > 715px){
   .mys-page .mys-dashboard{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}
@@ -685,14 +968,21 @@ window.__ModuleLoader__.load({
   .mys-page .mys-hero{margin-left:0;width:58%}
   .mys-page .mys-hero-meta{font-size:12px;gap:6px}
   .mys-page .mys-hero-meta span+span:before{margin-right:6px}
-  .mys-page .mys-journal-nav button{flex-direction:column;gap:4px;font-size:12px}
+  .mys-page .mys-gs-nav button{gap:4px;font-size:13px}
   .mys-page[data-mys-theme=furina] .mys-body{margin-top:-33px}
-  .mys-page[data-mys-theme=starlight] .mys-journal-nav button{flex-direction:row}
 }
 @container mys-shell (max-width:715px){
   .mys-page[data-mys-theme=furina] .mys-scene{mask-image:linear-gradient(to right,transparent 18%,#000 54%),linear-gradient(to bottom,transparent,#000 15%,#000 84%,transparent);mask-composite:intersect}
   .mys-page .mys-scene{width:88%;right:-13%;mask-image:linear-gradient(to right,transparent,#000 44%)}
-  .mys-page[data-mys-theme=starlight] .mys-journal-nav button{flex-direction:column}
+  .mys-page .mys-journal-nav{grid-template-columns:minmax(0,1fr);gap:7px}
+  .mys-page .mys-checkin-label{display:none}
+  .mys-page .mys-game-picker .mys-game-trigger{min-height:38px;padding-block:3px;font-size:14px}
+  .mys-page .mys-game-trigger .mys-game-icon{width:29px;height:29px}
+  .mys-page .mys-game-picker .mys-game-menu{z-index:1;width:100%}
+  .mys-page .mys-gs-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:0;border:none}
+  .mys-page .mys-gs-nav button{min-height:34px;gap:5px;padding:6px 1px;border-radius:7px;font-size:14px}
+  .mys-page .mys-gs-nav svg{width:16px;height:16px}
+  .mys-page[data-mys-theme=furina] .mys-journal-nav{padding:7px;border-radius:16px}
   .mys-page .mys-hero-actions .mys-launch{min-width:115px;font-size:13px;min-height:38px;padding:6px 13px}
   .mys-page .mys-hero-copy{gap:7px}
 }
@@ -708,15 +998,11 @@ window.__ModuleLoader__.load({
   .mys-page .mys-account{gap:6px}.mys-page .mys-account .mys-avatar{width:24px;height:24px}
   .mys-page .mys-account-name{font-size:clamp(17px,5.25cqi,24px)}
   .mys-page .mys-hero-meta{font-size:11px}
-  .mys-page[lang=en-US] .mys-journal-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .mys-page[lang=en-US] .mys-journal-nav button{font-size:11px;flex-direction:row;gap:3px;min-height:36px}
+  .mys-page[lang=en-US] .mys-gs-nav button{font-size:11px;gap:3px}
   .mys-page[lang=en-US] .mys-hero-meta span+span:before{display:none}
   .mys-page[lang=en-US] .mys-hero-meta{align-items:start;flex-direction:column;gap:3px}
-  .mys-page[lang=en-US] .mys-journal-nav svg{width:14px;height:14px}
+  .mys-page[lang=en-US] .mys-gs-nav svg{width:14px;height:14px}
   .mys-page[lang=en-US] .mys-hero-meta span{max-width:100%}
-  .mys-page .mys-journal-nav{gap:1px}
-  .mys-page .mys-journal-nav button{font-size:11px;padding:7px 1px;gap:3px;border-radius:7px}
-  .mys-page[data-mys-theme=furina] .mys-journal-nav,.mys-page[data-mys-theme=starlight] .mys-journal-nav{padding:4px}
   .mys-page .mys-choices .mys-row{gap:8px}
   .mys-page .mys-dashboard .mys-project-record{max-width:30%;flex-direction:column;gap:3px}
   .mys-page[data-mys-theme=starlight] .mys-dashboard .mys-project-record{max-width:none;flex-direction:row}
@@ -724,15 +1010,15 @@ window.__ModuleLoader__.load({
   .mys-page[data-mys-theme=compact] .mys-choices .mys-row{grid-template-columns:24px minmax(0,1fr) minmax(0,28%) 18px}
   .mys-page .mys-overview{gap:9px;padding:15px}
   .mys-page[data-mys-theme=compact] .mys-hero{gap:10px;justify-content:space-between}
-  .mys-page[data-mys-theme=compact] .mys-journal-nav svg{display:none}
 }
 @container mys-shell (max-width:375px){
   .mys-page .mys-mast{padding-inline:13px}.mys-page .mys-mast .mys-gear{padding-inline:7px}
   .mys-page .mys-brand .mys-page-title{font-size:14px}
   .mys-page .mys-scene{width:344px;right:-64px}
   .mys-page .mys-hero{width:67%}
-  .mys-page .mys-journal-nav button{font-size:10px}
-  .mys-page .mys-journal-nav svg{width:15px;height:15px}
+  .mys-page .mys-gs-nav button{font-size:12px;gap:3px}
+  .mys-page[lang=en-US] .mys-gs-nav svg{display:none}
+  .mys-page .mys-game-menu button{gap:6px;padding-inline:5px}
   .mys-page .mys-choices .mys-game-icon{width:32px;height:32px}
   .mys-page .mys-coin-at{margin-left:0;max-width:100%}
 }
@@ -971,22 +1257,27 @@ window.__ModuleLoader__.load({
       dateLocale: 'zh-CN', welcomeBack: '欢迎回来，', welcome: '欢迎，旅行者', viewRecord: '查看记录',
       gameToday: '今日游戏记录', lastBatch: '最近一轮', noBatch: '暂无记录', batchTime: '最近一轮开始时间',
       checkinTab: '签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…',
+      switchGame: '切换游戏', checkinManagement: '签到管理', starrailTab: '崩坏：星穹铁道', zzzTab: '绝区零', comingSoon: '即将开放',
       gsUpdate: '更新角色', gsUpdateDetails: '更新详情', gsLocal: '本地记录', gsRestore: '正在读取本地角色记录…',
+      gsUpdates: '更新', gsCurrent: '本次同步', gsNotSaved: '尚未保存', gsDetailsTime: '详情同步：{at}',
+      gsPreview: '角色一览', gsShowAll: '全部角色', gsTotal: '角色总数', gsElementCount: '{n} 种元素', gsElementName: '{name}元素', gsTrainLink: '前往培养',
+      gsTrainees: '选择角色', gsTrainee: '选择角色：{name}', gsSwitchHero: '切换角色', gsClosePicker: '关闭选人', gsOptimize: '圣遗物优化', gsCompare: '属性对比',
       gsUnsaved: '本次更新未保存，刷新或重启后将丢失。请检查本地档案、磁盘空间和目录权限。',
-      gsRefreshHint: '查看无需重新同步。要更新详情，请先点击「更新角色」。', gsStorage: '无法读写本地角色记录，请检查文件和目录权限。',
+      gsRefreshHint: '查看无需重新同步。要更新详情，请先在「更新」菜单选择「更新角色」。', gsStorage: '无法读写本地角色记录，请检查文件和目录权限。',
       gsRound: '本轮已读取 {n} / {total}，尚未保存', gsSaving: '正在保存详情…', gsRetained: '本轮详情不完整，已保留上次保存的装备。',
       gsRemaining: '已退出登录，但本地角色和装备记录清理失败。请检查目录权限。',
-      gsOverview: '概览', gsCharacters: '角色', gsWeapons: '武器', gsArtifacts: '圣遗物', gsWishes: '祈愿',
+      gsOverview: '概览', gsCharacters: '角色', gsWeapons: '武器', gsArtifacts: '圣遗物', gsTraining: '培养', gsWishes: '祈愿',
+      gsCharactersTitle: '角色图鉴', gsWeaponsTitle: '武器一览', gsArtifactsTitle: '圣遗物一览', gsWishesTitle: '祈愿手记', gearCount: '{n} 件装备',
       gsKnownWeapons: '已知武器', gsKnownArtifacts: '已知圣遗物', gsPanel: '角色面板', gsNormal: '普通攻击', gsSkill: '元素战技', gsBurst: '元素爆发',
       gsAdventure: '冒险等级 {level}', gsElements: '元素分布', gsLevels: '等级分布', gsOwned: '已拥有角色', gsFive: '五星角色', gsFour: '四星角色',
       gsRarity: '按星级筛选', gsAllStars: '全部星级', gsLevel: '按等级筛选', gsAllLevels: '全部等级', gsSort: '角色排序',
-      gsOrder: '默认顺序', gsByLevel: '等级优先', gsByStar: '星级优先', gsByFriend: '好感优先', gsStep: '首次同步角色后，点击「更新详情」读取天赋和装备。保存后重启可直接查看。',
+      gsOrder: '默认顺序', gsByLevel: '等级优先', gsByStar: '星级优先', gsByFriend: '好感优先', gsStep: '首次同步角色后，在「更新」菜单选择「更新详情」读取天赋和装备。保存后重启可直接查看。',
       gsCommunity: '大别野签到等待人工验证，请切回「{tab}」。',
       gsNoMatch: '没有匹配的记录，请调整筛选条件。', gsUnreported: '接口未提供 {n} 名角色的相关数据。', gsNoGear: '未装备',
       gsVerifyTitle: '原神详情同步需要人工验证', gsVerifyDetail: '请亲自完成验证。通过后仅恢复本批详情；后续批次需点击「继续同步」。',
-      gsSync: '同步详情', gsContinue: '继续同步', gsStop: '停止', gsStopped: '已停止。若要重新读取详情，请先同步角色。', gsStale: '列表已更新或过期，请先重新同步角色。',
+      gsContinue: '继续同步', gsStop: '停止', gsStopped: '已停止。若要重新读取详情，请先同步角色。', gsStale: '列表已更新或过期，请先重新同步角色。',
       gsProgress: '详情 {n} / {total}', gsPrevious: '上次详情', gsPartial: '详情不完整，仅展示已读到的装备。', gsEditing: '正在同步详情…', gsMissing: '接口未提供',
-      gsGearHint: '仅统计已同步角色的已装备物品，不含背包。', gsGearEmpty: '已读取的详情中没有这类装备。', gsDetailHint: '点击「更新详情」读取天赋和已装备物品。',
+      gsGearHint: '仅统计已同步角色的已装备物品，不含背包。', gsGearEmpty: '已读取的详情中没有这类装备。', gsDetailHint: '在「更新」菜单点击「{action}」读取天赋和已装备物品。',
       gsBack: '返回列表', gsTalent: '天赋 · 普攻 / 战技 / 爆发', gsOwner: '装备者：{name}', gsRefine: '精炼 {n}', gsType: '武器类型', gsWeaponQuery: '搜索武器',
       gsSet: '套装', gsSlot: '部位', gsMain: '主属性', gsAny: '全部', gsUnknown: '未知',
       gsPos1: '生之花', gsPos2: '死之羽', gsPos3: '时之沙', gsPos4: '空之杯', gsPos5: '理之冠',
@@ -1005,7 +1296,7 @@ window.__ModuleLoader__.load({
       artTotal_hp: '生命值', artTotal_atk: '攻击力', artTotal_def: '防御力', artLimit: '最低充能效率', artOptional: '选填', artLimitHint: '100–500%，留空不设',
       artErInvalid: '请输入 100–500 之间的充能百分数', artErLow: '充能未达标', artErUnknown: '无法确认充能达标', artErDrop: '充能下降，请核对技能循环。',
       artConflict: '角色与详情不一致，请重新更新详情', artConditions: '仅支持零命、70 级以上且对应天赋与元素已确认的基准', artConversion: '无法核实武器、套装或属性转化',
-      artUnmodeled: '此玩法暂未建模', artPartial: '面板字段不全，请更新详情', artNoPanel: '缺少面板，请更新详情', artImpossible: '基准为零或属性异常',
+      artUnmodeled: '此玩法暂未建模', artPartial: '面板字段不全', artNoPanel: '缺少面板', artImpossible: '基准为零或属性异常',
       artNewSet: '新增套装效果无法核算', artNoGain: '预计单段收益未提高', artNoScore: '适配分未提高', artEstimate: '预计单段收益', artOnly: '仅评级',
       artAssume: '静态面板 · 零命单段估算。计入自身基础提升、精通与有效双暴；不含队友及面板外的武器、套装增伤（含常驻）。实际排序可能不同，不代表整队输出。',
       hit_sandrone: '冷凝射线 · 星超导 · 辉映，含攻转精通', hit_flins: '雷霆交响 · 月感电 · 初辉，含攻转精通', hit_nefer: '幻戏虚影一段 · 月绽放 · 初辉，零层帷幕',
@@ -1025,7 +1316,7 @@ window.__ModuleLoader__.load({
       wish100: '新手祈愿', wish200: '常驻祈愿', wish301: '角色活动祈愿', wish302: '武器活动祈愿', wish500: '集录祈愿', wishPrev: '上一页', wishNext: '下一页', wishLoading: '正在读取本地档案…',
       rosterIntro: '手动读取当前账号的原神角色，不会触发签到。', rosterLogin: '请先登录米游社，再同步原神角色。',
       rosterServer: '原神区服', rosterChoose: '请选择区服', rosterSearch: '搜索角色', rosterFilter: '按元素筛选', rosterAll: '全部元素',
-      rosterCount: '{shown} / {total} 名角色', rosterTime: '上次同步：{at}', rosterNothing: '没有匹配的角色，请调整筛选条件。', rosterEmpty: '米游社没有返回角色。',
+      rosterCount: '{n} 名角色', rosterTime: '上次同步：{at}', rosterNothing: '没有匹配的角色，请调整筛选条件。', rosterEmpty: '米游社没有返回角色。',
       rosterStars: '{n}★', rosterCons: '{n} 命', rosterFriend: '好感 {n}',
       rosterPyro: '火', rosterHydro: '水', rosterAnemo: '风', rosterElectro: '雷', rosterDendro: '草', rosterCryo: '冰', rosterGeo: '岩',
       rosterVerify: '米游社需要安全验证。请在米游社 App 查看原神战绩并完成验证，再手动同步。',
@@ -1311,22 +1602,27 @@ window.__ModuleLoader__.load({
       dateLocale: 'en-US', welcomeBack: 'Welcome back, ', welcome: 'Welcome, Traveler', viewRecord: 'View records',
       gameToday: 'Games recorded today', lastBatch: 'Last run', noBatch: 'No record', batchTime: 'Last run started',
       checkinTab: 'Check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…',
+      switchGame: 'Switch game', checkinManagement: 'Manage check-in', starrailTab: 'Honkai: Star Rail', zzzTab: 'Zenless Zone Zero', comingSoon: 'Coming soon',
       gsUpdate: 'Update characters', gsUpdateDetails: 'Update details', gsLocal: 'Local snapshot', gsRestore: 'Reading saved characters…',
+      gsUpdates: 'Update', gsCurrent: 'Current sync', gsNotSaved: 'Not saved', gsDetailsTime: 'Details synced: {at}',
+      gsPreview: 'Roster preview', gsShowAll: 'All characters', gsTotal: 'Characters', gsElementCount: 'Elements: {n}', gsElementName: '{name}', gsTrainLink: 'Go to training',
+      gsTrainees: 'Choose character', gsTrainee: 'Choose character: {name}', gsSwitchHero: 'Switch character', gsClosePicker: 'Close character picker', gsOptimize: 'Artifact optimization', gsCompare: 'Stat comparison',
       gsUnsaved: 'Update not saved. Refreshing or restarting will discard it. Check the archive, disk space and folder permissions.',
-      gsRefreshHint: 'Browse saved data anytime. Select “Update characters” before updating details.', gsStorage: 'Cannot read or save characters. Check the archive and folder permissions.',
+      gsRefreshHint: 'Browse saved data anytime. Select “Update characters” in the Update menu before updating details.', gsStorage: 'Cannot read or save characters. Check the archive and folder permissions.',
       gsRound: 'Current update: {n} / {total} read, not saved yet', gsSaving: 'Saving details…', gsRetained: 'Incomplete update. Previous equipment was kept.',
       gsRemaining: 'Signed out, but saved characters and equipment could not be deleted. Check folder permissions.',
-      gsOverview: 'Overview', gsCharacters: 'Characters', gsWeapons: 'Weapons', gsArtifacts: 'Artifacts', gsWishes: 'Wishes',
+      gsOverview: 'Overview', gsCharacters: 'Characters', gsWeapons: 'Weapons', gsArtifacts: 'Artifacts', gsTraining: 'Training', gsWishes: 'Wishes',
+      gsCharactersTitle: 'Character gallery', gsWeaponsTitle: 'Weapons', gsArtifactsTitle: 'Artifacts', gsWishesTitle: 'Wish journal', gearCount: 'Equipped: {n}',
       gsKnownWeapons: 'Known weapons', gsKnownArtifacts: 'Known artifacts', gsPanel: 'Character stats', gsNormal: 'Normal Attack', gsSkill: 'Elemental Skill', gsBurst: 'Elemental Burst',
       gsAdventure: 'Adventure Rank {level}', gsElements: 'Elements', gsLevels: 'Levels', gsOwned: 'Characters owned', gsFive: '5-star characters', gsFour: '4-star characters',
       gsRarity: 'Filter by rarity', gsAllStars: 'All rarities', gsLevel: 'Filter by level', gsAllLevels: 'All levels', gsSort: 'Sort characters',
-      gsOrder: 'Default order', gsByLevel: 'Highest level', gsByStar: 'Highest rarity', gsByFriend: 'Highest friendship', gsStep: 'Sync characters, then select “Update details” to save talents and equipment for your next visit.',
+      gsOrder: 'Default order', gsByLevel: 'Highest level', gsByStar: 'Highest rarity', gsByFriend: 'Highest friendship', gsStep: 'Sync characters, then select “Update details” in the Update menu to save talents and equipment for your next visit.',
       gsCommunity: 'Dabieye needs manual verification. Return to {tab}.',
       gsNoMatch: 'No matching records. Try another filter.', gsUnreported: 'Data not reported for {n} character(s).', gsNoGear: 'Not equipped',
       gsVerifyTitle: 'Verify to sync Genshin details', gsVerifyDetail: 'Complete verification yourself to resume this batch only. Select “Continue sync” for later batches.',
-      gsSync: 'Sync details', gsContinue: 'Continue sync', gsStop: 'Stop', gsStopped: 'Stopped. Sync characters again before reading details.', gsStale: 'The list changed or expired. Sync characters again.',
+      gsContinue: 'Continue sync', gsStop: 'Stop', gsStopped: 'Stopped. Sync characters again before reading details.', gsStale: 'The list changed or expired. Sync characters again.',
       gsProgress: 'Details {n} / {total}', gsPrevious: 'Previous details', gsPartial: 'Partial data. Only known equipment is shown.', gsEditing: 'Syncing details…', gsMissing: 'Not reported',
-      gsGearHint: 'Only equipped items from synced characters, not your inventory.', gsGearEmpty: 'No such items in the loaded details.', gsDetailHint: 'Use “Update details” to read talents and equipped items.',
+      gsGearHint: 'Only equipped items from synced characters, not your inventory.', gsGearEmpty: 'No such items in the loaded details.', gsDetailHint: 'Select “{action}” in the Update menu to read talents and equipped items.',
       gsBack: 'Back to list', gsTalent: 'Talents · Normal / Skill / Burst', gsOwner: 'Equipped by {name}', gsRefine: 'Refinement {n}', gsType: 'Weapon type', gsWeaponQuery: 'Search weapons',
       gsSet: 'Set', gsSlot: 'Slot', gsMain: 'Main stat', gsAny: 'All', gsUnknown: 'Unknown',
       gsPos1: 'Flower', gsPos2: 'Plume', gsPos3: 'Sands', gsPos4: 'Goblet', gsPos5: 'Circlet',
@@ -1345,7 +1641,7 @@ window.__ModuleLoader__.load({
       artTotal_hp: 'HP', artTotal_atk: 'ATK', artTotal_def: 'DEF', artLimit: 'Minimum Energy Recharge', artOptional: 'Optional', artLimitHint: '100–500%; blank for none',
       artErInvalid: 'Enter a percentage from 100 to 500', artErLow: 'Below recharge target', artErUnknown: 'Cannot verify recharge target', artErDrop: 'Recharge decreases. Check your rotation.',
       artConflict: 'Character and details disagree. Update details.', artConditions: 'Requires C0, level 70+, confirmed talent and element', artConversion: 'Unverified weapon, set or stat conversion',
-      artUnmodeled: 'No model for this build', artPartial: 'Incomplete stats. Update details.', artNoPanel: 'Missing stats. Update details.', artImpossible: 'Zero baseline or invalid stats',
+      artUnmodeled: 'No model for this build', artPartial: 'Incomplete stats', artNoPanel: 'Missing stats', artImpossible: 'Zero baseline or invalid stats',
       artNewSet: 'New set effect not modeled', artNoGain: 'No estimated hit improvement', artNoScore: 'No fit score improvement', artEstimate: 'Estimated hit gain', artOnly: 'Rating only',
       artAssume: 'Static stats, one C0 hit. Includes innate base bonus, EM and effective CRIT. Excludes teammates and off-panel weapon/set bonuses, even permanent ones. Ranking may vary. Not team DPS.',
       hit_sandrone: 'Condensation Ray · Stellar Superconduct · Radiance, ATK to EM', hit_flins: 'Thunderous Symphony · Lunar-Charged · Nascent Gleam, ATK to EM', hit_nefer: 'Phantasm I · Lunar-Bloom · Nascent Gleam, zero stacks',
@@ -1365,7 +1661,7 @@ window.__ModuleLoader__.load({
       wish100: 'Beginners’', wish200: 'Standard', wish301: 'Character event', wish302: 'Weapon event', wish500: 'Chronicled', wishPrev: 'Previous', wishNext: 'Next', wishLoading: 'Reading local archive…',
       rosterIntro: 'Read characters for this account on demand. This does not run check-in.', rosterLogin: 'Sign in to miHoYo to sync your characters.',
       rosterServer: 'Genshin server', rosterChoose: 'Choose a server', rosterSearch: 'Search characters', rosterFilter: 'Filter by element', rosterAll: 'All elements',
-      rosterCount: '{shown} / {total} characters', rosterTime: 'Last sync: {at}', rosterNothing: 'No matching characters. Try another filter.', rosterEmpty: 'miHoYo returned no characters.',
+      rosterCount: 'Characters: {n}', rosterTime: 'Last sync: {at}', rosterNothing: 'No matching characters. Try another filter.', rosterEmpty: 'miHoYo returned no characters.',
       rosterStars: '{n}★', rosterCons: 'C{n}', rosterFriend: 'Friendship {n}',
       rosterPyro: 'Pyro', rosterHydro: 'Hydro', rosterAnemo: 'Anemo', rosterElectro: 'Electro', rosterDendro: 'Dendro', rosterCryo: 'Cryo', rosterGeo: 'Geo',
       rosterVerify: 'Verification required. Open your Genshin record in the miHoYo app, complete verification, then sync again.',
@@ -2413,35 +2709,106 @@ window.__ModuleLoader__.load({
       details.firstElementChild?.focus()
     }
 
-    const gsPages = ['gsOverview', 'gsCharacters', 'gsWeapons', 'gsArtifacts', 'gsWishes']
+    const gsPages = ['gsOverview', 'gsCharacters', 'gsWeapons', 'gsArtifacts', 'gsTraining', 'gsWishes']
     const gsElements = ['Pyro', 'Hydro', 'Anemo', 'Electro', 'Dendro', 'Cryo', 'Geo']
     const gsLevels = [['90', 'Lv. 90+'], ['80', 'Lv. 80–89'], ['60', 'Lv. 60–79'], ['1', 'Lv. 1–59']]
     const levelGroup = level => gsLevels.find(([min]) => level >= Number(min))?.[0]
 
-    const journalPages = ['checkin', ...gsPages]
-    const navSymbols = [
-      'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M9 15l2 2 4-4',
-      'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
-      'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0',
-      'M8 13 17 4l4-1-1 4-9 9M5 12l7 7m-4-3-5 5m-1-2 3 3',
-      'M12 8C7 0 3 11 9 12c-8 4 1 10 3 4 3 7 11 0 3-4 7 0 3-12-3-4ZM9 6q3-8 6 0M12 11l1 1-1 1-1-1Z',
-      'M10 4Q9 13 2 14q7 1 8 8 1-7 8-8-7-1-8-10ZM18 2l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z',
-    ]
-    function journalNav(t, activePage, change) {
-      return h('nav', { className: 'mys-journal-nav', 'aria-label': t('taskPanelTitle') }, journalPages.map((key, index) => {
-        const label = t(index ? key : 'checkinTab')
-        const title = index ? `${t('rosterTab')} · ${label}` : label
-        return h('button', { type: 'button', key, title, 'aria-label': title, 'aria-pressed': activePage === key, onClick: () => change(key),
+    const navSymbols = {
+      checkin: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M9 15l2 2 4-4',
+      refresh: 'M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 4 8m-1 6a9 9 0 0 0 17 2',
+      clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
+      star: 'M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1Z',
+      down: 'M6 9l6 6 6-6', selected: 'M4 12l5 5L20 6',
+      gsOverview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+      gsCharacters: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0',
+      gsWeapons: 'M8 13 17 4l4-1-1 4-9 9M5 12l7 7m-4-3-5 5m-1-2 3 3',
+      gsArtifacts: 'M12 8C7 0 3 11 9 12c-8 4 1 10 3 4 3 7 11 0 3-4 7 0 3-12-3-4ZM9 6q3-8 6 0M12 11l1 1-1 1-1-1Z',
+      gsTraining: 'M12 22V11Q12 4 21 4q0 9-9 9M12 17Q3 17 3 9q9 0 9 8M7 2v5M4.5 4.5h5',
+      gsWishes: 'M10 4Q9 13 2 14q7 1 8 8 1-7 8-8-7-1-8-10ZM18 2l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z',
+    }
+    function navIcon(name, size = 20) {
+      return h('svg', { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6,
+        strokeLinejoin: 'round', strokeLinecap: 'round', 'aria-hidden': true }, h('path', { d: navSymbols[name] }))
+    }
+    function navIndex(key, index, count) {
+      if (key === 'Home') return 0
+      if (key === 'End') return count - 1
+      if (key === 'ArrowUp' || key === 'ArrowLeft') return (index + count - 1) % count
+      if (key === 'ArrowDown' || key === 'ArrowRight') return (index + 1) % count
+      return null
+    }
+    function usePopupMenu() {
+      const [openAt, setOpenAt] = useState(null)
+      const trigger = useRef(null)
+      const picker = useRef(null)
+      function close() {
+        setOpenAt(null)
+        trigger.current?.focus()
+      }
+      React.useLayoutEffect(() => {
+        const root = picker.current
+        if (!openAt || !root) return
+        root.querySelector(openAt)?.focus()
+        const outside = e => { if (!root.contains(e.target)) setOpenAt(null) }
+        document.addEventListener('pointerdown', outside, true)
+        document.addEventListener('focusin', outside, true)
+        return () => {
+          document.removeEventListener('pointerdown', outside, true)
+          document.removeEventListener('focusin', outside, true)
+        }
+      }, [openAt])
+      function menuKey(e) {
+        if (e.key === 'Tab') return close()
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation()
+          return close()
+        }
+        const items = Array.from(e.currentTarget.querySelectorAll('button:enabled'))
+        const next = navIndex(e.key, items.indexOf(e.target), items.length)
+        if (next === null) return
+        e.preventDefault()
+        items[next].focus()
+      }
+      return { openAt, setOpenAt, trigger, picker, close, menuKey }
+    }
+    function GamePicker({ t, current, change }) {
+      const { openAt, setOpenAt, trigger, picker, close, menuKey } = usePopupMenu()
+      const labels = { checkin: t('checkinTab'), genshin: t('rosterTab'), starrail: t('starrailTab'), zzz: t('zzzTab') }
+      const icon = id => id === 'checkin' ? navIcon('checkin', 23) : h(GameIcon, { id })
+      const open = id => setOpenAt(`[data-game="${id}"]`)
+      return h('div', { className: 'mys-game-picker', ref: picker },
+        h('button', { type: 'button', className: 'mys-game-trigger', ref: trigger, 'aria-haspopup': 'menu', 'aria-expanded': Boolean(openAt),
+          'aria-label': `${t('switchGame')} · ${labels[current]}`, onClick: () => openAt ? close() : open(current),
           onKeyDown: e => {
-            const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.key]
-            if (!step) return
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
             e.preventDefault()
-            const next = (index + step + journalPages.length) % journalPages.length
-            e.currentTarget.parentElement.children[next].focus()
-            change(journalPages[next])
-          } }, h('svg', { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round', 'aria-hidden': true },
-          h('path', { d: navSymbols[index] })), label)
-      }))
+            open(e.key === 'ArrowDown' ? 'checkin' : 'genshin')
+          } }, icon(current), labels[current], navIcon('down', 16)),
+        openAt && h('div', { className: 'mys-game-menu', role: 'menu', 'aria-label': t('switchGame'), onKeyDown: menuKey },
+          Object.entries(labels).map(([id, label]) => {
+            const page = id === 'checkin' ? 'checkin' : id === 'genshin' ? 'gsOverview' : null
+            return h('button', { type: 'button', key: id, 'data-game': id, role: 'menuitemradio', 'aria-checked': id === current,
+              disabled: !page, onClick: page ? () => { close(); change(page) } : undefined },
+            icon(id), label, !page ? h('small', null, t('comingSoon')) : id === current ? navIcon('selected', 17) : null)
+          })))
+    }
+    function journalNav(t, activePage, change) {
+      const checkin = activePage === 'checkin'
+      return h('nav', { className: 'mys-journal-nav', 'aria-label': t('taskPanelTitle') },
+        h(GamePicker, { t, current: checkin ? 'checkin' : 'genshin', change }),
+        checkin ? h('span', { className: 'mys-checkin-label' }, t('checkinManagement')) :
+          h('div', { className: 'mys-gs-nav', role: 'group', 'aria-label': t('rosterTab') }, gsPages.map((key, index) => {
+            const title = `${t('rosterTab')} · ${t(key)}`
+            return h('button', { type: 'button', key, title, 'aria-label': title, 'aria-pressed': activePage === key, onClick: () => change(key),
+              onKeyDown: e => {
+                const next = navIndex(e.key, index, gsPages.length)
+                if (next === null) return
+                e.preventDefault()
+                e.currentTarget.parentElement.children[next].focus()
+                change(gsPages[next])
+              } }, navIcon(key), t(key))
+          })))
     }
 
     function gameSelect(label, value, options, update) {
@@ -2449,52 +2816,111 @@ window.__ModuleLoader__.load({
         options.map(([id, name]) => h('option', { key: id, value: id }, name)))
     }
 
-    function characterCard(t, hero, theme, open) {
+    function characterCard(t, hero, theme, open, preview = false) {
+      const miniature = preview && theme === 'furina'
       const stat = (key, n) => n == null ? null : fill(t(key), { n })
       const element = hero.element && h('span', { className: 'mys-tag' }, t(`roster${hero.element}`))
       const stats = [hero.level != null && `Lv. ${hero.level}`, stat('rosterStars', hero.rarity),
         stat('rosterCons', hero.constellation), stat('rosterFriend', hero.friendship)]
       const line = parts => parts.filter(Boolean).join(' · ')
-      const caption = h('span', { className: 'mys-character-info' }, h('strong', null, hero.name, theme !== 'breeze' && element),
-        theme === 'compact' ? h('span', { className: 'mys-inline-stats' }, line(stats)) :
+      const caption = h('span', { className: 'mys-character-info' }, h('strong', null, hero.name, theme !== 'breeze' && !miniature && element),
+        miniature ? h('span', null, line([stats[0], stats[2]])) : theme === 'compact' ? h('span', { className: 'mys-inline-stats' }, line(stats)) :
           h(React.Fragment, null, h('span', null, line(stats.slice(0, 2))), h('span', null, line(stats.slice(2)))))
       // Preserve even failed image nodes when switching between framed and flat layouts.
       const frame = theme === 'furina' ? 'mys-arch' : theme === 'breeze' ? 'mys-plate' : 'mys-portrait-flat'
-      const portrait = h('span', { className: frame }, gameIcon(hero), theme === 'breeze' && element)
+      const portrait = h('span', { className: frame }, gameIcon(hero), (theme === 'breeze' || miniature) && element)
       return h('button', { key: hero.id, type: 'button', className: 'mys-character', 'data-stars': hero.rarity,
         'data-element': hero.element, onClick: () => open(hero.id) }, portrait,
         theme === 'starlight' ? h('span', { className: 'mys-portrait-caption' }, caption) : caption)
     }
 
-    function gameOverview(t, { profile, characters, details, pending }, drill, theme) {
-      const total = characters.length
+    const detailAction = snapshot => snapshot.more ? 'gsContinue' : 'gsUpdateDetails'
+
+    function updateControls(t, menu, snapshot, disabled, busy, sync, loadDetails, stopDetails) {
+      if (busy === 'details') return h(Button, { onClick: stopDetails }, t('gsStop'))
+      if (!snapshot || busy === 'sync') return h(Button, { variant: 'primary', onClick: sync, disabled }, t(busy === 'sync' ? 'rosterBusy' : 'rosterSync'))
+      const { openAt, setOpenAt, trigger, picker, close, menuKey } = menu
+      const open = last => setOpenAt(last && snapshot.cursor ? '[role=menuitem]:last-child' : '[role=menuitem]:first-child')
+      const action = (key, run, unavailable) => h(Button, { role: 'menuitem', disabled: unavailable, onClick: () => { close(); return run() } }, t(key))
+      return h('div', { className: 'mys-update', ref: picker },
+        h('button', { type: 'button', className: 'mys-update-trigger', ref: trigger, disabled, 'aria-label': t('gsUpdates'),
+          'aria-haspopup': 'menu', 'aria-expanded': Boolean(openAt), onClick: () => openAt ? close() : open(false),
+          onKeyDown: e => {
+            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+            e.preventDefault(); open(e.key === 'ArrowUp')
+          } }, navIcon('refresh', 16), t('gsUpdates'), navIcon('down', 15)),
+        openAt && h('div', { className: 'mys-update-menu', role: 'menu', 'aria-label': t('gsUpdates'), onKeyDown: menuKey },
+          action('gsUpdate', sync, disabled), action(detailAction(snapshot), loadDetails, disabled || !snapshot.cursor)))
+    }
+
+    function profileStats(t, { characters, details, pending }, drill) {
       const known = characters.map(c => (details ?? pending)?.get(c.id)).filter(Boolean)
       const missing = known.filter(d => !d.weapon || !d.artifacts).length
       const weapons = known.filter(d => d.weapon).length
       const artifacts = known.filter(d => d.artifacts).map(d => d.artifacts.length)
-      const count = (key, value) => h('div', { className: 'mys-gs-block' }, t(key), h('strong', { className: 'mys-gs-number' }, value ?? '—'))
+      const count = (icon, key, value, onClick) => h(onClick ? 'button' : 'div', onClick ? {
+        type: 'button', 'aria-label': `${t(key)} · ${value}`, onClick } : null,
+      h('span', null, navIcon(icon, 16), t(key)), h('strong', null, value ?? '—'))
+      return h(React.Fragment, null,
+        h('div', { className: 'mys-profile-stats' }, count('gsCharacters', 'gsOwned', characters.length, () => drill({})),
+          count('gsWeapons', 'gsKnownWeapons', weapons || null),
+          count('gsArtifacts', 'gsKnownArtifacts', artifacts.length ? artifacts.reduce((a, b) => a + b, 0) : null)),
+        missing > 0 && h('span', null, fill(t('gsUnreported'), { n: missing })))
+    }
+
+    function profileRecord(t, snapshot, hint) {
+      const { syncedAt, detailTime, details, pending, characters, previous } = snapshot
+      const source = snapshot.unsaved ? 'gsNotSaved' : snapshot.rosterId ? 'gsCurrent' : 'gsLocal'
+      const clock = formatTime(syncedAt).match(/\d{1,2}:\d{2}/)?.[0] ?? '—'
+      return h('details', { className: 'mys-profile-record' },
+        h('summary', null, h('span', null, t(source)),
+          characters.length > 0 && h('span', null, previous ? t('gsPrevious') + ' · ' : '', fill(t('gsProgress'), { n: details?.size ?? 0, total: characters.length })),
+          h('span', null, navIcon('clock', 13), fill(t('rosterTime'), { at: clock }), navIcon('down', 13))),
+        h('div', null, fill(t('rosterTime'), { at: formatTime(syncedAt) }), detailTime ? ` · ${fill(t('gsDetailsTime'), { at: formatTime(detailTime) })}` : null),
+        characters.length > 0 && (!snapshot.cursor || snapshot.more || !(details ?? pending)?.size) && h('div', null, hint),
+        (details ?? pending)?.size > 0 && h('div', null, t('gsGearHint')))
+    }
+
+    function gameOverview(t, { characters }, drill, theme, openTraining) {
+      const total = characters.length
+      const elements = gsElements.map(element => ({ element, n: characters.filter(c => c.element === element).length }))
+        .sort((a, b) => b.n - a.n)
+      const circumference = 2 * Math.PI * 17
+      let offset = 0
+      // Share the full roster denominator with the bars. Unreported elements leave a neutral arc.
+      const ring = h('div', { className: 'mys-ring' },
+        h('svg', { viewBox: '-20 -20 40 40', 'aria-hidden': true, fill: 'none', strokeWidth: 5 },
+          h('circle', { r: 17, stroke: 'var(--mys-line)' }),
+          elements.filter(e => e.n).map(({ element, n }) => {
+            const span = circumference * n / total
+            const start = offset
+            offset += span
+            return h('circle', { key: element, 'data-element': element, r: 17, stroke: 'var(--tone)',
+              strokeDasharray: `${span - Math.min(.45, span * .1)} ${circumference}`, strokeDashoffset: -start, transform: 'rotate(-90)' })
+          })), h('strong', null, total), h('small', null, t('gsTotal')))
       const unknown = key => {
         const n = characters.filter(c => c[key] == null).length
         return n ? h('span', { className: 'mys-card-desc' }, fill(t('gsUnreported'), { n })) : null
       }
-      const tile = (title, filters, count) => h('button', { key: title, className: 'mys-gs-tile', type: 'button',
-        'aria-label': `${title} · ${count}`, onClick: () => drill(filters) }, h('span', null, title), h('strong', null, count),
-        h('span', { className: 'mys-gs-bar' }, h('i', { style: { width: `${total ? count / total * 100 : 0}%` } })))
+      const tile = (title, filters, count) => h('button', { key: title, 'data-element': filters.element, type: 'button',
+        'aria-label': `${title} · ${count}`, onClick: () => drill(filters) },
+      filters.element ? fill(t('gsElementName'), { name: title }) : title,
+      filters.level && h('span', { className: 'mys-gs-bar' }, h('i', { style: { width: `${count / total * 100}%` } })), h('strong', null, count))
+      const heading = (title, action) => h('div', { className: 'mys-plan-head' }, h('h2', null, t(title)), action)
+      const link = (label, onClick) => h('button', { className: 'mys-profile-link', type: 'button', onClick }, t(label))
       return h(React.Fragment, null,
-        h('div', { className: 'mys-plan-head mys-profile-title' }, h('h2', null, profile.nickname || t('gsOverview')),
-          profile.level ? h('span', { className: 'mys-tag' }, fill(t('gsAdventure'), profile)) : null),
-        h('div', { className: 'mys-gs-summary' }, tile(t('gsOwned'), {}, total), count('gsKnownWeapons', weapons || null),
-          count('gsKnownArtifacts', artifacts.length ? artifacts.reduce((a, b) => a + b, 0) : null)),
-        h('div', { className: 'mys-card-desc' }, t(known.length ? 'gsGearHint' : 'gsDetailHint'),
-          missing ? ` ${fill(t('gsUnreported'), { n: missing })}` : null),
-        h('div', { className: 'mys-roster-preview' },
-          characters.slice(0, 6).map(c => characterCard(t, c, theme, id => drill({}, id)))),
-        h('div', { className: 'mys-gs-stats' },
-          [5, 4].map(n => tile(t(n === 5 ? 'gsFive' : 'gsFour'), { rarity: String(n) }, characters.filter(c => c.rarity === n).length))),
-        unknown('rarity'), h('strong', null, t('gsElements')),
-        h('div', { className: 'mys-gs-stats' }, gsElements.map(element => tile(t(`roster${element}`), { element }, characters.filter(c => c.element === element).length))),
-        unknown('element'), h('strong', null, t('gsLevels')),
-        h('div', { className: 'mys-gs-stats' }, gsLevels.map(([level, title]) => tile(title, { level }, characters.filter(c => levelGroup(c.level) === level).length))), unknown('level'))
+        h('section', { className: 'mys-profile-panel mys-preview' },
+          heading('gsPreview', link('gsShowAll', () => drill({}))),
+          h('div', { className: 'mys-roster-preview' }, characters.slice(0, 6).map(c => characterCard(t, c, theme, id => drill({}, id), true))),
+          h('div', { className: 'mys-rarities' },
+            [5, 4].map(n => tile(t(n === 5 ? 'gsFive' : 'gsFour'), { rarity: String(n) }, characters.filter(c => c.rarity === n).length)), unknown('rarity'))),
+        h('div', { className: 'mys-charts' },
+          h('section', { className: 'mys-profile-panel' }, heading('gsElements',
+            h('span', { className: 'mys-tag' }, fill(t('gsElementCount'), { n: elements.filter(e => e.n).length }))),
+          h('div', { className: 'mys-elements' }, ring, h('div', { className: 'mys-legend' },
+            elements.map(({ element, n }) => tile(t(`roster${element}`), { element }, n)))), unknown('element')),
+          h('section', { className: 'mys-profile-panel' }, heading('gsLevels', link('gsTrainLink', openTraining)),
+            h('div', { className: 'mys-levels' }, gsLevels.map(([level, title]) => tile(title, { level }, characters.filter(c => levelGroup(c.level) === level).length))), unknown('level'))))
     }
 
     const weaponTypes = [1, 10, 11, 12, 13]
@@ -3034,9 +3460,10 @@ window.__ModuleLoader__.load({
       return loss ? fill(t('artRisk'), { set, n: loss }) : ''
     }
 
-    function gameIcon(item) {
+    function gameIcon(item, defer = false) {
+      const source = defer && window.IntersectionObserver ? { 'data-icon': item.icon } : { src: item.icon }
       return h('span', { className: 'mys-avatar', 'aria-hidden': true }, Array.from(item.name || '—')[0],
-        item.icon ? h('img', { key: item.icon, src: item.icon, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onError: e => { e.currentTarget.hidden = true } }) : null)
+        item.icon ? h('img', { key: item.icon, ...source, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onError: e => { e.currentTarget.hidden = true } }) : null)
     }
 
     const points = n => n == null ? '—' : n.toFixed(1)
@@ -3090,6 +3517,8 @@ window.__ModuleLoader__.load({
       const overflow = n => n == null ? null : Math.max(0, n - 100)
       const result = candidate && artifactResult(t, current, candidate, mode, panel, limit)
       return h('div', { key: 'comparison', className: 'mys-gs-block', 'aria-live': 'polite' },
+        h('div', { className: 'mys-plan-head' }, h('h3', null, t('gsCompare')), h('small', null,
+          [candidate?.owner.name, t(`gsPos${current.pos}`)].filter(Boolean).join(' · '))),
         theme === 'furina' && result,
         h('div', { className: candidate ? 'mys-art-duo' : undefined }, card('artNow', current, owner, before),
           candidate && card('artNext', candidate.item, candidate.owner, after)),
@@ -3108,11 +3537,49 @@ window.__ModuleLoader__.load({
         theme !== 'furina' && result)
     }
 
-    function artifactPanel(t, characters, details, owner, view, update, back, theme) {
-      const { pos, lock, pick } = view, presets = artifactProfiles(owner, details.get(owner.id))
+    function elementName(t, hero) {
+      return hero.element && fill(t('gsElementName'), { name: t(`roster${hero.element}`) })
+    }
+
+    function trainingPicker(t, characters, current, filters, setFilters, select, close) {
+      const { search = '', element = '' } = filters, query = search.trim().toLowerCase()
+      const shown = characters.filter(c => (!element || c.element === element) && c.name.toLowerCase().includes(query))
+      const names = new Set(), duplicates = new Set()
+      for (const c of characters) {
+        if (names.has(c.name)) duplicates.add(c.name)
+        names.add(c.name)
+      }
+      return h('section', { className: 'mys-training-picker', 'aria-label': t('gsTrainees') },
+        h('div', { className: 'mys-plan-head' }, h('h2', null, t('gsTrainees')),
+          h('span', { className: 'mys-tag' }, `${shown.length} / ${characters.length}`),
+          close && h('button', { className: 'mys-training-close', type: 'button', 'aria-label': t('gsClosePicker'), onClick: close }, '×')),
+        h('input', { className: 'mys-input', type: 'search', 'aria-label': t('rosterSearch'), placeholder: t('rosterSearch'), value: search,
+          onChange: e => setFilters({ element, search: e.target.value }) }),
+        gameSelect(t('rosterFilter'), element, [['', t('rosterAll')], ...gsElements.map(k => [k, t(`roster${k}`)])], value => setFilters({ search, element: value })),
+        h('div', { className: 'mys-trainees' }, !shown.length ? h('div', { role: 'status' }, t('rosterNothing')) : shown.map(c => {
+          const name = duplicates.has(c.name) ? `${c.name} · ${c.id}` : c.name
+          return h('button', { className: 'mys-trainee mys-gs-item', key: c.id, type: 'button', 'data-element': c.element,
+            'aria-label': fill(t('gsTrainee'), { name }), 'aria-pressed': c.id === current.id, onClick: () => select(c.id) },
+          gameIcon(c, true), h('span', { className: 'mys-character-info' }, h('strong', null, name),
+            [elementName(t, c), c.level && `Lv. ${c.level}`].filter(Boolean).join(' · ')), c.id === current.id && navIcon('selected', 18))
+        })))
+    }
+
+    function artifactPanel(t, characters, details, owner, view, update, back, theme, switcher, hint) {
+      const detail = details?.get(owner.id)
+      function header(sets, styles) {
+        return h('div', { className: 'mys-art-head mys-training-head mys-profile', 'data-element': owner.element },
+          h('div', { className: 'mys-artwork' }, journalArt[theme] && h('img', { src: journalArt[theme], alt: '' })), gameIcon(owner),
+          h('div', { className: 'mys-identity' }, h('h2', null, owner.name), owner.level && h('span', { className: 'mys-rank' }, `Lv. ${owner.level}`)),
+          h('div', { className: 'mys-training-meta' }, [elementName(t, owner), ...sets].filter(Boolean).join('　·　')),
+          h('div', { className: 'mys-switcher' }, styles, switcher))
+      }
+      if (!detail?.artifacts?.length) return h('section', { className: 'mys-art' }, back, header([]),
+        h('div', { className: 'mys-gs-block' }, detail && t(detail.artifacts ? 'gsNoGear' : 'gsMissing'), hint))
+      const { pos, lock, pick } = view, presets = artifactProfiles(owner, detail)
       const mode = presets.length ? presets.find(p => p.id === view.mode) ?? presets[0] : view.mode
       const { weights, mainBonus } = scoringProfile(mode) ?? {}
-      const stats = details.get(owner.id).panel, panel = hasPanelStats(stats) ? stats : null
+      const stats = detail.panel, panel = hasPanelStats(stats) ? stats : null
       const { worn, current, before, choices, filtered, limit } = artifactChoices(characters, details, owner, pos, mode, lock, view.erText)
       const activeSets = new Map()
       for (const a of worn) if (a.set) activeSets.set(a.set, (activeSets.get(a.set) ?? 0) + 1)
@@ -3122,43 +3589,40 @@ window.__ModuleLoader__.load({
       const selectMode = mode => change({ mode, erText: '' })
       const comparison = current && artifactComparison(t, current, owner, before, selected, mode, panel, limit, theme)
       return h('section', { className: 'mys-art', 'aria-label': t('artOpen') },
-        h('div', { className: 'mys-plan-head' }, h(Button, { size: 'sm', onClick: () => update(null) }, t(back)),
-          h(Button, { size: 'sm', onClick: () => update({ id: owner.id, start: view.start, pos: view.start, lock: false }) }, t('artReset'))),
-        h('div', { className: 'mys-plan-head mys-art-head' },
-          h('div', { className: 'mys-gs-item' }, gameIcon(owner), h('div', { className: 'mys-character-info' }, h('strong', null, owner.name),
-            [owner.level && `Lv. ${owner.level}`, ...[...activeSets].filter(([, n]) => n >= 2).map(([set, n]) => fill(t('artSet'), { set, n }))].filter(Boolean).join(' · '))),
-          h('div', { className: 'mys-gs-detail' }, h('span', null, t(presets.length && !view.mode ? 'artAuto' : 'artManual'), ' · ', mode?.label ? t(mode.label) : t('artMode')),
-            presets.length ? h('div', { className: 'mys-switcher' }, presets.map(p => h(Button, { key: p.id, size: 'sm', 'aria-pressed': p === mode, onClick: () => selectMode(p.id) }, t(p.label))))
-              : gameSelect(t('artMode'), mode ?? '', [['', t('artChoose')], ...Object.keys(artifactModes).map(m => [m, t(`art_${m}`)])], selectMode))),
-        h('details', null, h('summary', null, t('artRules')), h('p', null, t('artFormula')),
-          mainBonus && h('p', null, fill(t('artMainBonus'), { stat: t(`art_${mainBonus}`) })),
-          h('p', null, artifactGrades.map(([grade, min]) => `${grade} ≥ ${min}`).join(' · '), ' · ', t('artScale')),
-          mode?.label && h('div', null, h('p', null, t(mode.reason), ' · ', t('artMains'), '：', t(mode.mains)),
-            h('p', null, t(mode.set), ' · ', t(mode.condition)), h('p', null, t('artSource')),
-            [...(mode.adjustments.includes('artLocal') ? [] : ['artMiao']), ...mode.adjustments].map(key => t(key)).join(' · ')),
-          weights && h('p', null, `${t('artWeights')} · `, Object.entries(weights).filter(([, w]) => w).map(([k, w]) => `${t(`art_${k}`)} ${w}%`).join(' · '))),
-        h('label', { className: 'mys-art-limit' }, t('artLimit'),
-          h('input', { className: 'mys-input', type: 'text', inputMode: 'decimal', value: view.erText ?? '', 'aria-label': t('artLimit'),
-            'aria-invalid': Number.isNaN(limit), placeholder: t('artOptional'), onChange: e => change({ erText: e.target.value }) }),
-          h('small', { 'data-sign': Number.isNaN(limit) ? 'down' : undefined }, t(Number.isNaN(limit) ? 'artErInvalid' : 'artLimitHint'))),
-        !panel && h('div', { className: 'mys-card-desc' }, t('artNoPanel')),
+        back, header([...activeSets].filter(([, n]) => n >= 2).map(([set, n]) => fill(t('artSet'), { set, n })),
+          presets.length ? presets.map(p => h(Button, { key: p.id, size: 'sm', 'aria-pressed': p === mode, onClick: () => selectMode(p.id) }, t(p.label)))
+            : gameSelect(t('artMode'), mode ?? '', [['', t('artChoose')], ...Object.keys(artifactModes).map(m => [m, t(`art_${m}`)])], selectMode)),
+        h('div', { className: 'mys-optimization' },
+        h('div', { className: 'mys-plan-head' }, h('h2', null, t('gsOptimize')),
+          h(Button, { size: 'sm', className: 'mys-art-reset', 'aria-label': t('artReset'), onClick: () => update({ id: owner.id, start: view.start, pos: view.start, lock: false }) }, navIcon('refresh', 15), t('artReset'))),
         h('div', { className: 'mys-art-slots' }, positions.map(p => {
           const item = worn.find(a => a.pos === p), label = t(`gsPos${p}`)
           return h('button', { key: p, type: 'button', className: 'mys-gs-block', 'aria-pressed': pos === p, 'aria-label': label, onClick: () => change({ pos: p }) },
             h('span', { className: 'mys-gs-item' }, item && gameIcon(item), h('span', { className: 'mys-character-info' },
               h('strong', null, label), item ? artifactGrade(t, item === current ? before : rateArtifact(item, mode)) : t('gsNoGear'))))
         })),
-        h('div', { className: 'mys-plan-head' }, h('strong', null, `${t(`gsPos${pos}`)} · ${t('artOpen')}`),
-          h(Button, { size: 'sm', variant: lock ? 'primary' : 'outline', 'aria-pressed': lock, onClick: () => change({ lock: !lock, pick }) }, t('artLock'))),
+        h('details', null, h('summary', null, t(presets.length && !view.mode ? 'artAuto' : 'artManual'), ' · ', mode?.label ? t(mode.label) : t('artMode'), ' · ', t('artRules')), h('p', null, t('artFormula')),
+          mainBonus && h('p', null, fill(t('artMainBonus'), { stat: t(`art_${mainBonus}`) })),
+          h('p', null, artifactGrades.map(([grade, min]) => `${grade} ≥ ${min}`).join(' · '), ' · ', t('artScale')),
+          mode?.label && h('div', null, h('p', null, t(mode.reason), ' · ', t('artMains'), '：', t(mode.mains)),
+            h('p', null, t(mode.set), ' · ', t(mode.condition)), h('p', null, t('artSource')),
+            [...(mode.adjustments.includes('artLocal') ? [] : ['artMiao']), ...mode.adjustments].map(key => t(key)).join(' · ')),
+          weights && h('p', null, `${t('artWeights')} · `, Object.entries(weights).filter(([, w]) => w).map(([k, w]) => `${t(`art_${k}`)} ${w}%`).join(' · '))),
+        h('div', { className: 'mys-plan-head mys-training-filters' }, h('label', { className: 'mys-art-limit' }, t('artLimit'),
+          h('input', { className: 'mys-input', type: 'text', inputMode: 'decimal', value: view.erText ?? '', 'aria-label': t('artLimit'),
+            'aria-invalid': Number.isNaN(limit), placeholder: t('artOptional'), onChange: e => change({ erText: e.target.value }) }),
+          '%', h('small', { 'data-sign': Number.isNaN(limit) ? 'down' : undefined }, t(Number.isNaN(limit) ? 'artErInvalid' : 'artLimitHint'))),
+          h('button', { type: 'button', className: 'mys-art-lock', 'aria-pressed': lock, onClick: () => change({ lock: !lock, pick }) }, t('artLock'))),
+        (!panel || selected?.modelIssue === 'artPartial') && h('div', { className: 'mys-card-desc' }, t(panel ? 'artPartial' : 'artNoPanel'), ' · ', hint),
         missing > 0 && h('div', { className: 'mys-card-desc' }, fill(t('gsUnreported'), { n: missing })),
         !current ? h('div', { className: 'mys-gs-block' }, t('gsNoGear')) : h('div', { className: 'mys-art-body' },
           theme !== 'starlight' && comparison,
-          h('aside', { key: 'candidates', className: 'mys-gs-block' }, h('div', { className: 'mys-plan-head' }, h('strong', null, fill(t('artCandidates'), { n: choices.length })),
+          h('aside', { key: 'candidates', className: 'mys-gs-block' }, h('div', { className: 'mys-plan-head' }, h('h3', null, fill(t('artCandidates'), { n: choices.length })),
             h('small', null, t(mode ? 'artOrder' : 'artChoose'))),
           !choices.length ? t(filtered ? 'artFiltered' : 'artNone') : h('div', { className: 'mys-art-list' }, choices.map(c =>
             h('button', { key: c.owner.id, type: 'button', className: theme === 'compact' ? 'mys-gs-block mys-pick-row' : 'mys-gs-block', 'aria-pressed': c === selected,
               'aria-label': fill(t('artPick'), { name: c.owner.name }), onClick: () => change({ pick: c.owner.id }) },
-            h('span', { className: 'mys-gs-item' }, gameIcon(c.owner), h('span', { className: 'mys-character-info' }, h('strong', null, c.owner.name),
+            h('span', { className: 'mys-gs-item' }, gameIcon(c.owner, true), h('span', { className: 'mys-character-info' }, h('strong', null, c.owner.name),
               [c.item.name, mainLabel(c.item)].filter(Boolean).join(' · ')), artifactDelta(c.diff)),
             h('span', { className: 'mys-plan-head' }, artifactGrade(t, c.rating),
               h('small', { 'data-sign': c.erIssue ? 'down' : c.recommend ? 'up' : undefined }, t(`artTier_${c.tier}`)),
@@ -3166,7 +3630,7 @@ window.__ModuleLoader__.load({
             c.loss !== 0 ? h('small', { className: 'mys-art-warn' }, setWarning(t, current.set, c.loss))
               : c.erIssue && h('small', { 'data-sign': 'down' }, t(c.erIssue)))))),
           theme === 'starlight' && comparison),
-        h('div', { className: 'mys-card-desc' }, t('artScope')))
+        h('div', { className: 'mys-card-desc' }, t('artScope'))))
     }
 
     function gearCard(t, item, owner, jump, compare, detail, theme) {
@@ -3180,12 +3644,12 @@ window.__ModuleLoader__.load({
         pos ? h('strong', null, statLabel(item.main) || t('gsMissing')) : null,
         pos ? h('div', { className: 'mys-gs-sub' }, item.subs?.map((s, i) => h('span', { key: i }, statLabel(s)))) : null,
         pos && compare ? h('div', { className: 'mys-plan-head' }, artifactGrade(t, rateArtifact(item, artifactProfiles(owner, detail)[0])),
-          h(Button, { size: 'sm', 'aria-label': fill(t('artEntry'), { name: owner.name, slot: kind }), onClick: () => compare(owner.id, pos) }, t('artOpen'))) : null,
+          h(Button, { size: 'sm', 'data-equipped': `${owner.id}:${pos}`, 'aria-label': fill(t('artEntry'), { name: owner.name, slot: kind }), onClick: () => compare(owner.id, pos) }, t('artOpen'))) : null,
         jump ? h('div', { className: 'mys-gear-owner' }, theme !== 'compact' && gameIcon({ name: owner.name }),
           h(Button, { size: 'sm', onClick: () => jump(owner.id) }, fill(t('gsOwner'), { name: owner.name }))) : null)
     }
 
-    function characterDetail(t, hero, data, back, compare, theme) {
+    function characterDetail(t, hero, data, back, compare, theme, hint) {
       const panel = data?.panel, fields = panelStats.filter(k => panel?.[k] != null)
       const talents = ['gsNormal', 'gsSkill', 'gsBurst']
       return h('section', { className: 'mys-gs-detail', 'aria-label': hero.name },
@@ -3195,7 +3659,7 @@ window.__ModuleLoader__.load({
             [hero.element && t(`roster${hero.element}`), hero.level && `Lv. ${hero.level}`,
               hero.constellation != null && fill(t('rosterCons'), { n: hero.constellation }),
               hero.friendship != null && fill(t('rosterFriend'), { n: hero.friendship })].filter(Boolean).join(' · ')), gameIcon(hero)),
-        !data ? h('div', { className: 'mys-gs-block' }, t('gsDetailHint')) : h(React.Fragment, null,
+        !data ? h('div', { className: 'mys-gs-block' }, hint) : h(React.Fragment, null,
           theme === 'compact' ? h('div', { className: 'mys-plan-head' }, t('gsTalent'), h('strong', null, talents.map((_, i) => data.talents?.[i] ?? '—').join(' / '))) :
             h('div', { className: 'mys-talent-band', role: 'group', 'aria-label': t('gsTalent') }, talents.map((key, i) =>
               h('div', { key }, t(key), h('strong', null, data.talents?.[i] ?? '—')))),
@@ -3210,10 +3674,15 @@ window.__ModuleLoader__.load({
               fields.length ? h('dl', null, fields.map(k => h('div', { key: k },
                 h('dt', null, t(panelBases[k] ? `artTotal_${k}` : `art_${k}`)),
                 h('dd', null, `${panel[k]}${['cr', 'cd', 'er'].includes(k) ? '%' : ''}`)))) : null,
-              fields.length < panelStats.length && h('span', { className: 'mys-card-desc' }, t(fields.length ? 'artPartial' : 'artNoPanel'))))))
+              fields.length < panelStats.length && h('span', { className: 'mys-card-desc' }, t(fields.length ? 'artPartial' : 'artNoPanel'), ' · ', hint)))))
     }
 
-    function equipmentView(t, weapons, characters, details, filters, update, jump, compare, theme) {
+    function catalogCount(t, key, shown, total) {
+      const n = shown === total ? total : `${shown} / ${total}`
+      return h('span', { className: 'mys-catalog-count', role: 'status' }, fill(t(key), { n }))
+    }
+
+    function equipmentView(t, weapons, characters, details, filters, update, jump, compare, theme, hint) {
       const missing = details ? [...details.values()].filter(data => !data[weapons ? 'weapon' : 'artifacts']).length : 0
       const items = characters.flatMap(owner => {
         const data = details?.get(owner.id)
@@ -3227,15 +3696,18 @@ window.__ModuleLoader__.load({
       const options = fn => [...new Set(items.map(({ item }) => fn(item)).filter(Boolean))].sort()
       const select = (title, key, choices, fmt = String) => gameSelect(t(title), filters[key] ?? '',
         [['', `${t('gsAny')} · ${t(title)}`], ...choices.map(id => [String(id), fmt(id)])], value => update({ ...filters, [key]: value }))
-      return h(React.Fragment, null,
-        h('div', { className: 'mys-plan-head mys-card-desc' }, t('gsGearHint'), items.length ? `${shown.length} / ${items.length}` : null),
-        missing ? h('div', { className: 'mys-card-desc' }, fill(t('gsUnreported'), { n: missing })) : null,
-        !details ? t('gsDetailHint') : !items.length ? (missing || !details.size ? null : t('gsGearEmpty')) : h(React.Fragment, null,
-          h('div', { className: 'mys-roster-tools' }, weapons ? h(React.Fragment, null,
+      const content = h(React.Fragment, null,
+        h('div', { className: 'mys-roster-tools mys-catalog-filters' },
+          h('div', { className: 'mys-card-desc' }, t('gsGearHint'),
+            missing ? h('div', null, fill(t('gsUnreported'), { n: missing })) : null,
+            (!details || details.size < characters.length || missing > 0) && h('div', null, hint)),
+          !items.length ? null : weapons ? h(React.Fragment, null,
             h('input', { type: 'search', className: 'mys-input', 'aria-label': t('gsWeaponQuery'), placeholder: t('gsWeaponQuery'), value: filters.q ?? '', onChange: e => update({ ...filters, q: e.target.value }) }),
             select('gsType', 'type', weaponTypes, n => t(`gsType${n}`)), select('gsRarity', 'stars', [5, 4, 3, 2, 1], n => `${n}★`)) : h(React.Fragment, null,
             select('gsSet', 'set', options(a => a.set)), select('gsSlot', 'pos', positions, n => t(`gsPos${n}`)), select('gsMain', 'main', options(mainLabel)))),
-          shown.length ? h('div', { className: 'mys-gs-grid' }, shown.map(({ item, owner }) => gearCard(t, item, owner, jump, compare, details.get(owner.id), theme))) : t('gsNoMatch')))
+        !items.length ? (missing || !details?.size ? null : t('gsGearEmpty')) :
+          shown.length ? h('div', { className: 'mys-gs-grid' }, shown.map(({ item, owner }) => gearCard(t, item, owner, jump, compare, details.get(owner.id), theme))) : t('gsNoMatch'))
+      return { count: items.length ? catalogCount(t, 'gearCount', shown.length, items.length) : null, content }
     }
 
     const wishPools = ['100', '200', '301', '302', '500']
@@ -3269,7 +3741,7 @@ window.__ModuleLoader__.load({
           }))))
     }
 
-    function WishPanel({ t, visible, snapshot, bound, accountRevision, locked, onProtectedChange, openArchive, theme }) {
+    function WishPanel({ t, visible, snapshot, bound, accountRevision, locked, onProtectedChange, theme }) {
       const [profiles, setProfiles] = useState([])
       const [selected, setSelected] = useState(null)
       const [filter, setFilter] = useState({ page: 0 })
@@ -3312,12 +3784,7 @@ window.__ModuleLoader__.load({
         if (visible) void load(target, filter)
         return () => { sequence.current++ }
       }, [visible])
-      if (!visible) {
-        const cached = selected && bound && profileKey(selected) === profileKey(bound) && !view?.stale && view?.stats
-        return openArchive ? h('div', { className: 'mys-plan-head mys-wish-link' },
-          h(Button, { size: 'sm', onClick: openArchive }, t('wishLocal')),
-          cached?.total ? h('span', { className: 'mys-card-desc' }, t('wishTotal'), ` · ${cached.total}`) : null) : null
-      }
+      if (!visible) return null
 
       async function chooseFile(event) {
         const file = event.target.files?.[0]
@@ -3345,9 +3812,7 @@ window.__ModuleLoader__.load({
       async function save(clear) {
         if (locked || busy || !target || (clear ? !clearing : !preview || !canImport)) return
         const run = ++sequence.current
-        // Leaving cancels the follow-up read, not the write. Keep rows readable
-        // on failure, but never advertise this count again until a fresh read.
-        setView(previous => previous && { ...previous, stale: true })
+        // Leaving cancels the follow-up read, not the write. Keep rows readable on failure.
         setBusy(true); setFeedback(null); setPreview(null); setClearing(false)
         try {
           if (clear) await call('clear', { uid: target.uid, region: target.region })
@@ -3366,13 +3831,13 @@ window.__ModuleLoader__.load({
       const inactive = busy || locked
       const change = patch => void load(target, { ...filter, page: 0, ...patch })
       return h('div', { className: 'mys-wishes' },
-        h('div', { className: 'mys-plan-head' }, h('h2', null, t('wishLocal')),
-          profiles.length && target ? gameSelect(t('wishLocal'), profileKey(target), profiles.map(p => [profileKey(p), `${p.region} · UID ${p.uid}`]),
-            id => !inactive && load(profiles.find(p => profileKey(p) === id), { page: 0 }))
-            : bound ? h(Button, { size: 'sm', disabled: inactive, onClick: () => load(bound, filter, null, true) }, t('wishChoose')) : null),
-        canImport ? h('div', { className: 'mys-gs-block' },
-          h('label', { className: 'mys-plan-head' }, t('wishFile'), h('input', { type: 'file', accept: '.json,application/json', disabled: inactive, onChange: chooseFile })),
-          h('span', { className: 'mys-card-desc' }, t('wishHelp'))) : h('div', { className: 'mys-card-desc' }, t('wishFirst')),
+        h('section', { className: 'mys-wish-source' },
+          h('div', { className: 'mys-plan-head' }, h('h2', null, t('wishLocal')),
+            profiles.length && target ? gameSelect(t('wishLocal'), profileKey(target), profiles.map(p => [profileKey(p), `${p.region} · UID ${p.uid}`]),
+              id => !inactive && load(profiles.find(p => profileKey(p) === id), { page: 0 }))
+              : bound ? h(Button, { size: 'sm', disabled: inactive, onClick: () => load(bound, filter, null, true) }, t('wishChoose')) : null),
+          canImport && h('label', { className: 'mys-plan-head' }, t('wishFile'), h('input', { type: 'file', accept: '.json,application/json', disabled: inactive, onChange: chooseFile })),
+          h('div', { className: 'mys-card-desc' }, t(canImport ? 'wishHelp' : 'wishFirst'))),
         preview ? h('div', { className: 'mys-gs-block' }, fill(t('wishPreview'), preview.counts), h('div', { className: 'mys-roster-tools' },
           h(Button, { variant: 'primary', disabled: inactive || !preview.counts.added, onClick: () => save(false) }, t('wishConfirm')),
           h(Button, { onClick: () => setPreview(null) }, t('wishCancel')))) : null,
@@ -3383,7 +3848,7 @@ window.__ModuleLoader__.load({
           stats.unknown ? h('div', { className: 'mys-card-desc' }, fill(t('wishUnknown'), { n: stats.unknown })) : null,
           h('div', { className: 'mys-gs-stats' }, Object.entries(stats.pools).map(([code, n]) => metric(poolName(code), n))),
           stats.latest ? h('div', { className: 'mys-gs-block' }, t('wishLatest'), draw(stats.latest)) : null,
-          h('div', { className: 'mys-roster-tools' }, gameSelect(t('wishPool'), filter.pool ?? '', [['', t('wishPool')], ...wishPools.map(c => [c, poolName(c)])], pool => change({ pool })),
+          h('div', { className: 'mys-roster-tools mys-catalog-filters' }, gameSelect(t('wishPool'), filter.pool ?? '', [['', t('wishPool')], ...wishPools.map(c => [c, poolName(c)])], pool => change({ pool })),
             gameSelect(t('gsRarity'), filter.star ?? '', [['', t('gsAllStars')], ['5', '5★'], ['4', '4★'], ['3', '3★']], star => change({ star }))),
           wishIntervals(t, view.fiveIntervals, poolName, theme),
           h('h2', null, t('wishRecords')),
@@ -3425,18 +3890,49 @@ window.__ModuleLoader__.load({
       const [level, setLevel] = useState('')
       const [sort, setSort] = useState('')
       const [focus, setFocus] = useState(null)
-      const detailSection = useRef(null)
+      const roster = useRef(null)
+      // A new selection enters the detail; revisiting it via the rail keeps keyboard focus on navigation.
       useEffect(() => {
-        if (focus && page === 'gsCharacters' && visible) detailSection.current?.querySelector('.mys-gs-detail button')?.focus()
-      }, [focus, page, visible])
+        if (focus) roster.current?.querySelector('.mys-gs-detail button')?.focus()
+      }, [focus])
       const [gearFilters, setGearFilters] = useState({})
       const [selection, setSelection] = useState(null)
-      const comparison = selection?.visit === visit ? selection?.view : null
-      const setComparison = view => setSelection(view && { visit, view })
-      useEffect(() => {
-        if (!visible || !comparison) setSelection(null)
-        else if (comparison) detailSection.current?.querySelector('button')?.focus()
-      }, [visible, visit, Boolean(comparison)])
+      const [origin, setOrigin] = useState(null)
+      const [traineeFilters, setTraineeFilters] = useState({})
+      const [choosing, setChoosing] = useState(false)
+      const returnEntry = useRef(null), dialog = useRef(null), switchHero = useRef(null)
+      const training = visible && page === 'gsTraining'
+      // WebKit can eagerly fetch even loading=lazy portraits inside a hidden picker.
+      React.useLayoutEffect(() => {
+        if (!training || !window.IntersectionObserver) return
+        const observer = new window.IntersectionObserver(entries => {
+          for (const { target, isIntersecting } of entries) if (isIntersecting) {
+            observer.unobserve(target)
+            target.src = target.dataset.icon
+          }
+        }, { rootMargin: '128px' })
+        for (const image of roster.current.querySelectorAll('img[data-icon]:not([src])')) observer.observe(image)
+        return () => observer.disconnect()
+      }, [training, snapshot, selection, traineeFilters, choosing])
+      // Only explicit equipment entry moves focus. An automatic choice must not take it from the rail.
+      React.useLayoutEffect(() => {
+        if (!training) {
+          if (returnEntry.current) {
+            const buttons = roster.current?.querySelectorAll('[data-equipped]') ?? []
+            Array.from(buttons).find(b => b.dataset.equipped === returnEntry.current)?.focus()
+            returnEntry.current = null
+          }
+          setOrigin(null)
+          setChoosing(false)
+        } else if (origin) roster.current?.querySelector('.mys-training-back')?.focus()
+      }, [training, origin])
+      React.useLayoutEffect(() => {
+        const popup = dialog.current, button = switchHero.current
+        if (!popup || !choosing) return
+        popup.showModal()
+        popup.querySelector('input')?.focus()
+        return () => { popup.close(); button?.focus() }
+      }, [choosing])
       const detailRun = useRef(null)
       useEffect(() => () => { detailRun.current = null }, [])
       const [busy, setBusy] = useState(false)
@@ -3446,6 +3942,8 @@ window.__ModuleLoader__.load({
       const [element, setElement] = useState('')
       const [challenge, setChallenge] = useState(null)
       useThemeProtection(Boolean(challenge), onProtectedChange)
+      const updates = usePopupMenu()
+      React.useLayoutEffect(() => { updates.setOpenAt(null) }, [visible, visit, uid, running, busy, challenge])
       const [widgetFailed, setWidgetFailed] = useState(false)
       const activeId = useRef(null)
       const submitting = useRef(false)
@@ -3504,8 +4002,15 @@ window.__ModuleLoader__.load({
         setLevel(filters.level ?? '')
       }
 
+      function clearTraining() {
+        setSelection(null)
+        setOrigin(null)
+        setChoosing(false)
+        setTraineeFilters({})
+      }
+
       function choose(next) {
-        setComparison(null)
+        clearTraining()
         setGearFilters({})
         setUid(next)
         setSnapshot(snapshots.current.get(next) ?? null)
@@ -3537,7 +4042,7 @@ window.__ModuleLoader__.load({
       }
 
       function remember(next) {
-        setComparison(null)
+        clearTraining()
         snapshots.current.set(next.profile.uid, next)
         setSnapshot(next)
       }
@@ -3660,25 +4165,67 @@ window.__ModuleLoader__.load({
       const shown = characters.filter(c => (!element || c.element === element) && c.name.toLowerCase().includes(query)
         && (!rarity || c.rarity === Number(rarity)) && (!level || levelGroup(c.level) === level))
       if (sort) shown.sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1))
-      const label = p => [p.nickname, p.regionName || p.region, `UID ${p.uid}`].filter(Boolean).join(' · ')
       const locked = Boolean(restoring || busy || challenge)
       const hero = shown.find(c => c.id === focus?.id)
       const details = snapshot?.details ?? snapshot?.pending
-      const target = comparison && characters.find(c => c.id === comparison.id)
-      const compare = (id, pos) => setComparison({ id, pos, start: pos, lock: false })
+      const hint = snapshot?.cursor ? fill(t('gsDetailHint'), { action: t(detailAction(snapshot)) }) : t('gsRefreshHint')
+      function initialTraining(id, pos) {
+        const worn = details?.get(id)?.artifacts
+        const start = pos ?? positions.find(p => worn?.some(a => a.pos === p))
+        return { id, pos: start, start, lock: false }
+      }
+      function openTraining(id, pos) {
+        setOrigin({ page, id, pos })
+        setSelection(initialTraining(id, pos))
+        setTraineeFilters({})
+        changePage('gsTraining')
+      }
+      function returnFromTraining() {
+        returnEntry.current = `${origin.id}:${origin.pos}`
+        changePage(origin.page)
+      }
+      function trainingWorkspace() {
+        const owner = characters.find(c => c.id === selection?.id) ?? characters.find(c => details?.get(c.id)?.artifacts?.length) ?? characters[0]
+        const view = selection?.id === owner.id ? selection : initialTraining(owner.id)
+        function selectTrainee(id) {
+          if (id !== owner.id) setSelection(initialTraining(id))
+          setChoosing(false)
+        }
+        const back = origin && h(Button, { size: 'sm', className: 'mys-training-back', onClick: returnFromTraining },
+          t(origin.page === 'gsArtifacts' ? 'artListBack' : 'artHeroBack'))
+        const switcher = h('button', { type: 'button', className: 'mys-training-switch', ref: switchHero, 'aria-haspopup': 'dialog',
+          'aria-label': t('gsSwitchHero'), onClick: () => setChoosing(true) }, t('gsSwitchHero'), navIcon('down', 15))
+        const close = () => setChoosing(false)
+        const picker = trainingPicker(t, characters, owner, traineeFilters, setTraineeFilters, selectTrainee, choosing && close)
+        return h('div', { className: 'mys-training' }, choosing ? h('dialog', { className: 'mys-dialog mys-training-dialog', ref: dialog,
+          'aria-label': t('gsTrainees'), onCancel: close, onClick: e => { if (e.target === e.currentTarget) close() },
+          onKeyDown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } } }, picker) : picker,
+        artifactPanel(t, characters, details, owner, view, setSelection, back, theme, switcher, hint))
+      }
       const openHero = id => { resetFilters(); setFocus({ id, from: page }); changePage('gsCharacters') }
       const closeHero = () => { setFocus(null); if (focus?.from) changePage(focus.from) }
-      return h('section', { className: 'mys-page-section mys-gs', 'aria-label': t('rosterTab'), 'aria-busy': Boolean(restoring || busy) },
-        h('div', { className: 'mys-plan-head' },
-        profiles.length > 1 ? h('div', { className: 'mys-roster-tools' },
-          h('select', { className: 'mys-input', 'aria-label': t('rosterServer'), disabled: locked, value: uid, onChange: e => choose(e.target.value) },
-            h('option', { value: '', disabled: true }, t('rosterChoose')),
-            profiles.map(p => h('option', { key: p.uid, value: p.uid }, label(p)))))
-          : h('div', { className: 'mys-card-desc' }, profiles.length ? label(profiles[0]) : t('rosterIntro')),
-        h('div', { className: 'mys-roster-tools' },
-          h(Button, { variant: snapshot?.cursor ? 'outline' : 'primary', onClick: sync, disabled: locked || running || (profiles.length > 1 && !uid) }, t(busy === 'sync' ? 'rosterBusy' : snapshot ? 'gsUpdate' : 'rosterSync')),
-          busy === 'details' ? h(Button, { onClick: stopDetails }, t('gsStop')) :
-            h(Button, { variant: snapshot?.cursor ? 'primary' : 'outline', onClick: () => loadDetails(), disabled: locked || running || !snapshot?.cursor }, t(snapshot?.more ? 'gsContinue' : snapshot ? 'gsUpdateDetails' : 'gsSync')))),
+      const overview = page === 'gsOverview'
+      const profile = snapshot?.profile ?? profiles.find(p => p.uid === uid)
+      const drill = (filters, id) => { resetFilters(filters); if (id) setFocus({ id }); changePage('gsCharacters') }
+      const region = p => p.regionName || p.region
+      const server = profiles.length > 1 ? h('select', { className: 'mys-input', 'aria-label': t('rosterServer'), disabled: locked,
+        value: uid, onChange: e => choose(e.target.value) }, h('option', { value: '', disabled: true }, t('rosterChoose')),
+        profiles.map(p => h('option', { key: p.uid, value: p.uid }, p.uid === uid ? region(p) : `${region(p)} · UID ${p.uid}`))) : profile && region(profile)
+      const catalog = !overview && !training
+      const equipment = characters.length && (page === 'gsWeapons' || page === 'gsArtifacts')
+        ? equipmentView(t, page === 'gsWeapons', characters, details, gearFilters, setGearFilters, openHero, openTraining, theme, hint) : null
+      const identity = h('div', { className: 'mys-identity' }, profile?.nickname && h('strong', null, profile.nickname),
+        overview && profile?.level ? h('span', { className: 'mys-rank' }, navIcon('star', 14), fill(t('gsAdventure'), profile)) : null,
+        h('div', null, server, profile ? h('span', null, `UID ${profile.uid}`) : !profiles.length && t('rosterIntro')))
+      const head = h('div', { className: 'mys-profile-head' },
+        catalog ? h('div', { className: 'mys-catalog-title' }, h('h2', null, t(`${page}Title`)),
+          page === 'gsCharacters' && snapshot && !hero ? catalogCount(t, 'rosterCount', shown.length, characters.length) : equipment?.count) : identity,
+        training && snapshot && profileRecord(t, snapshot, hint),
+        updateControls(t, updates, snapshot, locked || running || (profiles.length > 1 && !uid), busy, sync, loadDetails, stopDetails))
+      const header = h('div', { className: catalog ? 'mys-catalog-head' : 'mys-inline-head' },
+        overview ? h('div', { className: 'mys-profile' },
+          journalArt[theme] && h('div', { className: 'mys-artwork' }, h('img', { alt: '', src: journalArt[theme] })), head,
+          characters.length > 0 && profileStats(t, snapshot, drill), snapshot && profileRecord(t, snapshot, hint)) : head,
         restoring ? h('div', { role: 'status', className: 'mys-card-desc' }, t('gsRestore')) : null,
         busy === 'finish' ? h('div', { role: 'status' }, t('gsSaving')) : null,
         snapshot?.pending ? h('div', { role: 'status', className: 'mys-card-desc' }, fill(t('gsRound'), { n: snapshot.pending.size, total: characters.length })) : null,
@@ -3698,24 +4245,19 @@ window.__ModuleLoader__.load({
           h('span', null, t(issue.key), issue.retcode != null ? ` (retcode: ${issue.retcode})` : null),
           issue.key === 'rosterExpired' ? h(Button, { size: 'sm', onClick: startLogin }, t('relogin')) : null) : null,
         snapshot?.unsaved ? h('div', { className: 'mys-banner', 'data-tone': 'warn', role: 'status' }, t('gsUnsaved')) : null,
-        snapshot ? h('div', { className: 'mys-plan-head mys-card-desc', role: 'status' },
-          !snapshot.rosterId && !snapshot.unsaved ? h('span', { className: 'mys-tag' }, t('gsLocal')) : null,
-          fill(t('rosterTime'), { at: formatTime(snapshot.syncedAt) }),
-          characters.length ? h('span', null, snapshot.previous ? t('gsPrevious') + ' · ' : '', fill(t('gsProgress'), { n: snapshot.details?.size ?? 0, total: characters.length }),
-            snapshot.detailTime ? ` · ${formatTime(snapshot.detailTime)}` : null) : null,
-          page === 'gsCharacters' ? fill(t('rosterCount'), { shown: shown.length, total: characters.length }) : null) : null,
-        snapshot && !snapshot.cursor && characters.length > 0 ? h('div', { className: 'mys-card-desc' }, t('gsRefreshHint')) : null,
+        catalog && h('div', { className: 'mys-catalog-meta' }, identity, snapshot && profileRecord(t, snapshot, hint)))
+      return h('section', { ref: roster, className: 'mys-page-section mys-gs', 'aria-label': t('rosterTab'), 'aria-busy': Boolean(restoring || busy),
+        'data-overview': overview, 'data-training': training, 'data-catalog': catalog ? page : undefined },
+        header,
         details && details.size < characters.length ? h('div', { className: 'mys-card-desc' }, t('gsPartial')) : null,
-        restorePhase === 'ready' && h(WishPanel, { key: snapshot?.rosterId ?? uid, visible: page === 'gsWishes', accountRevision, snapshot, bound: profiles.find(p => p.uid === uid), t, locked, onProtectedChange,
-          openArchive: page === 'gsOverview' ? () => changePage('gsWishes') : null, theme }),
+        restorePhase === 'ready' && h(WishPanel, { key: snapshot?.rosterId ?? uid, visible: page === 'gsWishes', accountRevision, snapshot,
+          bound: profiles.find(p => p.uid === uid), t, locked, onProtectedChange, theme }),
         page === 'gsWishes' ? null : !snapshot ? h('div', { className: 'mys-gs-block' }, t('gsStep')) : !characters.length ? t('rosterEmpty') :
-        target && details?.get(target.id)?.artifacts ? h('div', { ref: detailSection },
-          artifactPanel(t, characters, details, target, comparison, setComparison, page === 'gsArtifacts' ? 'artListBack' : 'artHeroBack', theme)) :
-        page === 'gsOverview' ? gameOverview(t, snapshot, (filters, id) => { resetFilters(filters); if (id) setFocus({ id }); changePage('gsCharacters') }, theme) :
-        page === 'gsWeapons' || page === 'gsArtifacts' ? equipmentView(t, page === 'gsWeapons', characters, details, gearFilters, setGearFilters, openHero, compare, theme) :
-        page !== 'gsCharacters' ? null : hero ? h('div', { ref: detailSection },
-          characterDetail(t, hero, details?.get(hero.id), closeHero, compare, theme)) : h(React.Fragment, null,
-          h('div', { className: 'mys-roster-tools' },
+        overview ? gameOverview(t, snapshot, drill, theme, () => changePage('gsTraining')) :
+        training ? trainingWorkspace() :
+        equipment ? equipment.content :
+        page !== 'gsCharacters' ? null : hero ? characterDetail(t, hero, details?.get(hero.id), closeHero, openTraining, theme, hint) : h(React.Fragment, null,
+          h('div', { className: 'mys-roster-tools mys-catalog-filters' },
             h('input', { className: 'mys-input', type: 'search', 'aria-label': t('rosterSearch'), placeholder: t('rosterSearch'), value: search, onChange: e => setSearch(e.target.value) }),
             gameSelect(t('rosterFilter'), element, [['', t('rosterAll')], ...gsElements.map(k => [k, t(`roster${k}`)])], setElement),
             gameSelect(t('gsRarity'), rarity, [['', t('gsAllStars')], ['5', '5★'], ['4', '4★']], setRarity),
@@ -3895,7 +4437,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState({ verify: false, refresh: false })
       const [verifyInfo, setVerifyInfo] = useState(null)
       const [deleteRevision, setDeleteRevision] = useState(null)
-      // The visit changes only on explicit navigation, including a second click to exit a comparison.
+      // Only explicit navigation starts a new visit, not a theme change or background refresh.
       const [visit, setVisit] = useState({ activePage: 'checkin' })
       const { activePage } = visit
       const changePage = activePage => setVisit({ activePage })
