@@ -25,33 +25,15 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
 
-      # No dependencies: the plugin uses Node built-ins only.
-      - name: Protocol / signature
-        run: node test/protocol.test.mjs
+      - name: Install runtime dependencies
+        run: npm install --ignore-scripts --no-package-lock
 
-      - name: Scheduler
-        run: node test/schedule.test.mjs
+      - name: Offline tests
+        run: node --test test/*.test.mjs
 
-      - name: QR encoder
-        run: node test/qr.test.mjs
-
-      - name: Service end-to-end (fake API)
-        run: node test/service.test.mjs
-
-      - name: Community state migration
-        run: node test/community-state.test.mjs
-
-      - name: Community protocol (offline)
-        run: node test/community.test.mjs
-
-      - name: Community lifecycle and combined runs (offline)
-        run: node test/community-service.test.mjs
-
-      - name: Scope completion policy
-        run: node test/run-policy.test.mjs
-
-      - name: Community client behavior (unit-only)
-        run: node test/client-community.test.mjs
-
-      - name: Browser syntax
-        run: node --check client.js
+      - name: Browser and host syntax
+        run: |
+          node --check client.js
+          node --check index.js
+          node --check lib/appearance.js
+          node --check lib/service.js

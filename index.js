@@ -3,6 +3,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { MysService } from './lib/service.js'
 
+export { Config } from './lib/appearance.js'
+
 /** Stable cordis plugin name. */
 export const name = 'mys-checkin'
 

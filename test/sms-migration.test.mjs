@@ -11,10 +11,10 @@ test('active ESM host/client/config contains no QR login or rendering dependenci
   }
   assert.equal(names.includes('lib/qr.js'), false)
 })
-test('manifest advertises SMS and keeps zero-dependency Node22 ESM packaging with notices', async () => {
+test('manifest advertises SMS and keeps Node22 ESM packaging with only the host schema dependency and notices', async () => {
   const pkg = JSON.parse(await readFile(new URL('package.json', root), 'utf8'))
   assert.equal(pkg.type, 'module'); assert.equal(pkg.engines.node, '>=22')
-  assert.equal(Object.keys(pkg.dependencies ?? {}).length, 0)
+  assert.deepEqual(pkg.dependencies, { '@deepseek-ai/schemastery': '3.20.1' })
   assert.match(pkg.description, /短信/); assert.doesNotMatch(pkg.description, /扫码/)
   assert.ok(pkg.files.includes('THIRD_PARTY_NOTICES.md'))
 })

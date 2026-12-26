@@ -12,6 +12,7 @@ const source = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   "      inject: ['slots', 'locale'],",
   `      units: { createCheckinPanel: typeof createCheckinPanel === 'function' && createCheckinPanel,
     createConfigSaveQueue: typeof createConfigSaveQueue === 'function' && createConfigSaveQueue,
+    createAppearanceQueue: typeof createAppearanceQueue === 'function' && createAppearanceQueue,
     rateArtifact: typeof rateArtifact === 'function' && rateArtifact,
     artifactProfiles: typeof artifactProfiles === 'function' && artifactProfiles,
     weightRows: typeof weightRows !== 'undefined' && weightRows,
@@ -25,6 +26,9 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
   let timerId = 0, hookIndex = 0, renderingBadge = false, badgeEffect
   const badgeState = []
   const viewStates = new Map()
+  const document = { baseURI: 'http://offline.invalid/' }
+  const layout = new Map()
+  const unmount = key => { layout.get(key)?.forEach(effect => effect.cleanup?.()); layout.delete(key); viewStates.delete(key) }
   let state = null, viewKey, rosterEffect, wishEffect, restoreEffect
   const React = {
     createElement: (type, props, ...children) => ({ type, props: { ...props, children } }),
@@ -44,8 +48,18 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
       // Share only the controller across two explicit element descriptions.
       return [keepPanel && value?.runNow && value?.refresh ? (panel ??= value) : value, () => {}]
     },
-    useLayoutEffect: fn => React.useEffect(fn),
-    useEffect: (fn) => {
+    useLayoutEffect(fn, deps) {
+      if (fn.name === 'restoreSnapshots') return React.useEffect(fn)
+      if (!state || viewKey === 'appearance') return
+      if (!layout.has(viewKey)) layout.set(viewKey, [])
+      const effects = layout.get(viewKey), index = hookIndex++
+      const previous = effects[index]
+      if (previous && deps?.every((value, i) => Object.is(value, previous.deps[i]))) return
+      previous?.cleanup?.()
+      effects[index] = { deps, cleanup: fn() }
+    },
+    useEffect: (fn, deps) => {
+      if (fn.name === 'disarmDelete') return React.useLayoutEffect(fn, deps)
       if (renderingBadge) badgeEffect ??= fn
       if (viewKey === rev1) rosterEffect = fn
       if (fn.name === 'restoreSnapshots') restoreEffect = fn
@@ -60,7 +74,7 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
       if (id === 'react') return React
       throw new Error(`Unexpected browser dependency: ${id}`)
     }) } } },
-    document: { baseURI: 'http://offline.invalid/' }, URL, Date, Intl, structuredClone,
+    document, URL, Date, Intl, structuredClone,
     setTimeout: (fn, delay) => { timers.set(++timerId, { fn, delay }); return timerId },
     clearTimeout: (id) => timers.delete(id),
     fetch: async (url, init) => {
@@ -94,6 +108,7 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
       timer.fn()
       dispose()
     },
+    document, timers, unmount, panel: () => viewStates.get('section').find(item => item?.runNow && item.refresh),
     refreshPanel: () => panel.refresh(),
     loadWishes: () => wishEffect(),
     restore: () => restoreEffect?.(),
@@ -153,6 +168,480 @@ function communityCheckbox(tree, h) {
 const writes = (h) => h.requests.filter((item) => item.method === 'POST')
 function deferred() { return Promise.withResolvers() }
 
+const appearancePath = '/api/mys/config/appearance'
+const editable = theme => ({ theme, canEdit: true })
+
+test('appearance: last intent and stale GET', async () => {
+  const h = harness(), first = deferred(), last = deferred(), started = deferred(), sent = []
+  assert.equal(typeof h.createAppearanceQueue, 'function')
+  const q = h.createAppearanceQueue({ initial: editable('furina'), changed() {}, write(body) {
+    sent.push(body)
+    if (sent.length === 1) return first.promise
+    started.resolve()
+    return last.promise
+  } })
+  const before = q.beginRead()
+  const drained = q.choose('breeze')
+  q.choose('starlight'); q.choose('compact')
+  assert.equal(sent.length, 1)
+  assert.equal(q.view().theme, 'compact')
+  assert.equal(q.view().feedback, 'saving')
+  q.observe(q.beginRead(), editable('furina'))
+  first.resolve({ ok: true, appearance: editable('breeze') })
+  await started.promise
+  assert.equal(q.view().theme, 'compact')
+  const during = q.beginRead()
+  last.resolve({ ok: true, appearance: editable('compact') })
+  await drained
+  q.observe(before, editable('furina'))
+  q.observe(during, editable('breeze'))
+  assert.deepEqual(sent.map(x => [x.expectedTheme, x.theme]), [['furina', 'breeze'], ['breeze', 'compact']])
+  assert.equal(q.view().theme, 'compact')
+  assert.equal(q.view().feedback, 'saveOk')
+  const stale = q.beginRead()
+  q.observe(q.beginRead(), editable('starlight'))
+  q.observe(stale, editable('compact'))
+  assert.equal(q.view().theme, 'starlight')
+  assert.equal(q.view().feedback, null)
+})
+
+test('appearance: lost reply and read only', async () => {
+  const h = harness(), reply = deferred(), sent = []
+  const q = h.createAppearanceQueue({ initial: editable('breeze'), changed() {}, write(body) {
+    sent.push(body)
+    return reply.promise
+  } })
+  const pending = q.choose('compact')
+  q.choose('starlight')
+  const stale = q.beginRead()
+  reply.reject(new Error('offline'))
+  await pending
+  q.observe(stale, editable('breeze'))
+  assert.equal(q.view().feedback, 'themeUnconfirmed')
+  assert.equal(q.view().canEdit, false)
+  await q.choose('furina')
+  q.observe(q.beginRead(), editable('compact'))
+  assert.equal(q.view().theme, 'compact')
+  assert.equal(q.view().feedback, 'themeFailed', 'latest intent was not written')
+  assert.equal(q.view().canEdit, true)
+  await q.choose('unknown')
+  for (const [appearance, theme] of [[{ theme: 'breeze', canEdit: false }, 'breeze'], [editable('unknown'), 'furina'], [undefined, 'furina']]) {
+    q.observe(q.beginRead(), appearance)
+    assert.equal(q.view().theme, theme)
+    assert.equal(q.view().canEdit, false)
+    await q.choose('compact')
+  }
+  assert.equal(sent.length, 1, 'no automatic retry, invalid selection or stale callbacks')
+  assert.equal(q.view().feedback, 'themeUpgrade', 'a host downgrade explains why changing the theme is disabled')
+})
+
+test('appearance: an incomplete acknowledgment is not a confirmed save', async () => {
+  const q = harness().createAppearanceQueue({ initial: editable('compact'), changed() {},
+    write: () => ({ ok: true, appearance: { theme: 'furina' } }),
+  })
+  await q.choose('furina')
+  assert.equal(q.view().feedback, 'themeUnconfirmed')
+  q.observe(q.beginRead(), editable('furina'))
+  assert.deepEqual({ ...q.view() }, { theme: 'furina', canEdit: true, feedback: null })
+})
+
+test('appearance: a conflict matching the latest preview is already synced, not saved here or retried', async () => {
+  const reply = deferred(), sent = []
+  const q = harness().createAppearanceQueue({ initial: editable('furina'), changed() {}, write(body) {
+    sent.push(body.theme)
+    return reply.promise
+  } })
+  const drained = q.choose('breeze')
+  q.choose('compact')
+  reply.resolve({ ok: false, error: { code: 'appearance-conflict' }, appearance: editable('compact') })
+  await drained
+  assert.deepEqual({ ...q.view() }, { theme: 'compact', canEdit: true, feedback: null })
+  q.observe(q.beginRead(), editable('compact'))
+  await q.choose('compact')
+  assert.equal(q.view().feedback, null)
+  assert.deepEqual(sent, ['breeze'])
+})
+
+test('appearance: conflict uses host value, rejection uses confirmed value, neither replays a queued choice', async () => {
+  for (const [reply, theme, feedback, canEdit] of [
+    [{ ok: false, error: { code: 'appearance-conflict' }, appearance: editable('compact') }, 'compact', 'themeConflict', true],
+    [{ ok: false, error: { code: 'appearance-save-failed' }, appearance: editable('compact') }, 'furina', 'themeFailed', true],
+    [{ ok: false, error: { code: 'appearance-readonly' }, appearance: { theme: 'furina', canEdit: false } }, 'furina', 'themeLocked', false],
+    [{ ok: true, appearance: { theme: 'breeze', canEdit: false } }, 'breeze', 'themeLocked', false],
+  ]) {
+    const sent = []
+    const q = harness().createAppearanceQueue({ initial: editable('furina'), changed() {}, write(body) {
+      sent.push(body)
+      return sent.length === 1 ? reply : null
+    } })
+    const drained = q.choose('breeze')
+    q.choose('starlight')
+    await drained
+    assert.deepEqual({ ...q.view() }, { theme, feedback, canEdit })
+    q.observe(q.beginRead(), { theme, canEdit })
+    assert.equal(q.view().feedback, feedback)
+    assert.equal(sent.length, 1)
+  }
+})
+
+test('appearance: only current status reads can sync theme, never account or check-in receipts', async () => {
+  const initialStatus = { ...fixture(), appearance: editable('breeze') }
+  const updated = { ...fixture(config([], false), rev2), appearance: editable('breeze') }
+  const poll = deferred(), accountPoll = deferred()
+  const reads = [poll.promise, accountPoll.promise, { ...updated, appearance: editable('compact') }]
+  const h = harness({ respond: ({ path }) => {
+    if (path === savePath) return { ok: true, status: updated }
+    if (path === appearancePath) return { ok: false, error: { code: 'appearance-conflict' }, appearance: editable('starlight') }
+    if (path === '/api/mys/status') return reads.shift()
+    throw new Error(path)
+  } })
+  const panel = h.createCheckinPanel({ initialStatus, changed() {} })
+  assert.equal(typeof panel.chooseTheme, 'function')
+  const stale = panel.refresh()
+  panel.patchDraft(() => updated.config)
+  await panel.chooseTheme('furina')
+  assert.deepEqual(writes(h), [{ path: appearancePath, method: 'POST', body: { expectedTheme: 'breeze', theme: 'furina' } }])
+  assert.equal(panel.view().appearance.feedback, 'themeConflict')
+  assert.equal(panel.view().saveFeedback, 'saving')
+  poll.resolve(initialStatus); await stale
+  assert.equal(panel.view().appearance.theme, 'starlight')
+  await h.tickSave()
+  assert.equal(panel.view().appearance.theme, 'starlight')
+  assert.equal(panel.view().saveFeedback, null)
+  panel.accountConfirmed({ ...updated, accountRevision: rev3 })
+  assert.equal(panel.view().appearance.theme, 'starlight')
+  await panel.refresh()
+  accountPoll.resolve(initialStatus)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(panel.view().appearance.theme, 'compact')
+  assert.deepEqual(writes(h).map(r => r.path), [appearancePath, savePath])
+})
+
+function appearancePanel(h, status) {
+  const main = () => h.render('section', () => h.tree(status))
+  const gear = () => nodes(main()).find(n => n.props['aria-haspopup'] === 'dialog' && n.props['aria-label'] === h.t('pluginSettings'))
+  const dialog = () => {
+    const entry = nodes(main()).find(n => n.type?.name === 'AppearanceDialog')
+    return entry && h.render('appearance', () => entry.type(entry.props))
+  }
+  const radios = () => nodes(dialog()).filter(n => n.type === 'input' && n.props.type === 'radio')
+  return { main, gear, dialog, radios }
+}
+
+const navButtons = tree => nodes(tree).filter(n => n.type === 'nav').flatMap(n => nodes(n).filter(b => 'aria-pressed' in b.props))
+const tabLabel = button => text(button.props.children).trim()
+const tab = (tree, label) => navButtons(tree).find(n => tabLabel(n) === label)
+
+test('theme shell: one six-way keyboard navigation for guests, no sync or sign-in side effects', () => {
+  const h = harness()
+  const { main } = appearancePanel(h, { ...fixture(), login: { state: 'anonymous' } })
+  const buttons = navButtons(main())
+  assert.equal(buttons.length, 6)
+  assert.deepEqual(buttons.map(tabLabel), ['签到', '概览', '角色', '武器', '圣遗物', '祈愿'])
+  assert.ok(buttons.slice(1).every(b => b.props['aria-label'].includes('原神')))
+  let focused
+  const children = buttons.map((_, i) => ({ focus: () => { focused = i } }))
+  buttons[0].props.onKeyDown({ key: 'ArrowLeft', preventDefault() {}, currentTarget: { parentElement: { children } } })
+  assert.equal(focused, 5)
+  assert.deepEqual(navButtons(main()).filter(n => n.props['aria-pressed']).map(tabLabel), ['祈愿'])
+  assert.match(text(main()), /请先登录米游社/)
+  assert.deepEqual(h.requests, [])
+})
+
+test('theme shell: a preview keeps the active roster, pending check-in draft and filters', async () => {
+  const status = { ...fixture(), appearance: editable('furina') }
+  const { main, h, render, change, find, click } = gameView(r => r.path === appearancePath ? { ok: true, appearance: editable(r.body.theme) } : gsList, status)
+  const { gear, radios } = appearancePanel(h, status)
+  tab(main(), h.t('checkinTab')).props.onClick()
+  communityCheckbox(main(), h).props.onChange({ target: { checked: false } })
+  const draft = structuredClone(h.panel().view().draft)
+  tab(main(), h.t('gsCharacters')).props.onClick()
+  await click('同步角色')
+  change('搜索角色', '安柏')
+  const roster = () => nodes(main()).find(n => n.type?.name === 'GenshinRoster')
+  const before = roster()
+  assert.equal(nodes(render()).some(n => n.type === 'nav'), false)
+  gear().props.onClick()
+  await radios()[2].props.onChange()
+  assert.equal(roster().props.key, before.props.key)
+  assert.equal(roster().props.page, 'gsCharacters')
+  assert.equal(roster().props.theme, 'starlight')
+  assert.equal(find('搜索角色').props.value, '安柏')
+  assert.deepEqual(h.panel().view().draft, draft)
+  assert.deepEqual(writes(h).map(r => r.path), ['/api/mys/genshin/characters', appearancePath])
+})
+
+test('theme shell: external changes wait for both SMS and community verification to finish', async () => {
+  const initial = { ...fixture(), appearance: editable('breeze'), login: { state: 'expired' } }
+  let latest = initial
+  const h = harness({ respond: () => latest })
+  const { main, gear } = appearancePanel(h, initial)
+  const sms = () => nodes(main()).find(n => n.type?.name === 'SmsDialog')
+  nodes(main()).find(n => n.props.onClick && text(n) === h.t('relogin')).props.onClick()
+  sms().props.controller.setPhone('123')
+  latest = { ...initial, appearance: editable('compact') }
+  await h.panel().refresh()
+  assert.equal(gear().props.disabled, true)
+  assert.equal(main().props['data-mys-theme'], 'breeze')
+  assert.equal(sms().props.session.phone, '123')
+  latest = { ...initial, community: { ...initial.community, captcha: gt3Widget }, appearance: editable('starlight') }
+  await h.panel().refresh()
+  sms().props.controller.cancel()
+  assert.equal(gear().props.disabled, true)
+  assert.equal(main().props['data-mys-theme'], 'breeze')
+  assert.equal(communityWidget(main()).props.challenge.expiresAt, gt3Widget.expiresAt)
+  latest = { ...latest, community: initial.community }
+  await h.panel().refresh()
+  assert.equal(gear().props.disabled, false)
+  assert.equal(main().props['data-mys-theme'], 'starlight')
+  assert.deepEqual(writes(h), [])
+})
+
+test('theme shell: external changes preserve a live character challenge and its original expiry', async () => {
+  const status = { ...fixture(), appearance: editable('breeze') }
+  const challenge = { challengeId: rev3, version: 'gt3', expiresAt: Date.now() + 120000 }
+  const { h, main, render, click } = gameView(r => r.body.action === 'cancel' ? { cancelled: true, ok: true } : { ...gsList, challenge }, status)
+  const { gear } = appearancePanel(h, status)
+  await click('同步角色')
+  const frame = () => nodes(render()).find(n => n.type?.name === 'CaptchaFrame')
+  const before = frame()
+  assert.equal(gear().props.disabled, true)
+  status.appearance = editable('compact')
+  await h.panel().refresh()
+  assert.equal(main().props['data-mys-theme'], 'breeze')
+  assert.equal(frame().props.key, before.props.key)
+  assert.equal(frame().props.challenge.expiresAt, challenge.expiresAt)
+  assert.equal(nodes(main()).find(n => n.type?.name === 'GenshinRoster').props.theme, 'breeze')
+  await click('取消验证'); render()
+  assert.equal(main().props['data-mys-theme'], 'compact')
+  assert.deepEqual(writes(h).map(r => r.body.action), [undefined, 'cancel'])
+})
+
+test('theme shell: clearing wishes holds the skin until cancellation or unmount, never deletes on a theme change', async () => {
+  const status = { ...fixture(), appearance: editable('compact') }
+  const { h, main, render, click } = gameView(r => r.path.endsWith('/snapshots') ? loadSaved : { ok: true, stats: { total: 1, pools: {} }, rows: [] }, status)
+  const { gear } = appearancePanel(h, status)
+  render(); h.restore(); await settle(); click('祈愿')
+  const wishes = () => {
+    const entry = nodes(render()).find(n => n.type?.name === 'WishPanel')
+    return h.render('wishes', () => entry.type(entry.props))
+  }
+  const press = key => nodes(wishes()).find(n => n.props.onClick && text(n) === h.t(key)).props.onClick()
+  wishes(); h.loadWishes(); await settle()
+  press('wishClear'); wishes()
+  assert.equal(gear().props.disabled, true)
+  status.appearance = editable('starlight'); await h.panel().refresh()
+  assert.equal(main().props['data-mys-theme'], 'compact')
+  press('wishCancel'); wishes()
+  assert.equal(main().props['data-mys-theme'], 'starlight')
+  press('wishClear'); wishes()
+  assert.equal(gear().props.disabled, true)
+  h.unmount('wishes')
+  assert.equal(gear().props.disabled, false)
+  assert.deepEqual(writes(h).map(r => [r.path, r.body.action]), [['/api/mys/genshin/snapshots', 'read'], ['/api/mys/genshin/wishes', 'read']])
+})
+
+test('theme shell: an external theme neither moves nor extends a six-second logout confirmation', async () => {
+  const status = { ...fixture(), appearance: editable('furina') }
+  const h = harness({ respond: () => ({ ...status, appearance: editable('compact') }) })
+  const { main, gear } = appearancePanel(h, status)
+  const button = key => nodes(main()).find(n => n.props.onClick && text(n) === h.t(key))
+  button('deleteLogin').props.onClick()
+  assert.ok(button('deleteConfirm'))
+  const timer = [...h.timers.values()].find(item => item.delay === 6000)
+  assert.ok(timer)
+  await h.panel().refresh()
+  assert.equal(gear().props.disabled, true)
+  assert.equal(main().props['data-mys-theme'], 'furina')
+  assert.deepEqual([...h.timers.values()], [timer])
+  timer.fn()
+  assert.ok(button('deleteLogin'))
+  assert.equal(main().props['data-mys-theme'], 'compact')
+  assert.deepEqual(writes(h), [])
+})
+
+test('theme shell: a pending pointer press can be cancelled without moving the danger button or confirming anything', async () => {
+  const h = harness({ respond: () => ({ ...fixture(), appearance: editable('compact') }) })
+  const { main } = appearancePanel(h, { ...fixture(), appearance: editable('furina') })
+  const root = main()
+  assert.equal(typeof root.props.onPointerDownCapture, 'function')
+  const events = new Map()
+  const target = { closest: () => target, ownerDocument: { defaultView: {
+    addEventListener(name, fn) { events.set(name, fn) }, removeEventListener(name) { events.delete(name) },
+  } } }
+  root.props.onPointerDownCapture({ target, button: 0 })
+  await h.panel().refresh()
+  assert.equal(main().props['data-mys-theme'], 'furina')
+  events.get('pointercancel')({ type: 'pointercancel', target })
+  assert.equal(main().props['data-mys-theme'], 'compact')
+  assert.equal(events.size, 0)
+  assert.deepEqual(writes(h), [])
+})
+
+test('theme shell: an input blur during a press keeps protection until pointerup or window blur', async () => {
+  for (const end of ['pointerup', 'blur']) {
+    const h = harness({ respond: () => ({ ...fixture(), appearance: editable('compact') }) })
+    const { main } = appearancePanel(h, { ...fixture(), appearance: editable('breeze') })
+    const events = new Map()
+    const owner = {
+      addEventListener(name, fn, capture) { events.set(name, { fn, capture }) },
+      removeEventListener(name) { events.delete(name) },
+    }
+    const target = { closest: () => target, ownerDocument: { defaultView: owner } }
+    main().props.onPointerDownCapture({ target, button: 0 }); main()
+    const blur = events.get('blur')
+    if (blur.capture) blur.fn({ type: 'blur', target: { tagName: 'INPUT' } })
+    await h.panel().refresh()
+    assert.equal(main().props['data-mys-theme'], 'breeze')
+    events.get(end).fn({ type: end, target: end === 'blur' ? owner : target })
+    assert.equal(main().props['data-mys-theme'], 'compact')
+    assert.equal(events.size, 0)
+    assert.deepEqual(writes(h), [])
+  }
+})
+
+test('theme shell: the visible project stays anchored after a remote layout change', async () => {
+  const h = harness({ respond: () => ({ ...fixture(), appearance: editable('starlight') }) })
+  const { main } = appearancePanel(h, { ...fixture(), appearance: editable('furina') })
+  const page = main()
+  assert.equal(typeof page.props.onScroll, 'function')
+  let top = 18
+  const anchor = { getBoundingClientRect: () => ({ top, bottom: top + 34 }) }
+  const root = { scrollTop: 190, contains: el => el === anchor, getBoundingClientRect: () => ({ top: 10, bottom: 530 }), querySelectorAll: () => [anchor] }
+  page.props.ref.current = root
+  page.props.onScroll({ currentTarget: root })
+  top = 135
+  await h.panel().refresh(); main()
+  assert.equal(root.scrollTop, 307)
+})
+
+test('theme shell: a focused tab scrolled offscreen must not pull the records back to the top', async () => {
+  for (const visible of [false, true]) {
+    const h = harness({ respond: () => ({ ...fixture(), appearance: editable('starlight') }) })
+    const { main } = appearancePanel(h, { ...fixture(), appearance: editable('furina') })
+    const page = main()
+    let top = 18, tabTop = 60, calls = 0
+    const anchor = { getBoundingClientRect: () => ({ top, bottom: top + 34 }) }
+    const tab = {
+      closest: () => null, getBoundingClientRect: () => ({ top: tabTop, bottom: tabTop + 40 }),
+      scrollIntoView() { calls++; root.scrollTop = 0 },
+    }
+    const root = { scrollTop: 0, contains: el => el === anchor || el === tab,
+      getBoundingClientRect: () => ({ top: 10, bottom: 530 }), querySelectorAll: () => [anchor] }
+    page.props.ref.current = root
+    h.document.activeElement = tab
+    page.props.onFocusCapture?.({ currentTarget: root, target: tab })
+    root.scrollTop = 710
+    tabTop = visible ? 60 : -650
+    page.props.onScroll({ currentTarget: root })
+    top = 135; tabTop = -80
+    await h.panel().refresh(); main()
+    assert.equal(calls, visible ? 1 : 0)
+    if (!visible) assert.equal(root.scrollTop, 827)
+    assert.equal(h.document.activeElement, tab)
+  }
+})
+
+test('appearance: dialog remains open for guest previews, restores default and drains after Escape', async () => {
+  const pending = deferred()
+  const h = harness({ respond: ({ body }) => body.theme === 'compact' ? pending.promise : { ok: true, appearance: editable(body.theme) } })
+  const { main, gear, dialog, radios } = appearancePanel(h, { ...fixture(), login: { state: 'anonymous' }, appearance: editable('breeze') })
+  assert.ok(gear(), 'plugin settings button')
+  gear().props.onClick()
+  assert.equal(dialog().props['aria-modal'], true)
+  assert.deepEqual(radios().map(n => n.props.value), ['furina', 'breeze', 'starlight', 'compact'])
+  assert.ok(radios().every(n => n.props.name && n.props.name === radios()[0].props.name && !n.props.disabled))
+  assert.deepEqual(radios().map(n => n.props.checked), [false, true, false, false])
+  assert.match(text(dialog()), /沫芒水镜.*芙宁娜.*默认.*风色手记.*星轨夜航.*极简工作台/)
+  const drained = radios()[3].props.onChange()
+  assert.equal(main().props['data-mys-theme'], 'compact')
+  assert.ok(nodes(dialog()).some(n => n.props.role === 'status' && text(n).includes(h.t('saving'))))
+  nodes(dialog()).find(n => n.type?.name === 'Button' && text(n) === h.t('themeReset')).props.onClick()
+  assert.equal(radios()[0].props.checked, true)
+  dialog().props.onKeyDown({ key: 'Escape', preventDefault() {}, stopPropagation() {} })
+  assert.equal(dialog(), undefined)
+  pending.resolve({ ok: true, appearance: editable('compact') })
+  await drained
+  assert.equal(main().props['data-mys-theme'], 'furina')
+  gear().props.onClick()
+  assert.ok(radios()[0].props.checked)
+  assert.match(text(dialog()), /已保存/)
+  assert.deepEqual(h.requests, [
+    { method: 'POST', path: appearancePath, body: { theme: 'compact', expectedTheme: 'breeze' } },
+    { method: 'POST', path: appearancePath, body: { theme: 'furina', expectedTheme: 'compact' } },
+  ])
+})
+
+test('appearance: first read shows a neutral placeholder instead of painting the default theme', async () => {
+  const h = harness({ keepPanel: true, respond: () => ({ ...fixture(), appearance: editable('starlight') }) })
+  const loading = h.tree()
+  assert.equal(loading.props['aria-busy'], true)
+  assert.match(text(loading), /读取手记设置/)
+  assert.equal(loading.props['data-mys-theme'], undefined)
+  assert.ok(!nodes(loading).some(n => n.type === 'input'))
+  assert.ok(!nodes(loading).some(n => n.type?.name === 'Button' && text(n) === h.t('runNow')))
+  const panel = h.createCheckinPanel({ changed() {} })
+  assert.equal(panel.view().runBlocked, 'runLoading')
+  await panel.runNow(panel.view().targets)
+  assert.deepEqual(writes(h), [])
+  await h.refreshPanel()
+  assert.equal(h.tree().props['data-mys-theme'], 'starlight')
+  assert.deepEqual(writes(h), [])
+})
+
+test('appearance: legacy and read-only hosts explain disabled controls in English without disabling check-in', async () => {
+  for (const [appearance, theme, hint] of [[undefined, 'furina', /upgrade the/i], [{ theme: 'compact', canEdit: false }, 'compact', /read.only/i]]) {
+    const h = harness({ locale: 'en' })
+    const { main, gear, dialog, radios } = appearancePanel(h, { ...fixture(), appearance })
+    assert.equal(main().props['data-mys-theme'], theme)
+    assert.equal(launch(main(), h).props.disabled, false)
+    gear().props.onClick()
+    assert.match(text(dialog()), /Furina.*Breeze.*Starlight.*Compact/)
+    assert.match(text(dialog()), hint)
+    for (const radio of radios()) {
+      assert.equal(radio.props.disabled, true)
+      await radio.props.onChange()
+    }
+    assert.deepEqual(writes(h), [])
+  }
+})
+
+test('appearance: failures stay visible after closing settings without exposing host text', async () => {
+  const reply = deferred()
+  const h = harness({ respond: () => reply.promise })
+  const { main, gear, dialog, radios } = appearancePanel(h, { ...fixture(), appearance: editable('starlight') })
+  gear().props.onClick()
+  const pending = radios()[1].props.onChange()
+  nodes(dialog()).find(n => n.props['aria-label'] === h.t('themeClose')).props.onClick()
+  reply.resolve({ ok: false, error: { code: 'appearance-save-failed', message: 'SECRET' }, appearance: editable('starlight') })
+  await pending
+  assert.equal(main().props['data-mys-theme'], 'starlight')
+  assert.ok(nodes(main()).some(n => n.props.role === 'status' && /主题.*未保存.*重新选择/.test(text(n))))
+  assert.doesNotMatch(text(main()), /SECRET/)
+  assert.equal(writes(h).some(r => r.path === savePath), false)
+})
+
+test('appearance: every choice includes a decorative layout preview and text, with a keyboard path back to close', () => {
+  const h = harness()
+  const { gear, dialog } = appearancePanel(h, { ...fixture(), appearance: editable('compact') })
+  gear().props.onClick()
+  const modal = dialog()
+  const labels = nodes(modal).filter(n => n.type === 'label')
+  assert.equal(labels.length, 4)
+  for (const label of labels) {
+    assert.ok(nodes(label).some(n => n.type === 'svg' && n.props['aria-hidden']))
+    assert.ok(nodes(label).some(n => n.type === 'input'))
+    assert.ok(text(label).length > 10)
+  }
+  let focused
+  const items = [0, 1, 2].map(i => ({ focus: () => { focused = i } }))
+  const tab = { key: 'Tab', currentTarget: { querySelectorAll: () => items }, preventDefault() {} }
+  modal.props.onKeyDown({ ...tab, target: items[2] })
+  assert.equal(focused, 0)
+  modal.props.onKeyDown({ ...tab, shiftKey: true, target: items[0] })
+  assert.equal(focused, 2)
+})
+
 async function rosterWidget(reply, ttl = 120000) {
   const profile = { uid: '100000001', regionName: '天空岛', region: 'cn_gf01' }
   const challenge = { challengeId: rev3, version: 'gt3', expiresAt: Date.now() + ttl, config: { captchaId: 'site', challenge: 'widget-id' } }
@@ -161,14 +650,14 @@ async function rosterWidget(reply, ttl = 120000) {
   const h = harness({ respond: ({ path }) => path.endsWith('/characters') ? { ...base, challenge } : reply })
   const main = () => h.render('section', () => h.tree(status))
   const button = (view, key) => nodes(view).find(n => n.type?.name === 'Button' && text(n) === h.t(key))
-  button(main(), 'rosterTab').props.onClick()
+  tab(main(), h.t('gsOverview')).props.onClick()
   const render = () => {
     const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
     return h.render(entry.props.key, () => entry.type(entry.props))
   }
   await button(render(), 'rosterSync').props.onClick()
   const widget = () => nodes(render()).find(n => n.type?.name === 'CaptchaFrame')
-  return { h, render, base, widget, status, control: key => button(render(), key) }
+  return { h, render, base, widget, status, control: key => tab(main(), h.t(key)) ?? button(render(), key) }
 }
 
 test('Genshin: render official widget, wait for manual action, then apply returned roster once', async () => {
@@ -220,7 +709,7 @@ test('Genshin: the same sync handler cannot replace a live verification before R
     challenge: { challengeId: rev3, version: 'gt3', expiresAt: Date.now() + 120000 } }) })
   const main = () => h.render('section', () => h.tree(status))
   const button = (view, key) => nodes(view).find(n => n.type?.name === 'Button' && text(n) === h.t(key))
-  button(main(), 'rosterTab').props.onClick()
+  tab(main(), h.t('gsOverview')).props.onClick()
   const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
   const sync = button(h.render(entry.props.key, () => entry.type(entry.props)), 'rosterSync').props.onClick
   await Promise.all([sync(), sync()])
@@ -290,15 +779,15 @@ test('Genshin: distinguish verification outcomes, displaying only a safe service
 function gameView(respond, status = fixture(), locale = 'zh') {
   const h = harness({ locale, respond: r => r.method === 'GET' ? status : respond(r) })
   const main = () => h.render('section', () => h.tree(status))
-  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === h.t('rosterTab')).props.onClick()
+  tab(main(), h.t('gsOverview')).props.onClick()
   function render() {
     const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
     return h.render(entry.props.key, () => entry.type(entry.props))
   }
-  const find = label => nodes(render()).find(n => n.props['aria-label'] === label || (n.props.onClick && text(n) === label))
+  const find = label => tab(main(), label) ?? nodes(render()).find(n => n.props['aria-label'] === label || (n.props.onClick && text(n) === label))
   const click = label => find(label).props.onClick()
   const change = (label, value) => find(label).props.onChange({ target: { value } })
-  return { h, render, find, click, change, status }
+  return { h, main, render, find, click, change, status }
 }
 const gsProfile = { uid: '100000001', region: 'cn_gf01', level: 59, nickname: '旅人' }
 const gsList = { ok: true, accountRevision: rev1, profile: gsProfile, profiles: [gsProfile], syncedAt: 123, rosterId: rev2, cursor: rev3,
@@ -306,8 +795,8 @@ const gsList = { ok: true, accountRevision: rev1, profile: gsProfile, profiles: 
 
 test('Genshin: five pages, overview drill-down, sort and failed re-sync keep the same snapshot', async () => {
   const replies = [gsList, { ok: false, error: { code: 'login' } }]
-  const { render, click, change, h } = gameView(() => { if (!replies.length) throw new TypeError('offline'); return replies.shift() })
-  assert.match(text(render()), /概览.*角色.*武器.*圣遗物.*祈愿/)
+  const { main, render, click, change, h } = gameView(() => { if (!replies.length) throw new TypeError('offline'); return replies.shift() })
+  assert.match(text(main()), /概览.*角色.*武器.*圣遗物.*祈愿/)
   assert.equal(h.requests.length, 0)
   await click('同步角色')
   assert.match(text(render()), /冒险等级 59/)
@@ -340,6 +829,76 @@ const otherServer = { uid: '500000002', region: 'cn_qd01', nickname: '小号' }
 const bothServers = { ...loadSaved, profiles: [gsProfile, otherServer], snapshots: [savedRoster,
   { profile: otherServer, characters: [{ id: '3', name: '可莉' }], syncedAt: 88, details: [], detailTime: null }] }
 const settle = () => new Promise(resolve => setImmediate(resolve))
+
+const pageThemes = ['furina', 'breeze', 'starlight', 'compact']
+const part = (tree, name) => nodes(tree).find(n => n.props.className?.split(' ').includes(name))
+
+test('theme pages: overview and character drill-down show known equipment, never count unknown slots as empty', async () => {
+  const details = [{ ...gsDetail('1'), panel: { hp: 16123, cr: 43.2, em: 0 }, artifacts: null }, { ...gsDetail('2'), weapon: null }]
+  for (const theme of pageThemes) {
+    const { h, render, click, find } = gameView(() => ({ ...loadSaved, snapshots: [{ ...savedRoster, previous: true, details }] }),
+      { ...fixture(), appearance: editable(theme) })
+    render(); h.restore(); await settle()
+    assert.match(text(render()), /上次详情/)
+    const overview = part(render(), 'mys-gs-summary')
+    assert.match(text(overview), /已知武器\s+1.*已知圣遗物\s+1/)
+    assert.ok(text(render()).includes(h.t('gsUnreported').replace('{n}', '2')))
+    assert.deepEqual(nodes(part(render(), 'mys-roster-preview')).filter(n => n.type === 'button').map(n => n.props.key), ['1', '2'])
+    click('风 · 1')
+    const hero = part(render(), 'mys-character')
+    assert.doesNotMatch(text(render()), /安柏/)
+    assert.equal(!!part(hero, 'mys-arch'), theme === 'furina')
+    assert.equal(!!part(hero, 'mys-plate'), theme === 'breeze')
+    assert.equal(!!part(hero, 'mys-portrait-caption'), theme === 'starlight')
+    assert.equal(!!part(hero, 'mys-inline-stats'), theme === 'compact')
+    hero.props.onClick()
+    const detail = part(render(), 'mys-gs-detail')
+    assert.match(text(part(detail, 'mys-gs-panel')), /生命值\s+16123.*元素精通\s+0.*暴击率\s+43.2%/)
+    assert.equal(text(detail).includes(h.t('gsMissing')), true)
+    assert.equal(nodes(detail).filter(n => n.props.className === 'mys-slot-empty').length, 5)
+    assert.equal(!!part(detail, 'mys-talent-band'), theme !== 'compact')
+    click('返回列表'); assert.equal(find('按元素筛选').props.value, 'Anemo')
+    for (const [page, owner] of [['武器', '琴'], ['圣遗物', '安柏']]) {
+      click(page)
+      assert.equal(!!part(render(), 'mys-gear-line'), theme === 'compact')
+      click(`装备者：${owner}`)
+      assert.equal(part(render(), 'mys-gs-detail').props['aria-label'], owner)
+    }
+    assert.deepEqual(h.requests.map(r => r.path), ['/api/mys/genshin/snapshots'])
+  }
+})
+
+test('theme pages: changing a compact equipment list keeps the item image without requesting the owner portrait', async () => {
+  const hero = { ...gsList.characters[0], icon: 'https://example.invalid/hero.png' }
+  const detail = gsDetail(hero.id)
+  detail.weapon.icon = 'https://example.invalid/weapon.png'
+  const snapshot = { ...savedRoster, characters: [hero], details: [detail] }
+  const { render, click, h, status } = gameView(() => ({ ...loadSaved, snapshots: [snapshot] }),
+    { ...fixture(), appearance: editable('compact') })
+  const images = () => nodes(render()).filter(n => n.type === 'img').map(n => n.props.src)
+  click('武器'); render(); h.restore(); await settle()
+  assert.deepEqual(images(), [detail.weapon.icon])
+  for (const theme of pageThemes) {
+    status.appearance = editable(theme); await h.panel().refresh()
+    assert.deepEqual(images(), [detail.weapon.icon])
+    const owner = part(render(), 'mys-gear-owner')
+    assert.equal(text(part(owner, 'mys-avatar')).trim(), theme === 'compact' ? '' : '琴')
+  }
+  click('角色')
+  assert.deepEqual(images(), [hero.icon])
+})
+
+test('theme pages: a character opened from filtered equipment keeps the original list as its back destination', async () => {
+  const { render, click, change, find, status, h, main } = gameView(() => loadSaved)
+  render(); h.restore(); await settle()
+  for (const [key, filter, value, theme] of [['gsWeapons', '搜索武器', '试作', 'breeze'], ['gsArtifacts', '部位', '2', 'starlight']]) {
+    click(h.t(key)); change(filter, value); click('装备者：琴')
+    status.appearance = editable(theme); await h.panel().refresh()
+    click('返回列表')
+    assert.equal(tab(main(), h.t(key)).props['aria-pressed'], true)
+    assert.equal(find(filter).props.value, value)
+  }
+})
 
 test('snapshots: restore once per account, browse both servers offline without reviving update permissions', async () => {
   const { h, render, click, change, find } = gameView(() => bothServers)
@@ -572,6 +1131,36 @@ async function artifactView(onlyRisk = false) {
   return view
 }
 
+test('theme pages: comparison changes reading order without resetting hero, slot, mode, ER, pick, tier or return path', async () => {
+  const { render, click, change, find, status, h } = await artifactView()
+  click('圣遗物'); click('装备者：雷电将军'); click('替换推荐：雷电将军 · 死之羽')
+  click('生之花'); click('超绽放'); change('最低充能效率', '123.5'); click('选择候选：香菱')
+  const selection = () => [text(part(render(), 'mys-art-head')), find('生之花').props['aria-pressed'],
+    find('超绽放').props['aria-pressed'], find('最低充能效率').props.value, find('选择候选：香菱').props['aria-pressed']]
+  const before = selection(), tier = text(part(render(), 'mys-art-note'))
+  const stableKeys = () => nodes(part(render(), 'mys-art-body')).filter(n => n.type === 'aside' || n.props['aria-live'] === 'polite')
+    .map(n => n.props.key).sort()
+  const keys = stableKeys()
+  assert.ok(keys.length === 2 && keys.every(Boolean) && keys[0] !== keys[1])
+  assert.match(before[0], /雷电将军/)
+  assert.deepEqual(before.slice(1), [true, true, '123.5', true])
+  assert.match(tier, /仅对比.*充能达标/)
+  for (const theme of pageThemes) {
+    status.appearance = editable(theme); await h.panel().refresh()
+    assert.deepEqual(selection(), before)
+    assert.deepEqual(stableKeys(), keys)
+    const body = part(render(), 'mys-art-body'), order = nodes(body)
+    const note = part(body, 'mys-art-note'), table = order.find(n => n.type === 'table')
+    assert.equal(text(note), tier)
+    assert.equal(order.indexOf(note) < order.indexOf(table), theme === 'furina')
+    assert.equal(order.indexOf(part(body, 'mys-art-list')) < order.indexOf(table), theme === 'starlight')
+    assert.equal(!!part(body, 'mys-pick-row'), theme === 'compact')
+  }
+  click('返回角色详情')
+  assert.equal(part(render(), 'mys-gs-detail').props['aria-label'], '雷电将军')
+  assert.deepEqual(writes(h).map(r => r.path), ['/api/mys/genshin/snapshots'])
+})
+
 test('artifact panel: explicitly keep the current artifact when the only alternative breaks a set', async () => {
   const { click, render } = await artifactView(true)
   click('圣遗物'); click('替换推荐：雷电将军 · 生之花')
@@ -593,7 +1182,7 @@ test('artifact panel: list opens a comparison beyond filters, changes play style
   click('超绽放')
   assert.match(text(render()), /候选.*久岐忍.*元素精通.*\+63.*拆掉.*4 件套/)
   click('选择候选：香菱')
-  assert.match(text(render()), /候选.*香菱.*建议保留/)
+  assert.match(text(render()), /建议保留.*候选.*香菱/)
   click('保留四件套')
   assert.doesNotMatch(text(render()), /久岐忍/)
   click('死之羽')
@@ -610,12 +1199,12 @@ test('artifact panel: list opens a comparison beyond filters, changes play style
 test('artifact panel: detail entry, incomplete data and server changes cannot carry recommendations across views', async () => {
   const { render, click, change, find, h } = await artifactView()
   click('圣遗物'); click('装备者：雷电将军')
-  assert.match(text(render()), /天赋.*替换推荐/)
+  assert.match(text(render()), /普通攻击 1.*元素战技 8.*元素爆发 9.*替换推荐/)
   click('替换推荐：雷电将军 · 死之羽')
   assert.equal(find('死之羽').props['aria-pressed'], true)
   for (const pos of ['生之花', '死之羽', '时之沙', '空之杯', '理之冠']) click(pos)
   assert.match(text(render()), /数据不足/)
-  click('返回角色详情'); assert.match(text(render()), /天赋.*明威之镡/)
+  click('返回角色详情'); assert.match(text(render()), /普通攻击 1.*元素战技 8.*元素爆发 9.*明威之镡/)
   click('替换推荐：雷电将军 · 生之花'); click('概览'); click('角色')
   assert.doesNotMatch(text(render()), /保留四件套/)
   click('替换推荐：雷电将军 · 生之花'); change('原神区服', otherServer.uid)
@@ -952,7 +1541,7 @@ test('artifact panel: real stat deltas, overflow, recharge safety, mode changes 
   assert.equal(h.requests.length, before)
   const en = gameView(response, fixture(), 'en')
   en.render(); en.h.restore(); await settle(); en.click('Artifacts'); en.click('Compare upgrades: 奥黛塔 · Flower')
-  assert.match(text(en.render()), /Effective CRIT Rate.*Dynamic upgrade.*Stellar Swirl.*Estimated hit gain.*\+1\.4%/)
+  assert.match(text(en.render()), /Dynamic upgrade.*Stellar Swirl.*Estimated hit gain.*\+1\.4%.*Effective CRIT Rate/)
   assert.doesNotMatch(text(en.render()), /art[A-Z]|hit_odette/)
 })
 
@@ -1000,7 +1589,7 @@ test('Genshin: two steps, equipment filters and owner jump use the same detail b
   assert.doesNotMatch(text(render()), /羽毛/)
   change('部位', '2')
   click('装备者：琴')
-  assert.match(text(render()), /琴.*天赋.*1 \/ 8 \/ 9.*试作斩岩.*羽毛/)
+  assert.match(text(render()), /琴.*普通攻击 1.*元素战技 8.*元素爆发 9.*试作斩岩.*羽毛/)
   assert.equal(h.requests.length, 4)
 })
 
@@ -1046,9 +1635,143 @@ test('Genshin: a partial result pauses without mixing in-progress and saved equi
   assert.match(text(render()), /继续同步.*本轮.*1 \/ 2.*上次详情.*2 \/ 2.*装备者：琴.*装备者：安柏/)
 })
 
+function wishView({ h, render }) {
+  const entry = nodes(render()).find(n => n.type?.name === 'WishPanel')
+  return entry && h.render('wishes', () => entry.type(entry.props))
+}
+
+const emptyRoster = { ok: true, accountRevision: rev1, profiles: [], snapshots: [] }
+
+test('theme pages: a cold wish visit waits for roster restoration, including a cancelled first attempt and empty or failed snapshots', async () => {
+  for (const result of [loadSaved, emptyRoster, { ok: false, error: { code: 'network' } }]) {
+    const delayed = deferred(), cancelled = deferred()
+    let first = true
+    const view = gameView(r => {
+      if (r.path.endsWith('/snapshots')) {
+        if (first) { first = false; return cancelled.promise }
+        return delayed.promise
+      }
+      if (r.body.action === 'list') return { ok: true, profiles: [otherServer] }
+      return { ok: true, stats: { total: 5, pools: {} }, rows: [] }
+    })
+    const { h, click, render } = view
+    const archive = () => nodes(wishView(view)).find(n => n.props.onClick && text(n) === h.t('wishLocal'))
+    assert.ok(!archive() || archive().props.disabled)
+    const dispose = h.restore()
+    assert.ok(!archive() || archive().props.disabled)
+    click('签到'); render(); dispose(); click('祈愿')
+    const initial = wishView(view)
+    h.restore()
+    if (initial) h.loadWishes()
+    cancelled.resolve(loadSaved); await settle()
+    assert.deepEqual(h.requests.map(r => r.path), ['/api/mys/genshin/snapshots', '/api/mys/genshin/snapshots'])
+    delayed.resolve(result); await settle()
+    assert.ok(wishView(view)); h.loadWishes(); await settle()
+    assert.deepEqual(h.requests.slice(2).map(r => r.body.action), result === loadSaved ? ['read'] : ['list', 'read'])
+    assert.equal(h.requests.at(-1).body.uid, result === loadSaved ? gsProfile.uid : otherServer.uid)
+    assert.match(text(wishView(view)), /总抽数.*5/)
+  }
+})
+
+test('theme pages: wish layouts preserve the pool, page and exact preview until the Host rejects it as expired', async () => {
+  const row = { id: '91', type: '400', name: '琴', item: '1', time: '2026-04-21 18:44:00', star: '5' }
+  const prior = { ...row, id: '73', item: '99', name: '旧记录' }
+  const stats = { total: 47, pools: { 301: 47 }, five: 2, four: 4, from: row.time, to: row.time, latest: row }
+  const data = { ok: true, stats, rows: [row], pages: 2, fiveIntervals: [{ row, pool: '301', draws: 18 }, { row: prior, pool: '301', draws: null }] }
+  const view = gameView(({ path, body }) => {
+    if (path.endsWith('/snapshots')) return emptyRoster
+    if (body.action === 'read') return { ...data, page: body.page }
+    if (body.action === 'preview') return { ok: true, counts: { added: 1, conflicts: 0, duplicates: 0 }, previewId: rev3 }
+    if (body.action === 'import') return { ok: false, error: { code: 'wish-expired' } }
+    return { ...gsList, characters: [{ ...gsList.characters[0], icon: 'https://example.invalid/hero.png' }] }
+  }, { ...fixture(), appearance: editable('furina') })
+  const { h, click, status } = view
+  const wishes = () => wishView(view)
+  const press = key => nodes(wishes()).find(n => n.props.onClick && text(n) === h.t(key)).props.onClick()
+  const pool = () => nodes(wishes()).find(n => n.props['aria-label'] === h.t('wishPool'))
+  view.render(); h.restore(); await settle()
+  await click('同步角色'); click('祈愿'); wishes(); h.loadWishes(); await settle()
+  pool().props.onChange({ target: { value: '301' } }); await settle()
+  press('wishNext'); await settle()
+  const file = { info: { version: 'v4.2' }, hk4e: [{ uid: gsProfile.uid, timezone: 8, list: [{ id: '95' }] }] }
+  await nodes(wishes()).find(n => n.props.type === 'file').props.onChange({ target: { files: [{ size: 100, text: async () => JSON.stringify(file) }] } })
+  const calls = () => h.requests.filter(r => r.path.endsWith('/wishes'))
+  const before = calls().length
+  for (const theme of pageThemes) {
+    status.appearance = editable(theme); await h.panel().refresh()
+    const output = wishes(), strip = part(output, 'mys-intervals')
+    assert.match(text(strip), /琴.*18 抽.*旧记录.*未知/)
+    assert.match(text(output), /仅统计导入记录.*不推断保底/)
+    assert.ok(nodes(output).some(n => n.type === 'span' && text(n) === `${row.time} – ${row.time}`))
+    assert.equal(strip.type, theme === 'compact' ? 'table' : 'ol')
+    assert.equal(!!part(output, 'mys-wish-timeline'), theme === 'breeze')
+    assert.equal(!!part(output, 'mys-wish-cards'), theme === 'starlight')
+    assert.equal(nodes(strip).some(n => n.type === 'img'), false)
+    assert.deepEqual(nodes(strip).filter(n => n.props.className === 'mys-avatar').map(n => text(n).trim()),
+      theme === 'starlight' ? ['琴', '旧'] : [])
+    assert.equal(pool().props.value, '301'); assert.match(text(output), /新增 1.*2 \/ 2/)
+    assert.equal(calls().length, before)
+  }
+  assert.equal(calls().filter(r => r.body.action === 'preview').length, 1)
+  await press('wishConfirm')
+  assert.deepEqual(calls().at(-1).body, { action: 'import', rosterId: rev2, accountRevision: rev1, previewId: rev3 })
+  assert.ok(text(wishes()).includes(h.t('wishExpired')))
+  assert.match(text(wishes()), /总抽数.*47.*琴.*2 \/ 2/)
+})
+
+test('theme pages: overview only shows wish counts from this cached profile; legacy reads never invent intervals', async () => {
+  const view = gameView(r => r.path.endsWith('/snapshots') ? bothServers : {
+    ok: true, stats: { total: 77, five: 0, four: 1, pools: { 301: 77 } }, rows: [], page: 0, pages: 1
+  })
+  const { h, click, change, render } = view
+  render(); h.restore(); await settle()
+  const summary = () => wishView(view)
+  assert.ok(text(summary()).includes(h.t('wishLocal')))
+  assert.doesNotMatch(text(summary()), /总抽数/)
+  assert.equal(h.requests.length, 1)
+  click('祈愿'); summary(); h.loadWishes(); await settle()
+  assert.equal(part(summary(), 'mys-intervals'), undefined)
+  click('概览'); assert.match(text(summary()), /总抽数.*77/)
+  change('原神区服', otherServer.uid); assert.doesNotMatch(text(summary()), /总抽数/)
+  assert.equal(h.requests.length, 2)
+})
+
+test('theme pages: a pending clear or import invalidates the overview count before leaving, without reloading off-page', async () => {
+  for (const action of ['clear', 'import']) {
+    const delayed = deferred()
+    const view = gameView(({ path, body }) => {
+      if (path.endsWith('/snapshots')) return emptyRoster
+      if (path.endsWith('/characters')) return gsList
+      if (body.action === 'preview') return { ok: true, counts: { added: 1, conflicts: 0, duplicates: 0 }, previewId: rev3 }
+      if (body.action === action) return delayed.promise
+      return { ok: true, stats: { total: 77, five: 0, four: 1, pools: { 301: 77 } }, rows: [], page: 0, pages: 1 }
+    })
+    const { h, click, render } = view
+    const wishes = () => wishView(view)
+    const press = key => nodes(wishes()).find(n => n.props.onClick && text(n) === h.t(key)).props.onClick()
+    render(); h.restore(); await settle(); await click('同步角色'); click('祈愿')
+    wishes(); const leave = h.loadWishes(); await settle()
+    assert.match(text(wishes()), /总抽数.*77/)
+    if (action === 'clear') press('wishClear')
+    else {
+      const file = { info: { version: 'v4.2' }, hk4e: [{ uid: gsProfile.uid, timezone: 8, list: [{ id: '95' }] }] }
+      await nodes(wishes()).find(n => n.props.type === 'file').props.onChange({ target: { files: [{ size: 100, text: async () => JSON.stringify(file) }] } })
+    }
+    const saving = press(action === 'clear' ? 'wishSure' : 'wishConfirm')
+    assert.equal(h.requests.at(-1).body.action, action)
+    const count = h.requests.length
+    click('概览'); leave()
+    assert.doesNotMatch(text(wishes()), /总抽数/)
+    delayed.resolve({ ok: true }); await saving; await settle()
+    assert.doesNotMatch(text(wishes()), /总抽数/)
+    assert.equal(h.requests.length, count)
+  }
+})
+
 test('Genshin: preview selects only this UID and game, rejects oversize or unrelated files without uploading', async () => {
-  const { h, click, render } = gameView(r => r.path.endsWith('/characters') ? gsList :
+  const { h, click, render } = gameView(r => r.path.endsWith('/snapshots') ? emptyRoster : r.path.endsWith('/characters') ? gsList :
     { ok: true, counts: { added: 1, conflicts: 0, duplicates: 0 }, previewId: rev1 })
+  render(); h.restore(); await settle()
   await click('同步角色')
   click('祈愿')
   function wishes() {
@@ -1065,20 +1788,20 @@ test('Genshin: preview selects only this UID and game, rejects oversize or unrel
   file.hk4e.push({ uid: 100000001, timezone: 8, list: [{ id: '1', private: 'other' }] })
   await select(file, 10485761)
   assert.match(text(wishes()), /10 MiB/)
-  assert.equal(h.requests.length, 1)
-  await select(file)
-  assert.equal(h.requests[1].body.action, 'preview')
-  assert.doesNotMatch(JSON.stringify(h.requests[1]), /other|500000002|hkrpg/)
-  assert.match(text(wishes()), /新增 1/)
   assert.equal(h.requests.length, 2)
+  await select(file)
+  assert.equal(h.requests[2].body.action, 'preview')
+  assert.doesNotMatch(JSON.stringify(h.requests[2]), /other|500000002|hkrpg/)
+  assert.match(text(wishes()), /新增 1/)
+  assert.equal(h.requests.length, 3)
 })
 
 test('Genshin: an unsynced server never defaults to another archive when viewing or clearing wishes', async () => {
   const other = { uid: '500000002', region: 'cn_qd01' }
-  const { h, click, change, render } = gameView(r => r.path.endsWith('/characters')
-    ? { ok: true, profiles: [gsProfile, other], profile: null, accountRevision: rev1 }
+  const { h, click, change, render } = gameView(r => r.path.endsWith('/snapshots')
+    ? { ...emptyRoster, profiles: [gsProfile, other] }
     : { ok: true, profiles: [gsProfile], stats: { total: 1, pools: {} }, rows: [] })
-  await click('同步角色')
+  render(); h.restore(); await settle()
   change('原神区服', other.uid)
   click('祈愿')
   const wishes = () => {
@@ -1155,7 +1878,7 @@ test('Genshin: manual sync, local filters, same-profile stale data and account i
   const h = harness({ respond: ({ method }) => method === 'GET' ? status : replies.shift() })
   const main = () => h.render('section', () => h.tree(status))
   const button = (view, label) => nodes(view).find(n => text(n) === label && n.type?.name === 'Button')
-  const open = button(main(), '原神')
+  const open = tab(main(), h.t('gsOverview'))
   assert.ok(open, 'roster tab')
   open.props.onClick()
   const roster = () => {
@@ -1172,7 +1895,7 @@ test('Genshin: manual sync, local filters, same-profile stale data and account i
   assert.match(text(roster()), /世界树/)
   change('原神区服', second.uid)
   await sync()
-  button(roster(), '角色').props.onClick()
+  tab(main(), h.t('gsCharacters')).props.onClick()
   assert.deepEqual(writes(h)[1].body, { accountRevision: rev1, uid: second.uid, region: second.region })
   assert.match(text(roster()), /琴.*0 命.*好感 5/)
   change('搜索角色', '琴')
@@ -1187,9 +1910,9 @@ test('Genshin: manual sync, local filters, same-profile stale data and account i
   assert.doesNotMatch(text(roster()), /do not echo/)
   await sync()
   assert.match(text(roster()), /战绩不可见.*上次同步.*可莉/)
-  button(main(), '每日签到').props.onClick()
+  tab(main(), h.t('checkinTab')).props.onClick()
   assert.ok(launch(main(), h))
-  button(main(), '原神').props.onClick()
+  tab(main(), h.t('gsCharacters')).props.onClick()
   assert.match(text(roster()), /可莉/)
   change('原神区服', profile.uid)
   assert.doesNotMatch(text(roster()), /可莉|验证/)
@@ -1204,9 +1927,9 @@ test('Genshin: account and coin summary belongs only to daily check-in', () => {
   status.login.accountName = '旅行者测试'
   status.community.balance = { totalPoints: 1234, day: '2020-01-01' }
   const main = () => h.render('section', () => h.tree(status))
-  const press = key => nodes(main()).find(n => n.type?.name === 'Button' && text(n) === h.t(key)).props.onClick()
+  const press = key => tab(main(), h.t(key)).props.onClick()
   assert.match(text(main()), /旅行者测试.*已登录.*米游币余额.*1234/)
-  press('rosterTab')
+  press('gsOverview')
   assert.equal(nodes(main()).some(n => n.props.className === 'mys-overview'), false)
   assert.doesNotMatch(text(main()), /旅行者测试|已登录|米游币余额/)
   press('checkinTab')
@@ -1219,7 +1942,7 @@ test('Genshin: show why sync is disabled and offer SMS login if only the record 
   status.login.hasStoken = true
   const h = harness({ respond: ({ method }) => method === 'GET' ? status : { ok: false, error: { code: 'login' } } })
   const main = () => h.render('section', () => h.tree(status))
-  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === '原神').props.onClick()
+  tab(main(), h.t('gsOverview')).props.onClick()
   function roster() {
     const entry = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
     return h.render(entry.props.key, () => entry.type(entry.props))
@@ -1237,7 +1960,7 @@ test('Genshin: switching views during a pending save keeps failure feedback visi
   const h = harness({ respond: ({ method }) => method === 'GET' ? status : { ok: false, error: { code: 'config-conflict' } } })
   const main = () => h.render('section', () => h.tree(status))
   communityCheckbox(main(), h).props.onChange({ target: { checked: false } })
-  nodes(main()).find(n => n.type?.name === 'Button' && text(n) === '原神').props.onClick()
+  tab(main(), h.t('gsOverview')).props.onClick()
   await h.tickSave()
   assert.ok(text(main()).includes(h.t('saveConflict')))
 })
@@ -1258,7 +1981,7 @@ test('Genshin: logout unmounts old roster even when status refresh is offline', 
   assert.deepEqual(h.requests.find(r => r.path.endsWith('/logout')).body, { accountRevision: rev1 })
   assert.match(text(main()), /角色.*清理失败/)
   assert.match(text(main()), /祈愿.*清理失败/)
-  press('rosterTab')
+  tab(main(), h.t('gsOverview')).props.onClick()
   assert.equal(nodes(main()).some(n => n.type?.name === 'GenshinRoster'), false)
   assert.match(text(main()), /请先登录米游社/)
   assert.equal(nodes(main()).some(n => n.props.className === 'mys-overview'), false)
@@ -1284,7 +2007,7 @@ test('Genshin: signed out users see a localized login prompt without a request',
   const h = harness({ locale: 'en' }), status = fixture()
   status.login = { state: 'anonymous' }
   const main = () => h.render('section', () => h.tree(status))
-  const open = nodes(main()).find(n => n.type?.name === 'Button' && text(n) === 'Genshin Impact')
+  const open = tab(main(), h.t('gsOverview'))
   assert.ok(open)
   open.props.onClick()
   assert.match(text(main()), /Overview.*Characters.*Weapons.*Artifacts.*Wishes/)
@@ -1313,7 +2036,7 @@ test('targets and plan are visible before results; only advanced settings and di
   assert.equal(tables.length, 1, 'game results share one table')
   assert.match(text(tables[0]), /原神.*成功.*星穹铁道.*失败/)
   assert.ok(all.indexOf(target) < all.indexOf(start) && all.indexOf(start) < all.indexOf(tables[0]))
-  assert.ok(all.indexOf(start) < all.indexOf(launch(all, h)) && all.indexOf(launch(all, h)) < all.indexOf(tables[0]))
+  assert.ok(all.indexOf(launch(all, h)) < all.indexOf(target) && all.indexOf(launch(all, h)) < all.indexOf(tables[0]))
   assert.ok(all.indexOf(tables[0]) < all.indexOf(account))
   const switches = all.filter((node) => node.type?.name === 'Switch' && node.props.label === h.t('enabled'))
   assert.equal(switches.length, 1)
@@ -1321,6 +2044,91 @@ test('targets and plan are visible before results; only advanced settings and di
   assert.ok(!all.some((node) => node.type?.name === 'Button' && [h.t('taskPause'), h.t('taskResume')].includes(text(node))))
   const warning = all.find((node) => node.props?.['data-tone'] === 'warn' && text(node).includes(h.t('bannerCaptcha')))
   assert.ok(warning && all.indexOf(warning) < all.indexOf(tables[0]))
+})
+
+test('theme shell: one header action, local scenery or compact summary, and a focusable history link', () => {
+  const h = harness(), scenes = new Set()
+  for (const theme of ['furina', 'breeze', 'starlight', 'compact']) {
+    const status = { ...fixture(), appearance: editable(theme) }
+    status.community.balance = { totalPoints: 7777 }
+    const tree = h.tree(status), all = nodes(tree)
+    const hero = all.find(n => n.type === 'header')
+    assert.ok(nodes(hero).includes(launch(tree, h)))
+    const image = nodes(hero).find(n => n.type === 'img' && n.props.alt === '')
+    if (theme === 'compact') {
+      assert.equal(image, undefined)
+      assert.match(text(hero), /米游币余额.*7777/)
+      assert.ok(text(hero).includes(h.t('taskStatePaused')))
+    } else {
+      assert.match(image.props.src, /^data:image\/svg\+xml/)
+      scenes.add(image.props.src)
+    }
+    const link = all.find(n => n.props['aria-controls'] === 'mys-results-heading')
+    const heading = all.find(n => n.props.id === 'mys-results-heading')
+    let focused = false
+    heading.props.ref.current = { focus: () => { focused = true } }
+    link.props.onClick()
+    assert.ok(focused)
+  }
+  assert.equal(scenes.size, 3)
+  assert.deepEqual(h.requests, [])
+})
+
+test('theme shell: the header date follows game check-in midnight and tolerates an invalid zone', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-25T17:00:00Z') })
+  const h = harness(), status = fixture()
+  status.config.timezone = 'Asia/Shanghai'
+  status.lastResult = { date: '2026-12-26', results: [{ game: 'genshin', outcome: 'signed' }] }
+  const header = () => part(h.tree(status), 'mys-hero')
+  assert.match(text(part(header(), 'mys-date')), /12月26日/)
+  assert.ok(text(header()).includes(h.t('gameToday')))
+  status.timezone = 'UTC'
+  assert.match(text(part(header(), 'mys-date')), /12月25日/)
+  assert.ok(!text(header()).includes(h.t('gameToday')))
+  status.timezone = 'Invalid/Zone'
+  assert.match(text(part(header(), 'mys-date')), /12月2[56]日/)
+})
+
+test('theme shell: starlight segments count only known game outcomes today, never past or independent community results', () => {
+  const h = harness(), status = { ...fixture(), timezone: 'UTC', appearance: editable('starlight') }
+  const progress = () => nodes(h.tree(status)).find(n => n.props.role === 'progressbar')
+  status.community.lastResult = { at: Date.now(), results: [{ outcome: 'success' }] }
+  assert.equal(progress(), undefined)
+  status.lastResult = { at: 123, date: '1970-01-01', results: [{ game: 'genshin', outcome: 'already' }, { game: 'starrail', outcome: 'error' }, { game: 'zzz', outcome: 'no-role' }] }
+  assert.equal(progress(), undefined)
+  status.lastResult.at = Date.now()
+  status.lastResult.date = new Date().toISOString().slice(0, 10)
+  assert.equal(progress().props['aria-valuemax'], 2)
+  assert.equal(progress().props['aria-valuenow'], 1)
+  status.lastResult.results = [{ game: 'zzz', outcome: 'no-role' }]
+  assert.equal(progress(), undefined)
+})
+
+test('theme shell: historical and undated already/cached outcomes never claim today in either language or location', () => {
+  for (const locale of ['zh', 'en']) {
+    const h = harness({ locale }), status = fixture()
+    status.timezone = 'Pacific/Honolulu'
+    const day = timeZone => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(new Date())
+    const gameToday = day(status.timezone), communityToday = day('Asia/Shanghai')
+    const old = '1970-01-01'
+    const neutralGame = locale === 'zh' ? '已签到' : 'Already checked in'
+    const neutralCommunity = locale === 'zh' ? '本机已记录接口接受' : 'Acceptance recorded locally'
+    for (const [gameDate, communityDay, itemDay, gameCurrent, communityCurrent] of [
+      [old, old, old, false, false], [undefined, undefined, undefined, false, false],
+      [gameToday, old, old, true, false], [old, communityToday, undefined, false, true],
+      [old, old, communityToday, false, true],
+    ]) {
+      status.lastResult = { date: gameDate, at: gameDate === old ? 123 : undefined, results: [{ game: 'genshin', outcome: 'already' }] }
+      status.community.lastResult = { day: communityDay, results: [{ day: itemDay, outcome: 'cached-success' }] }
+      const all = nodes(h.tree(status))
+      const community = all.find(n => n.type?.name === 'CommunityResults')
+      const labels = outcome => [...all, ...nodes(community.type(community.props))].filter(n => n.props['data-outcome'] === outcome).map(text)
+      const game = gameCurrent ? h.t('outcomeAlready') : neutralGame
+      const cached = communityCurrent ? h.t('communityOutcomeCached') : neutralCommunity
+      assert.deepEqual(labels('already'), [game, game])
+      assert.deepEqual(labels('cached-success'), [cached, cached])
+    }
+  }
 })
 
 test('Dabieye is a row in the shared table even if no game has a result', () => {
@@ -1506,8 +2314,8 @@ test('an enabled button captured before a status refresh cannot post targets it 
   assert.deepEqual(writes(h), [{ path: runPath, method: 'POST', body: { gameIds: ['starrail'], dabieye: true, accountRevision: rev1 } }])
 })
 
-test('empty, loading, and Host-busy panels never send a check-in even if callback is invoked', async () => {
-  for (const [status, hint] of [[fixture(config([], false)), /至少.*签到项目/], [null, /加载/], [{ ...fixture(), running: true }, /签到.*进行/]]) {
+test('empty and Host-busy panels never send a check-in even if callback is invoked', async () => {
+  for (const [status, hint] of [[fixture(config([], false)), /至少.*签到项目/], [{ ...fixture(), running: true }, /签到.*进行/]]) {
     const h = harness()
     const tree = h.tree(status)
     const button = launch(tree, h)
@@ -1869,6 +2677,21 @@ const communityCaptchaPath = '/api/mys/community/captcha'
 const gt3Widget = { challengeId: rev2, version: 'gt3', config: { captchaId: 'test-site', challenge: 'test-challenge' }, expiresAt: Date.now() + 120000 }
 const gt3Result = { geetest_challenge: 'test-challenge-final', geetest_validate: 'test-validate', geetest_seccode: 'test-validate|jordan' }
 const communityWidget = (view) => nodes(view).find((node) => node.type?.name === 'CommunityCaptcha')
+
+test('Genshin: the community challenge points back to the visible check-in button in both languages', async () => {
+  for (const [locale, label, hint] of [['zh', '签到', '切回「签到」'], ['en', 'Check-in', 'Return to Check-in.']]) {
+    const { h, main, status } = gameView(undefined, fixture(), locale)
+    status.community.captcha = gt3Widget
+    await h.panel().refresh()
+    const banner = part(main(), 'mys-banner')
+    assert.ok(text(banner).includes(hint), text(banner))
+    const back = nodes(banner).find(n => n.type?.name === 'Button')
+    assert.equal(text(back), label)
+    back.props.onClick()
+    assert.equal(communityWidget(main()).props.challenge.challengeId, rev2)
+    assert.deepEqual(writes(h), [])
+  }
+})
 
 test('only a pending community challenge mounts the official verification control near results', () => {
   const h = harness(), status = fixture()

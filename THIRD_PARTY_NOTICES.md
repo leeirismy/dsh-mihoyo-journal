@@ -1,5 +1,25 @@
 # Third-party notices
 
+## Theme artwork
+
+The inline SVG theme decorations and layout previews in `client.js` are
+original to this project and covered by its [MIT license](LICENSE). The
+Furina design uses a water curtain, crown, droplets and ripples instead of
+the prototype's character illustration. Breeze and Starlight use landscape
+and night-sky motifs; Compact has no large illustration. No prototype
+artwork, HTML or scripts are distributed or fetched for theme switching.
+
+## Host configuration schema
+
+[`@deepseek-ai/schemastery` 3.20.1](https://www.npmjs.com/package/@deepseek-ai/schemastery/v/3.20.1)
+is an npm runtime dependency, not vendored in this plugin. Its package
+identifies `vendor/schemastery` in [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness)
+as its source. Its distributed `LICENSE` specifies:
+
+Copyright (c) 2021-present Shigma
+
+The MIT permission notice and disclaimer below apply to this dependency as well.
+
 ## Game and community icons
 
 The six game icons and the MiYouShe mark in `client.js` are reduced WebP

@@ -1052,6 +1052,30 @@ test('wishes: a normalized timestamp must be readable, file is private, and clea
   assert.doesNotMatch(JSON.stringify(result), /private path/)
 })
 
+test('theme pages: wish intervals use complete grouped pools before pagination or star filtering, and stop at unknown stars', async t => {
+  const { sync, post, calls } = rosterSetup(t)
+  const { rosterId } = await sync()
+  const read = options => post('wishes', { action: 'read', ...wishTarget, ...options })
+  assert.deepEqual((await read()).fiveIntervals, [])
+  const row = (id, type, rank_type) => ({ ...draw, id: String(id), gacha_type: type, uigf_gacha_type: type === '400' ? '301' : type, rank_type })
+  const { previewId } = await post('wishes', archive(rosterId, [
+    row(48, '301', '5'), row(47, '302', '5'), row(46, '400', '3'), row(45, '302'), row(44, '400', '5'),
+    row(43, '302', '5'), row(42, '302', '5'), row(41, '200', '5'),
+    ...Array.from({ length: 26 }, (_, i) => row(40 - i, '200', '4')), row(14, '200', '5')
+  ]))
+  assert.equal((await post('wishes', { action: 'import', rosterId, previewId })).ok, true)
+  const view = await read({ pool: '301', star: '3' })
+  assert.deepEqual(view.rows.map(r => r.id), ['46'])
+  assert.deepEqual(view.fiveIntervals.map(x => x.draws), [2, null])
+  assert.deepEqual((await read({ pool: '302' })).fiveIntervals.map(x => x.draws), [null, 1, null])
+  const second = await read({ page: 1 })
+  assert.equal(second.page, 1)
+  assert.deepEqual(second.fiveIntervals.map(x => [x.row.id, x.pool, x.draws]), [
+    ['48', '301', 2], ['47', '302', null], ['44', '301', null], ['43', '302', 1], ['42', '302', null], ['41', '200', 27]
+  ])
+  assert.equal(calls.length, 2)
+})
+
 test('wishes: supported v4 files paginate without rounding record IDs or leaking other regions', async t => {
   const { sync, post } = rosterSetup(t)
   const { rosterId } = await sync()
@@ -1065,6 +1089,43 @@ test('wishes: supported v4 files paginate without rounding record IDs or leaking
   assert.equal((await post('wishes', { action: 'read', ...wishTarget, region: tree.region })).stats.total, 0)
 })
 
+test('appearance: owner POST and live status stay independent of check-in and account state', async t => {
+  freshHome()
+  const ctx = createCtx()
+  let current = { theme: 'starlight', community: { enabled: true } }
+  const editor = { async edit(entry, change) { current = change(current, {}) } }
+  ctx.get = key => key === 'configEditor' ? editor : undefined
+  ctx.fiber = { entry: {} }
+  const service = new MysService(ctx, { ...current, theme: { get: () => current.theme } })
+  t.after(() => service.dispose())
+  assert.deepEqual(service.store.entryConfig, { community: { enabled: true } })
+  const status = await service.routeStatus()
+  assert.equal(status.config.community.enabled, true)
+  assert.deepEqual(status.appearance, { theme: 'starlight', canEdit: true })
+
+  const before = [service.accountRevision, service.configRevision, structuredClone(service.config)]
+  const refresh = t.mock.method(service.scheduler, 'refresh')
+  const invalidate = t.mock.method(service.communityCaptcha, 'invalidate')
+  const commit = t.mock.method(service.store, 'commit')
+  const path = '/api/mys/config/appearance'
+  const route = ctx.routes.get(path)
+  assert.deepEqual(route.methods, ['POST'])
+  const post = body => new Request(`http://x${path}`, { method: 'POST', body })
+  for (const body of ['{', `${' '.repeat(65536)}{"theme":"compact","expectedTheme":"starlight"}`]) {
+    const result = await service.routeAppearance(post(body))
+    assert.equal(result.error.code, 'bad-request')
+    assert.deepEqual(result.appearance, status.appearance)
+  }
+  const response = await route.fetch(post(JSON.stringify({ theme: 'breeze', expectedTheme: 'starlight' })))
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await response.json(), { ok: true, appearance: { theme: 'breeze', canEdit: true } })
+  assert.deepEqual((await service.routeStatus()).appearance, { theme: 'breeze', canEdit: true })
+  current.theme = 'compact' // A native config edit while the service stays mounted.
+  assert.deepEqual((await service.routeStatus()).appearance, { theme: 'compact', canEdit: true })
+  assert.deepEqual([service.accountRevision, service.configRevision, service.config], before)
+  assert.deepEqual([refresh, invalidate, commit].map(fn => fn.mock.callCount()), [0, 0, 0])
+})
+
 test('service wiring: routes, login, status', async (t) => {
   freshHome()
   const network = installFakeNetwork()
@@ -1076,6 +1137,7 @@ test('service wiring: routes, login, status', async (t) => {
 
   assert.deepEqual([...ctx.routes.keys()].sort(), [
     '/api/mys/community/captcha',
+    '/api/mys/config/appearance',
     '/api/mys/config/checkin',
     '/api/mys/genshin/captcha',
     '/api/mys/genshin/characters',
@@ -1099,6 +1161,7 @@ test('service wiring: routes, login, status', async (t) => {
   const status = await service.routeStatus()
   assert.equal(status.ok, true)
   assert.equal(status.login.state, 'anonymous')
+  assert.deepEqual(status.appearance, { theme: 'furina', canEdit: false })
   assert.equal(status.games.length, 6)
   assert.equal(status.config.windows[0].start, '18:00')
 

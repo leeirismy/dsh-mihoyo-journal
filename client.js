@@ -15,6 +15,74 @@ window.__ModuleLoader__.load({
     const APP_NAME = 'MiHoYo Journal'
     const NS = 'mys-checkin'
 
+    // Original offline vector illustrations for this plugin (MIT). Isolated SVG documents
+    // keep gradient/shape IDs local even when two journal panels are open at once.
+    function illustration(body) {
+      return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360">${body}</svg>`)
+    }
+    const glints = Array.from({ length: 62 }, (_, i) =>
+      `<path fill="white" opacity=".${i % 6 + 3}" transform="translate(${i * 163 % 715} ${i * i * 11 % 345}) scale(.${i % 5 + 2})" d="M0-7Q1-1 6 0Q1 1 0 7Q-1 1-6 0Q-1-1 0-7"/>`).join('')
+    const journalArt = {
+      furina: illustration(`
+        <defs>
+          <radialGradient id="pool"><stop stop-color="#f4ffff"/><stop offset=".26" stop-color="#70ebff"/><stop offset=".6" stop-color="#2e8ddb"/><stop offset="1" stop-color="#345ec8" stop-opacity="0"/></radialGradient>
+          <linearGradient id="ribbon" x2=".3" y2="1"><stop stop-color="#c8ffff"/><stop offset=".18" stop-color="#5fc9ff"/><stop offset=".52" stop-color="#1a52ac"/><stop offset=".82" stop-color="#183580"/><stop offset="1" stop-color="#967ff9"/></linearGradient>
+          <linearGradient id="glass" x2=".75" y2=".9"><stop stop-color="white"/><stop offset=".32" stop-color="#47eaff"/><stop offset=".74" stop-color="#2144b7"/><stop offset="1" stop-color="#83f7ff"/></linearGradient>
+          <linearGradient id="gold" x2=".28" y2="1"><stop stop-color="#fffce0"/><stop offset=".4" stop-color="#ffda87"/><stop offset=".7" stop-color="#b87c39"/><stop offset=".91" stop-color="#ffeb9e"/><stop offset="1" stop-color="#fffce2"/></linearGradient>
+          <radialGradient id="pearl" cx=".41" cy=".35" r=".66"><stop stop-color="white" stop-opacity="0"/><stop offset=".68" stop-color="#a0dfff" stop-opacity=".1"/><stop offset=".88" stop-color="#95eaff" stop-opacity=".55"/><stop offset="1" stop-color="#ffbfff" stop-opacity=".95"/></radialGradient>
+          <g id="bubble"><circle r="22" fill="url(#pearl)" stroke="#cbffff" stroke-opacity=".72"/><path d="M-18-5Q-16-16-5-17M8 18L15 13" stroke="white" stroke-linecap="round" stroke-width="2.4" fill="none"/><circle cx="-4" cy="-12" r="2" fill="white"/></g>
+          <g id="wing"><path d="M-6 45C-84 40-128-43-69-36C-42-31-40-5-66 6Q-37-49-111-46Q-77-57-67-37C-111-26-62 34-6 45Z" fill="url(#gold)"/><path d="M-94-17Q-78 16-47 23C-73 7-66-9-94-17M-104 3Q-85 32-48 33Q-72 26-104 3" fill="#dbffff"/></g>
+        </defs>
+        <ellipse cx="450" cy="205" rx="355" ry="300" fill="url(#pool)"/>
+        <path fill="#a6fbff" opacity=".25" d="M363 0h54L219 350H73zM447 0h18L345 360H228zM525 0h38l37 360H464z"/>
+        <g transform="translate(448 164)" fill="none" stroke="#ceefff"><circle r="168" opacity=".35"/><circle r="156" opacity=".6" stroke-dasharray="2 9"/><circle r="127" opacity=".55" stroke="#fff4ce"/><path d="M-156 0H156M0-156V156M-127 0 0-127 127 0 0 127Z" opacity=".35"/></g>
+        <path fill="url(#ribbon)" d="M134 0H590C374 13 304 39 266 163S194 293 49 309C248 240 139 60 134 0M604 0H720V303Q550 335 556 261C685 216 664 91 604 0"/>
+        <path fill="#0f327b" opacity=".78" d="M176 0H358C154 64 316 211 104 276C276 160 157 99 176 0M634 0H700Q738 230 574 258Q714 153 634 0"/>
+        <path fill="none" stroke="#b6faff" stroke-width="3" d="M36 305C364 276 144-6 576-4M600-3C678 88 680 230 566 258"/>
+        <path fill="none" stroke="url(#gold)" d="M10 318C365 272 156-16 555 5M588-5Q764 232 497 272M602 0Q773 230 502 279"/>
+        <path fill="url(#glass)" opacity=".67" d="M0 301Q138 381 369 271Q251 367 607 292Q644 279 720 218V360H0Z"/>
+        <g stroke="#b0ffff" fill="none" transform="translate(448 276)">
+          <ellipse rx="155" ry="16" opacity=".45"/><ellipse rx="124" ry="11"/><ellipse rx="80" ry="7" opacity=".7"/><ellipse rx="59" ry="5" stroke="white" stroke-width="2"/>
+          <path d="M-454 20C-185 97-174-74 289 18M-388 51C-196-8-29 99 308-16M-333 24C-147-85 193 119 330-47" opacity=".65"/>
+        </g>
+        <g transform="translate(448 181)">
+          <use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+          <path d="M0-87C-8-49-52-29-52 3A52 52 0 0 0 52 3C52-29 8-49 0-87Z" fill="#10347a" stroke="url(#gold)" stroke-width="5"/>
+          <path d="M0-67C-8-40-44-23-44 3A44 44 0 0 0 44 3C44-23 8-40 0-67Z" fill="url(#glass)" stroke="white" stroke-width="2"/>
+          <path d="M0-64Q-13-20-39 1L0 43 39 1Q9-22 0-64L-13-1 0 43 13-1Z" fill="#d4ffff" opacity=".29"/>
+          <path fill="white" d="M0-34Q2-3 26 0Q3 3 0 29Q-3 3-26 0Q-2-3 0-34M-36-6Q-42 12-27 23Q-32 6-36-6"/>
+          <path d="M-37-71L-60-111-24-92 0-129 24-92 60-111 37-71Q0-86-37-71Z" fill="#173776" stroke="url(#gold)" stroke-linejoin="round" stroke-width="5"/>
+          <path fill="url(#gold)" d="M-56-109L-23-92-34-77ZM56-109L23-92 34-77ZM0-126L15-100 0-83-15-100ZM0 52L10 66 0 83-10 66Z"/>
+          <path fill="#47eaff" d="M0-116L8-100 0-91-8-100Z"/><circle cy="-132" r="5" fill="white"/>
+        </g>
+        ${glints}
+        ${[[137,75,2],[186,130,.65],[268,215,.55],[282,151,.29],[321,92,.64],[593,149,.72],[567,228,.33],[685,251,2.45],[661,119,.45],[219,283,.85],[60,206,.38],[600,68,.22],[70,288,.28],[325,268,.26]].map(([x,y,s]) => `<use href="#bubble" transform="translate(${x} ${y}) scale(${s})"/>`).join('')}`),
+      breeze: illustration(`
+        <defs><g id="fir"><path d="M0-52L-14-17H-9L-20 0H20L10-17H14Z"/><path d="M0-45L2 0H17L8-18H12Z" fill="#174e4c" opacity=".25"/></g></defs>
+        <circle cx="474" cy="135" r="111" fill="#fffee0"/><path fill="white" opacity=".85" d="M174 88Q233 41 268 76Q312 46 335 91L423 97H146ZM511 129Q539 85 593 97Q620 63 669 98L720 95V137Z"/>
+        <path fill="#9dd2c5" d="M62 292L250 154 309 182 365 112 509 223 655 102 720 172V360H0Z"/>
+        <path fill="#e0f5e8" d="M300 193L365 112 432 164 365 142 348 163 348 142ZM607 145L655 102 714 166 659 128 630 151 641 126Z"/>
+        <path fill="#68b498" d="M144 308Q396 156 494 226Q606 214 720 149V360H0Z"/>
+        <g transform="translate(487 151)"><path d="M-22 90L-13 5H13L22 90Z" fill="#fff6cf"/><path d="M0 90V4H14L23 90Z" fill="#e1bd90"/><path d="M-21 4L0-26 21 4ZM-6 90V75Q0 65 6 75V90Z" fill="#ad664a"/>
+          ${[30,120,210,300].map(a=>`<g transform="rotate(${a})"><path d="M0 0V-94" stroke="#745a4d" stroke-width="4"/><path fill="#fffcdf" d="M3-90H25L9-21H3Z"/></g>`).join('')}<circle r="7" fill="#875043"/>
+        </g>
+        <g fill="#3f947e">${[252,287,301,323,384,559,610,646,684,714].map((x,i)=>`<use href="#fir" transform="translate(${x} ${223+i%4*12}) scale(${.7+i%5*.32})"/>`).join('')}</g>
+        <path d="M0 324Q385 176 720 242V360H0Z" fill="#b2d881"/><path d="M477 229Q531 243 390 267T550 361H437Q298 297 364 273T477 229" fill="#f1f2bb"/>
+        <path d="M99 330Q313 349 720 224V360H0Z" fill="#6bbb8e"/><g fill="none" stroke="white" stroke-width="2" opacity=".78"><path d="M-12 213Q163 304 398 116M71 233Q190 271 410 95M549 208Q650 191 763 50"/></g>
+        <g fill="#39785e"><use href="#fir" transform="translate(629 302) scale(2)"/><use href="#fir" transform="translate(679 306) scale(3)"/></g>
+        ${glints}`),
+      starlight: illustration(`
+        <defs>
+          <radialGradient id="orb" cx=".22" cy=".15" r=".85"><stop stop-color="#ffe6cd"/><stop offset=".27" stop-color="#cda8ff"/><stop offset=".64" stop-color="#7056b8"/><stop offset="1" stop-color="#232551"/></radialGradient>
+          <linearGradient id="tail"><stop stop-color="#f6c1ff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+        </defs>
+        <g fill="none" stroke="#ccb5ff" opacity=".37" transform="rotate(-24 460 187)"><ellipse cx="460" cy="187" rx="344" ry="83"/><circle cx="460" cy="187" r="169"/><circle cx="460" cy="187" r="153" stroke-dasharray="2 9" stroke-width="3"/></g>
+        ${glints}
+        <g transform="translate(469 183) rotate(-24)"><ellipse rx="221" ry="42" fill="none" stroke="#917ede" stroke-width="4"/><circle r="106" fill="url(#orb)" stroke="#ecd6ff" stroke-width="1.5"/>
+        <path d="M-221 0A221 42 0 0 0 221 0A221 26 0 0 1-221 0Z" fill="#e5c3ff"/><path d="M-257 0A257 56 0 0 0 257 0" fill="none" stroke="#fff1d8"/><circle cx="-171" cy="40" r="9" fill="#ffeab6"/><circle cx="151" cy="-78" r="17" fill="url(#orb)"/></g>
+        <path stroke="url(#tail)" stroke-width="2" d="M70 52L306 134M390 245L663 336M10 267L198 334"/><path fill="#fff3be" d="M304 110Q305 133 326 134Q305 135 304 158Q303 135 282 134Q303 133 304 110"/>`),
+    }
+
     const CSS = `
 .mys-section{max-width:820px;color:var(--dsw-alias-label-primary);display:flex;flex-direction:column;gap:14px}
 .mys-head{display:flex;flex-direction:column;gap:4px}
@@ -90,7 +158,7 @@ window.__ModuleLoader__.load({
   --mys-brand:var(--dsw-alias-brand-primary);
   --mys-soft:color-mix(in srgb,var(--mys-brand) 8%,transparent);
   --mys-line:var(--dsw-alias-border-l1);
-  container:mys / inline-size;box-sizing:border-box;height:100%;min-width:0;overflow:auto;
+  container:mys-shell / inline-size;box-sizing:border-box;height:100%;min-width:0;overflow:auto;
   display:flex;flex-direction:column;gap:14px;padding:24px clamp(12px,3%,32px) 36px;
   color:var(--dsw-alias-label-primary);overflow-wrap:anywhere;
   background:linear-gradient(165deg,var(--mys-soft),transparent 380px),var(--dsw-alias-bg-base);
@@ -99,15 +167,58 @@ window.__ModuleLoader__.load({
 .mys-page-head,.mys-overview,.mys-plan-head,.mys-plan-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
 .mys-page-title{display:flex;align-items:center;gap:10px;margin:0;font-size:21px;font-weight:650;line-height:30px}
 .mys-page-title img{border-radius:10px}
+.mys-page .mys-gear{border-color:var(--mys-line);min-height:32px}
+.mys-page>dialog.mys-appearance{
+  container:mys-picker / inline-size;width:min(620px,100cqi,calc(100vw - 24px));margin:auto;
+  border:1px solid var(--dsw-alias-border-l1);max-height:calc(100dvh - 24px);padding:clamp(14px,4cqi,22px);
+  overscroll-behavior:contain;gap:16px;font-size:14px;line-height:1.5;
+  --picker-line:var(--dsw-alias-border-l2);--picker-accent:var(--dsw-alias-brand-primary,#4d6bfe);
+}
+.mys-appearance:not([open]){display:none}
+.mys-appearance::backdrop{background:rgba(8,18,42,.42)}
+.mys-appearance>*{flex:none}
+.mys-appearance :is(.mys-appearance-head,.mys-appearance-foot){display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mys-appearance .mys-appearance-head .mys-hint{margin-inline-start:auto}
+.mys-appearance .mys-appearance-head .mys-btn{font-size:20px;width:30px;height:30px;border-color:transparent}
+.mys-appearance .mys-appearance-grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mys-appearance .mys-theme-choice{
+  cursor:pointer;position:relative;display:grid;grid-template-columns:minmax(0,1fr) 18px;align-content:start;align-items:center;
+  gap:4px 8px;border:1px solid var(--picker-line);border-radius:13px;padding:9px 9px 12px;
+}
+.mys-appearance .mys-theme-choice:has(:disabled){cursor:default}
+.mys-appearance .mys-theme-choice:has(:enabled):hover{background:var(--dsw-alias-bg-layer-2)}
+.mys-appearance .mys-theme-choice:has(:checked){border-color:var(--picker-accent);box-shadow:inset 0 0 0 1px var(--picker-accent);background:color-mix(in srgb,var(--picker-accent) 6%,transparent)}
+.mys-appearance .mys-theme-choice:has(:focus-visible){outline:2px solid var(--dsw-alias-label-primary);outline-offset:2px}
+.mys-appearance .mys-theme-choice input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:inherit}
+.mys-appearance .mys-theme-choice strong{font-size:13px;font-weight:600;padding-left:3px}
+.mys-appearance .mys-theme-choice .mys-hint{grid-column:1/-1;padding-inline:3px}
+.mys-appearance .mys-theme-mark{display:grid;place-items:center;box-sizing:border-box;width:17px;height:17px;border-radius:50%;border:1px solid var(--picker-line)}
+.mys-appearance input:checked~.mys-theme-mark{border-color:var(--picker-accent);background:var(--picker-accent);color:var(--dsw-alias-bg-layer-1)}
+.mys-appearance input:checked~.mys-theme-mark::before{content:'';width:8px;height:4px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.mys-appearance .mys-theme-sample{display:block;width:100%;grid-column:1/-1;border-radius:7px;overflow:hidden;margin-bottom:5px}
+.mys-appearance [data-sample=furina]{background:linear-gradient(120deg,#102958,#1666ae 55%,#87ebff)}
+.mys-appearance [data-sample=breeze]{background:linear-gradient(120deg,#daf4ed,#abddcb 70%,#fdf7d7)}
+.mys-appearance [data-sample=starlight]{background:radial-gradient(ellipse at 90% 0,#714996,transparent 65%),#181938}
+.mys-appearance [data-sample=compact]{background:#edf2f8}
+.mys-appearance .mys-appearance-foot{border-top:1px solid var(--dsw-alias-border-l1);padding-top:12px;flex-wrap:wrap}
+.mys-appearance .mys-appearance-foot .mys-hint{flex:1 1 145px}
+.mys-appearance .mys-appearance-foot .mys-btn{margin-inline-start:auto;border-color:var(--picker-line)}
+@container mys-picker (max-width:475px){
+  .mys-appearance .mys-appearance-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+  .mys-appearance .mys-theme-choice{grid-template-columns:minmax(0,38%) minmax(0,1fr) 18px;padding:10px;align-content:center}
+  .mys-appearance .mys-theme-choice .mys-hint{grid-column:2/-1}
+  .mys-appearance .mys-theme-sample{grid-column:1;grid-row:1/3;margin:0}
+}
+@media (prefers-reduced-motion:reduce){.mys-appearance .mys-btn,.mys-page .mys-gear{transition:none}}
 .mys-switcher{display:flex;gap:4px;flex-wrap:wrap;padding:3px;border-radius:11px;background:var(--dsw-alias-bg-layer-2)}
 .mys-switcher .mys-btn{border-color:transparent;font-weight:500}
 .mys-switcher [aria-pressed=true]{background:var(--dsw-alias-bg-layer-1);border-color:var(--mys-line);color:var(--mys-brand);box-shadow:0 1px 3px var(--mys-line)}
 .mys-page-section.mys-gs{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
-.mys-gs-split{display:grid;grid-template-columns:minmax(210px,0.85fr) minmax(0,1.15fr);align-items:start;gap:12px}
-.mys-gs-split .mys-roster-grid{max-height:68vh;overflow-y:auto;grid-template-columns:1fr}
-.mys-gs-detail{display:grid;gap:10px;min-width:0}
+.mys-page .mys-gs{overflow-wrap:anywhere;--mys-sea:radial-gradient(ellipse at 85% 120%,#147eae,transparent 54%),linear-gradient(110deg,#102556,#204b94 70%,#165f9f)}
+.mys-page[data-mys-theme]:not([data-mys-theme=compact]) .mys-gs{--dsw-alias-bg-layer-3:var(--mys-soft)}
+.mys-page .mys-gs :is(.mys-plan-head,.mys-gs-item)>*{min-width:0;max-width:100%}
+.mys-page .mys-gs-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
 .mys-gs .mys-character{cursor:pointer;width:100%;font:inherit;text-align:start;color:inherit}
-.mys-gs .mys-character[aria-pressed=true]{background:var(--mys-soft);border-color:var(--mys-brand)}
 .mys-gs-item{display:flex;align-items:center;gap:10px;min-width:0}
 .mys-gs-item .mys-avatar{width:46px;height:46px;border-radius:10px}
 .mys-gs-sub{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--dsw-alias-label-secondary);font-size:12px}
@@ -145,20 +256,77 @@ window.__ModuleLoader__.load({
 .mys-art-list{display:grid;gap:7px;max-height:52vh;overflow-y:auto;padding:3px}
 .mys-art-list .mys-character-info{flex:1}.mys-art-list .mys-avatar{width:34px;height:34px;border-radius:50%}
 @container mys (max-width:775px){.mys-art-slots .mys-gs-item{flex-direction:column;gap:5px;text-align:center}.mys-art-slots button.mys-gs-block{padding:8px 2px}.mys-art-slots .mys-grade{justify-content:center;font-size:12px}}
-@container mys (max-width:665px){.mys-art-body{grid-template-columns:minmax(0,1fr)}.mys-art-body>aside{grid-row:1}.mys-art-list{display:flex;overflow:auto}.mys-art-list button.mys-gs-block{flex:0 0 min(200px,85%)}}
+.mys-page .mys-art button[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}
+.mys-page .mys-art button[aria-pressed=true] .mys-character-info strong:before{content:'✓ ';color:var(--mys-brand)}
+.mys-page .mys-art :is(.mys-gs-item,.mys-input,.mys-switcher){min-width:0;max-width:100%}
+.mys-page[data-mys-theme=furina] .mys-art-head{background:var(--mys-sea);color:white;border:1px solid #d3b679}
+.mys-page[data-mys-theme=furina] .mys-art-head :is(.mys-character-info,strong){color:inherit}
+.mys-page[data-mys-theme=furina] .mys-art-head .mys-avatar{border-color:#efd397}
+.mys-page[data-mys-theme=furina] .mys-art-head .mys-switcher{color:var(--mys-ink)}
+.mys-page[data-mys-theme=furina] .mys-art-body>.mys-gs-block{background:var(--mys-card);border-radius:var(--mys-radius)}
+.mys-page[data-mys-theme=furina] .mys-art-note{border-left:3px solid #c19c58;background:linear-gradient(120deg,#fff7e8,#ecf7ff);padding:14px}
+.mys-page[data-mys-theme=furina] .mys-art-note>strong{font-size:16px}
+.mys-page[data-mys-theme=breeze] .mys-art-table{background:white;border-radius:12px}
+.mys-page[data-mys-theme=breeze] .mys-art-table thead{background:#def4e9}
+.mys-page[data-mys-theme=breeze] .mys-art-body aside{background:white;border-radius:var(--mys-radius)}
+.mys-page[data-mys-theme=starlight] .mys-art-body{grid-template-columns:minmax(240px,1fr) minmax(0,1.65fr)}
+.mys-page[data-mys-theme=starlight] .mys-art-list .mys-avatar{width:44px;height:44px;background:linear-gradient(140deg,#8663d2,#282747)}
+.mys-page[data-mys-theme=starlight] .mys-art-list button[aria-pressed=true]{background:linear-gradient(120deg,#463673,#24243d)}
+.mys-page[data-mys-theme=compact] :is(.mys-art,.mys-art-body,.mys-art-slots,.mys-art-list){gap:6px}
+.mys-page[data-mys-theme=compact] .mys-art :is(.mys-art-head,.mys-gs-block){padding:6px;border-radius:5px;gap:3px}
+.mys-page[data-mys-theme=compact] .mys-art-slots .mys-avatar{display:none}
+.mys-page[data-mys-theme=compact] .mys-art-slots .mys-character-info{display:flex;gap:3px 7px;flex-wrap:wrap;justify-content:center;align-items:center}
+.mys-page[data-mys-theme=compact] .mys-art-table :is(th,td){padding:3px}
+.mys-page[data-mys-theme=compact] .mys-pick-row .mys-avatar{width:24px;height:24px}
+.mys-page[data-mys-theme=compact] .mys-pick-row .mys-character-info{display:flex;gap:2px 8px;align-items:center;flex-wrap:wrap}
+@container mys (max-width:715px){
+  .mys-page[data-mys-theme] .mys-art-body{grid-template-columns:minmax(0,1fr)}
+  .mys-page[data-mys-theme=starlight] .mys-art-list{display:flex;overflow:auto}
+  .mys-page[data-mys-theme=starlight] .mys-art-list button.mys-gs-block{flex:0 0 min(226px,90%)}
+}
 @container mys (max-width:450px){.mys-art-slots{gap:3px}.mys-art-slots .mys-avatar{width:32px;height:32px}.mys-art-duo .mys-gs-item{flex-wrap:wrap}.mys-art-duo .mys-avatar{width:34px;height:34px}.mys-art .mys-gs-block{padding:8px}.mys-art .mys-grade .mys-tag{margin:0;padding:0 3px}}
+@container mys (max-width:380px){
+  .mys-page .mys-art-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mys-page .mys-art-slots .mys-character-info strong{font-size:12px}
+  .mys-page .mys-art-slots .mys-character-info small{font-size:11px}
+}
 .mys-wishes{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:13px}
 .mys-wishes input[type=file]{max-width:100%;font:inherit;min-width:0}
 .mys-wishes input::file-selector-button{background:var(--mys-soft);color:var(--mys-brand);border:1px solid var(--mys-line);padding:7px 12px;border-radius:8px;cursor:pointer}
 .mys-wish-row{display:grid;align-items:center;grid-template-columns:minmax(128px,1fr) auto minmax(80px,1fr) minmax(64px,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--mys-line);font-variant-numeric:tabular-nums}
 .mys-wish-row time{font-size:12px;color:var(--dsw-alias-label-secondary)}
 .mys-wish-row[data-stars='5'] strong{color:var(--dsw-alias-state-warn-label)}
+.mys-page .mys-wish-link{justify-content:flex-start;color:var(--mys-brand)}
+.mys-page .mys-wish-link button:after{content:'›';font-size:16px;margin-left:5px}
+.mys-page .mys-wish-breakdown{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.mys-page .mys-intervals{width:100%;list-style:none;padding:0;margin:0;font-variant-numeric:tabular-nums}
+.mys-page ol.mys-intervals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,120px),1fr));gap:9px}
+@container mys (width > 715px){.mys-page ol.mys-intervals{grid-template-columns:repeat(auto-fit,minmax(15%,1fr))}}
+.mys-page .mys-wishes .mys-gs-stats{display:flex;gap:7px;flex-wrap:wrap}
+.mys-page .mys-wishes .mys-gs-stats .mys-gs-block{display:flex;align-items:center;gap:10px;padding:6px 10px}
+.mys-page .mys-wishes .mys-gs-stats strong{font-size:15px}
+.mys-page .mys-intervals li{display:grid;text-align:center;justify-items:center;gap:4px;grid-template-rows:auto auto 1fr auto;padding:12px 6px;border:1px solid var(--mys-line);border-radius:var(--mys-radius);background:var(--dsw-alias-bg-base)}
+.mys-page .mys-intervals li:before{content:'✦';color:var(--mys-brand);line-height:1}
+.mys-page .mys-intervals li small{color:var(--dsw-alias-label-secondary);font-size:12px}
+.mys-page .mys-intervals li>span:last-child{font-size:15px;font-weight:650;color:var(--mys-brand)}
+.mys-page[data-mys-theme=furina] .mys-intervals li{background:linear-gradient(160deg,#fff,#e3f2ff);border-top:2px solid #d3af6f}
+.mys-page[data-mys-theme=furina] .mys-intervals li:before{color:#ae7b30}
+.mys-page[data-mys-theme=furina] .mys-wish-records{padding:6px 14px;border:1px solid var(--mys-line);border-radius:var(--mys-radius);background:var(--mys-card)}
+.mys-page[data-mys-theme=furina] .mys-wish-row:last-child{border:none}
+.mys-page .mys-wish-timeline{margin-left:6px;padding-left:16px;border-left:2px solid var(--mys-line)}
+.mys-page .mys-wish-timeline .mys-wish-row{position:relative;padding-block:12px}
+.mys-page .mys-wish-timeline .mys-wish-row:before{content:'';position:absolute;left:-21px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--mys-brand);box-shadow:0 0 0 3px #dbf4ea}
+.mys-page .mys-wish-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));gap:9px}
+.mys-page .mys-wish-cards .mys-wish-row{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;border-radius:12px;border:1px solid var(--mys-line);background:linear-gradient(145deg,#342d56,#161c32)}
+.mys-page[data-mys-theme=starlight] .mys-intervals li:before{display:none}
+.mys-page .mys-intervals .mys-avatar{width:48px;height:48px;background:linear-gradient(145deg,#6751aa,#202440);color:#f5ebff;border:1px solid #a79ada}
+.mys-page[data-mys-theme=compact] .mys-wishes{gap:7px}
+.mys-page[data-mys-theme=compact] .mys-wish-row{padding-block:5px}
+.mys-page table.mys-intervals{border-collapse:collapse;table-layout:fixed;font-size:12px}
+.mys-page .mys-intervals :is(th,td){padding:5px 3px;text-align:left;border-bottom:1px solid var(--mys-line)}
+.mys-page .mys-intervals thead{background:var(--dsw-alias-bg-base)}
+.mys-page .mys-intervals tr>:last-child{text-align:right}
 @container mys (max-width:540px){.mys-wish-row{grid-template-columns:minmax(0,1fr) auto;gap:6px}}
-@container mys (max-width:620px){.mys-gs-split{grid-template-columns:minmax(0,1fr)}.mys-gs-split .mys-roster-grid{display:none}}
-.mys-gs-nav{display:flex;gap:clamp(2px,1.5cqi,14px);overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--mys-line)}
-.mys-gs-nav .mys-btn{padding:0 10px 10px;flex:none;height:auto;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--dsw-alias-label-secondary)}
-.mys-gs-nav .mys-btn[aria-pressed=true]{color:var(--mys-brand);border-color:currentColor;font-weight:650}
-.mys-gs-nav .mys-btn:focus-visible{outline-offset:-2px}
 .mys-gs-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr));gap:8px}
 .mys-gs-tile,.mys-gs-block{display:grid;gap:7px;padding:12px;border-radius:12px;color:inherit;background:var(--dsw-alias-bg-base);border:1px solid var(--mys-line);min-width:0;text-align:start;font:inherit;font-size:13px}
 .mys-gs-tile{cursor:pointer;align-content:space-between}
@@ -171,10 +339,95 @@ window.__ModuleLoader__.load({
 .mys-roster-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .mys-roster-tools .mys-input{flex:1 1 135px;min-width:0;height:34px;font-size:13px}
 .mys-roster-tools input.mys-input{flex-grow:2}
-.mys-roster-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:10px}
-.mys-character{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid var(--mys-line);border-radius:12px;background:var(--dsw-alias-bg-base)}
-.mys-character[data-stars='5']{--mys-rarity:var(--dsw-alias-state-warn-primary)}
-.mys-character .mys-avatar{width:56px;height:60px;border-radius:10px;color:var(--dsw-alias-label-primary);background:linear-gradient(145deg,color-mix(in srgb,var(--mys-rarity,var(--mys-brand)) 36%,transparent),var(--dsw-alias-bg-layer-2))}
+.mys-page :is(.mys-roster-grid,.mys-roster-preview){display:grid;gap:clamp(7px,1.3cqi,16px);grid-template-columns:repeat(auto-fill,minmax(min(46%,145px),1fr))}
+.mys-page .mys-character{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:0;padding:0;position:relative;overflow:hidden;border:1px solid var(--mys-line);border-radius:var(--mys-radius);background:var(--dsw-alias-bg-layer-1)}
+.mys-page .mys-character .mys-avatar{width:100%;height:100%;color:inherit;font-size:28px;border-radius:inherit;background:none}
+.mys-page .mys-portrait-flat{display:contents}
+.mys-page .mys-character .mys-character-info{padding:0 10px 11px;line-height:1.4}
+.mys-page .mys-character .mys-tag{background:var(--mys-soft);color:inherit}
+.mys-page .mys-character:hover{border-color:var(--mys-brand);box-shadow:0 3px 12px var(--mys-soft)}
+.mys-page .mys-gs [data-element=Pyro]{--tone:#f79670}.mys-page .mys-gs [data-element=Anemo]{--tone:#5cd5b8}
+.mys-page .mys-gs [data-element=Geo]{--tone:#e9b450}.mys-page .mys-gs [data-element=Hydro]{--tone:#4aa7f9}
+.mys-page .mys-gs [data-element=Electro]{--tone:#ad8bf3}.mys-page .mys-gs [data-element=Dendro]{--tone:#a1cc59}
+.mys-page .mys-gs [data-element=Cryo]{--tone:#80d6ea}
+.mys-page :is(.mys-gs-summary,.mys-talent-band){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:13px}
+.mys-page :is(.mys-gs-summary,.mys-talent-band)>*{border:1px solid var(--mys-line);border-radius:var(--mys-radius);background:var(--dsw-alias-bg-base);padding:13px 6px;display:grid;gap:3px;align-content:center;text-align:center}
+.mys-page :is(.mys-gs-summary,.mys-talent-band) strong{font:700 clamp(19px,2.6cqi,28px)/1.25 system-ui;font-variant-numeric:tabular-nums}
+.mys-page .mys-gs-summary .mys-gs-bar{display:none}
+.mys-page .mys-hero-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-inline:clamp(12px,3cqi,32px);border-radius:var(--mys-radius);background:var(--mys-soft);font-size:13px;overflow:hidden}
+.mys-page .mys-gs .mys-hero-banner h2{font-size:clamp(19px,2.6cqi,26px);line-height:1.4;margin:5px 0;color:inherit}
+.mys-page[data-mys-theme] .mys-gs .mys-hero-banner h2:before{display:none}
+.mys-page .mys-hero-banner strong{color:var(--dsw-alias-state-warn-primary);letter-spacing:.13em}
+.mys-page .mys-hero-banner .mys-avatar{width:clamp(96px,17cqi,175px);height:auto;aspect-ratio:1;color:inherit;font-size:32px;border-radius:0;background:none}
+.mys-page :is(.mys-loadout,.mys-equipped){display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.mys-page .mys-equipped{align-items:stretch;grid-template-columns:repeat(auto-fit,minmax(min(100%,184px),1fr));gap:8px}
+.mys-page :is(.mys-loadout>.mys-gs-detail,.mys-gs-panel,.mys-slot-empty){background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line);border-radius:var(--mys-radius);padding:clamp(10px,1.6cqi,18px)}
+.mys-page .mys-slot-empty{font-size:12px;border-style:dashed;color:var(--dsw-alias-label-secondary)}
+.mys-page .mys-gs-panel dl{margin:10px 0;font-size:13px}
+.mys-page .mys-gs-panel dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:10px 0;border-bottom:1px solid var(--mys-line)}
+.mys-page .mys-gs-panel dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.mys-page .mys-gs-grid{align-items:stretch}
+.mys-page .mys-gear-card{display:flex;flex-direction:column;gap:10px;border-radius:var(--mys-radius);padding:14px}
+.mys-page .mys-gear-card>.mys-plan-head{margin-top:auto}
+.mys-page .mys-gear-owner{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:9px;border-top:1px solid var(--mys-line)}
+.mys-page .mys-gear-owner .mys-avatar{width:29px;height:29px}
+.mys-page .mys-gear-owner .mys-btn{min-width:0}
+.mys-page[data-mys-theme=furina] .mys-gs{background:linear-gradient(140deg,#ffffff9e,transparent);box-shadow:none;border:none;padding:12px 0}
+.mys-page[data-mys-theme=furina] .mys-gs h2{font-family:Georgia,'Songti SC',serif}
+.mys-page[data-mys-theme=furina] :is(.mys-gs-summary,.mys-talent-band,.mys-hero-banner){border-radius:var(--mys-radius);background:var(--mys-sea);color:#f6fcff;box-shadow:inset 0 0 0 1px #d6b26f99,0 4px 12px #24498812;gap:0}
+.mys-page[data-mys-theme=furina] :is(.mys-gs-summary,.mys-talent-band){padding-block:14px}
+.mys-page[data-mys-theme=furina] :is(.mys-gs-summary,.mys-talent-band)>*{background:none;color:inherit;border:0;border-radius:0;padding-block:2px}
+.mys-page[data-mys-theme=furina] :is(.mys-gs-summary,.mys-talent-band)>*+*{border-left:1px solid #ffe59f55}
+.mys-page[data-mys-theme=furina] :is(.mys-hero-banner,.mys-gs-summary,.mys-talent-band) strong{color:#ffe4a1}
+.mys-page[data-mys-theme=furina] .mys-gs-summary button:is(:hover,:focus-visible){outline:2px solid #ffe4a1;outline-offset:-2px}
+.mys-page[data-mys-theme=furina] .mys-hero-banner{position:relative;isolation:isolate;background:radial-gradient(circle at 85% 48%,#c4f5ff75 8%,#93d9ff4a 14%,#f7d68f99 14.2%,transparent 14.4% 18%,#8bdfff55 18.2%,transparent 18.6%),var(--mys-sea)}
+.mys-page[data-mys-theme=furina] .mys-hero-banner:before{content:'';position:absolute;inset:50% -10% -100% 20%;border-radius:50%;transform:rotate(-12deg);background:linear-gradient(#81eaff30,transparent);box-shadow:0 -1px #b5edff77,0 -8px #8abde226,0 -9px #ffdea080,0 -27px #a8daff14;z-index:-1}
+.mys-page[data-mys-theme=furina] .mys-hero-banner:after{content:'✦';position:absolute;top:14%;left:37%;color:#f8eac7;text-shadow:10cqi 3cqi #afe4ff,22cqi 7cqi #ffe9a1,31cqi -1cqi #d7f2ff,50cqi 5cqi white;opacity:.8;z-index:-1}
+.mys-page[data-mys-theme=furina] .mys-hero-banner .mys-avatar{margin-right:4%;filter:drop-shadow(0 4px 16px #8fdcff)}
+.mys-page[data-mys-theme=furina] .mys-character{border-radius:100px 100px 15px 15px;padding:5px 5px 0;box-shadow:0 4px 10px #162e580b;text-align:center}
+.mys-page .mys-arch{position:relative;aspect-ratio:1;border-radius:100% 100% 8px 8px;border:1px solid #ceb585;overflow:hidden;background:radial-gradient(circle at 50% 82%,#effdff,transparent 68%),linear-gradient(130deg,#1d4187,#43b3d8)}
+.mys-page .mys-arch:after{content:'✦';position:absolute;right:0;bottom:0;left:0;color:#ffdb84;line-height:13px;background:linear-gradient(transparent,#1135708f);border-bottom:2px solid #e7c577}
+.mys-page[data-mys-theme=furina] .mys-gear-card{background:linear-gradient(125deg,#fff,#f4f9ff);box-shadow:0 3px 12px #1746890b}
+.mys-page[data-mys-theme=furina] .mys-gear-card .mys-avatar{background:linear-gradient(145deg,#d6f1ff,#f4f9ff);border:1px solid #dfc99b}
+.mys-page[data-mys-theme=furina] .mys-gear-owner{border-color:#e5d4af}
+.mys-page[data-mys-theme=breeze] :is(.mys-roster-grid,.mys-roster-preview){grid-template-columns:repeat(auto-fill,minmax(min(46%,171px),1fr));gap:14px}
+.mys-page[data-mys-theme=breeze] :is(.mys-profile-title,.mys-hero-banner){background:linear-gradient(130deg,#dcf5e7,color-mix(in srgb,var(--tone,#95ead6) 42%,white));padding:12px 16px;border-radius:var(--mys-radius)}
+.mys-page .mys-plate{position:relative;display:grid;justify-items:center;aspect-ratio:1.24;background:radial-gradient(circle at 65% 70%,#fff9 35%,transparent 35.5%),linear-gradient(145deg,#fff8,transparent),color-mix(in srgb,var(--tone,#abe8d7) 54%,white)}
+.mys-page .mys-plate .mys-avatar{width:80%}
+.mys-page .mys-plate .mys-tag{position:absolute;bottom:8px;left:8px;background:#ffffffde;padding:3px 8px;border-radius:16px}
+.mys-page[data-mys-theme=breeze] .mys-gear-card{background:#f5fbf7;padding:17px;gap:13px}
+.mys-page[data-mys-theme=breeze] .mys-gear-card .mys-avatar{border-radius:50%;background:#d9f3e8}
+.mys-page[data-mys-theme=starlight] :is(.mys-roster-grid,.mys-roster-preview){grid-template-columns:repeat(auto-fill,minmax(min(46%,182px),1fr))}
+.mys-page[data-mys-theme=starlight] .mys-gs .mys-tag{background:#383354;color:#efeaff}
+.mys-page[data-mys-theme=starlight] .mys-character{isolation:isolate;justify-content:flex-end;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--tone,#b193ef) 50%,#332954),#151935 80%);padding-top:74%}
+.mys-page[data-mys-theme=starlight] .mys-character .mys-avatar{position:absolute;inset:0;height:auto;aspect-ratio:1;z-index:-1}
+.mys-page .mys-portrait-caption{padding-top:38px;background:linear-gradient(transparent,#101129ef 36%)}
+.mys-page .mys-portrait-caption .mys-character-info{color:#edebff;text-shadow:0 1px 4px #0f1135}
+.mys-page .mys-portrait-caption .mys-tag{background:#383354}
+.mys-page[data-mys-theme=starlight] .mys-hero-banner{background:linear-gradient(125deg,#171930 20%,#43376a,color-mix(in srgb,var(--tone,#aa95f7) 43%,#141328))}
+.mys-page[data-mys-theme=starlight] .mys-hero-banner .mys-avatar{transform:scale(1.26);margin-right:6%}
+.mys-page[data-mys-theme=starlight] .mys-gear-card{background:radial-gradient(ellipse at top left,#483b695c,transparent 66%),#14172d}
+.mys-page[data-mys-theme=starlight] .mys-gear-card[data-stars='5']{border-top:2px solid #dfbc8a}
+.mys-page[data-mys-theme=starlight] .mys-gear-card .mys-gs-item .mys-avatar{width:65px;height:65px;background:radial-gradient(#c6a3ff69,transparent 72%);filter:drop-shadow(0 2px 5px #b89bff66)}
+.mys-page[data-mys-theme=compact] :is(.mys-gs-grid,.mys-roster-grid,.mys-roster-preview,.mys-equipped){grid-template-columns:minmax(0,1fr);gap:4px}
+.mys-page[data-mys-theme=compact] :is(.mys-character,.mys-hero-banner,.mys-gear-line){padding:7px;display:flex;flex-direction:row;align-items:center;gap:9px;border-radius:6px}
+.mys-page[data-mys-theme=compact] :is(.mys-character,.mys-hero-banner,.mys-gear-line) .mys-avatar{width:36px;height:36px;font-size:15px;border-radius:7px;background:var(--mys-soft)}
+.mys-page[data-mys-theme=compact] .mys-character-info{padding:0;gap:1px}
+.mys-page .mys-gear-line{flex-wrap:wrap}.mys-page .mys-gear-line>.mys-gs-item{flex:1 1 175px}
+.mys-page .mys-gear-line .mys-gear-owner{margin:0 0 0 auto;border:none;padding:0}
+.mys-page[data-mys-theme=compact] :is(.mys-gs-summary,.mys-gs-stats){display:flex;flex-wrap:wrap;gap:5px}
+.mys-page[data-mys-theme=compact] :is(.mys-gs-summary,.mys-gs-stats)>*{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px}
+.mys-page[data-mys-theme=compact] :is(.mys-gs-summary,.mys-gs-stats) strong{font-size:15px}
+@container mys (width > 715px){
+  .mys-page .mys-loadout{grid-template-columns:minmax(0,1.8fr) minmax(210px,1fr)}
+  .mys-page[data-mys-theme=compact] :is(.mys-gs-grid,.mys-roster-grid,.mys-roster-preview){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container mys (max-width:560px){
+  .mys-page .mys-gs-summary,.mys-page .mys-talent-band{gap:4px;font-size:12px}
+  .mys-page .mys-gs-summary>*{font-size:12px}
+  .mys-page .mys-character .mys-character-info{padding-inline:5px;font-size:11px}
+  .mys-page .mys-hero-banner{padding-block:9px}
+}
 .mys-character-info{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
 .mys-character-info strong{font-size:14px;color:var(--dsw-alias-label-primary)}
 .mys-character-info .mys-tag{margin-inline-start:6px}
@@ -214,11 +467,9 @@ window.__ModuleLoader__.load({
 .mys-plan-grid .mys-time{height:32px;font-size:13px;border-radius:8px;max-width:100%;font-variant-numeric:tabular-nums}
 .mys-plan-grid .mys-btn-ghost:disabled{display:none}
 .mys-plan-footer{padding-top:12px;border-top:1px solid var(--mys-line)}
-.mys-plan-footer .mys-list{gap:4px;flex:1 1 180px}
-.mys-plan-footer .mys-btn-primary{min-width:112px;border-radius:10px;position:relative;overflow:hidden}
-.mys-plan-footer .mys-btn-primary[aria-busy=true]:after{content:'';position:absolute;inset:auto 0 0;height:3px;background:currentColor;animation:mys-running 1.4s ease-in-out infinite}
+.mys-page .mys-launch[aria-busy=true]:after{content:'';position:absolute;inset:auto 0 0;height:3px;background:currentColor;animation:mys-running 1.4s ease-in-out infinite}
 @keyframes mys-running{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@media(prefers-reduced-motion:reduce){.mys-plan-footer .mys-btn-primary[aria-busy=true]:after{animation:none}}
+@media(prefers-reduced-motion:reduce){.mys-page .mys-launch[aria-busy=true]:after{animation:none}.mys-page :is(.mys-btn,.mys-switch,.mys-knob,.mys-row){transition:none}}
 .mys-record-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
 .mys-record-meta{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
 .mys-log-snapshot{display:flex;flex-direction:column;gap:4px;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l2)}
@@ -254,11 +505,236 @@ window.__ModuleLoader__.load({
   .mys-page-section,.mys-overview,.mys-disclosure{padding-inline:12px;border-radius:12px}
   .mys-choices{grid-template-columns:minmax(0,1fr);gap:7px}
   .mys-choices .mys-row{padding:8px 10px}
-  .mys-plan-footer .mys-btn-primary{flex-grow:1}
   .mys-game-table th,.mys-game-table td{padding:8px 3px}
   .mys-game-table .mys-game-icon{float:none;display:block;margin:0 0 5px;width:24px;height:24px}
   .mys-game-table span.mys-status{padding-inline:4px}
   .mys-game-table thead th:first-child{width:34%}
+}
+/* The shell includes the rail; 'mys' measures only the usable content area. */
+.mys-page[data-mys-theme]{padding:0 0 30px;overflow-anchor:none;font-size:14px;line-height:1.5;--mys-gutter:clamp(12px,2.8cqi,32px);--mys-gap:clamp(12px,1.7cqi,22px);--mys-radius:16px}
+.mys-page[data-mys-theme]>.mys-journal{max-width:1240px;min-width:0}
+.mys-page[data-mys-theme] :is(.mys-body,.mys-content,.mys-mast,.mys-dashboard,.mys-agenda,.mys-projects,.mys-page-section,.mys-disclosure,.mys-overview,.mys-journal-nav,.mys-choices .mys-row){box-sizing:border-box;min-width:0}
+.mys-page:is([data-mys-theme=furina],[data-mys-theme=breeze],[data-mys-theme=starlight]){
+  --dsw-alias-label-primary:var(--mys-ink);--dsw-alias-label-secondary:var(--mys-sub);--dsw-alias-label-tertiary:var(--mys-sub);
+  --dsw-alias-bg-base:var(--mys-paper);--dsw-alias-bg-layer-1:var(--mys-card);--dsw-alias-bg-layer-2:var(--mys-paper);
+  --dsw-alias-border-l1:var(--mys-edge);--dsw-alias-border-l2:var(--mys-edge);--dsw-alias-border-l3:var(--mys-edge);
+  --dsw-alias-brand-primary:var(--mys-accent);--dsw-alias-button-primary-fill:var(--mys-solid);--dsw-alias-button-primary-hover:var(--mys-solid);
+  --dsw-alias-label-primary-foreground:white;--dsw-alias-state-warn-label:var(--mys-warn);--dsw-alias-switch-thumb:white;
+  --dsw-alias-border-selected:var(--mys-edge);--dsw-alias-state-success-primary:var(--mys-good);--dsw-alias-state-error-primary:var(--mys-bad);
+  --dsw-alias-state-warn-primary:var(--mys-warn);--dsw-alias-state-warn-secondary:color-mix(in srgb,var(--mys-warn) 35%,transparent);
+  --dsw-alias-state-error-secondary:color-mix(in srgb,var(--mys-bad) 35%,transparent);
+  color:var(--mys-ink);background:var(--mys-paper);color-scheme:light
+}
+.mys-page[data-mys-theme=furina]{--mys-ink:#152f55;--mys-sub:#506681;--mys-edge:#d1e2f3;--mys-card:#fdfeff;--mys-paper:#eaf4ff;--mys-solid:#225aaa;--mys-accent:#215da5;--mys-warn:#915700;--mys-good:#006f6b;--mys-bad:#b22942}
+.mys-page[data-mys-theme=breeze]{--mys-ink:#163f36;--mys-sub:#49675f;--mys-edge:#d7e7df;--mys-card:white;--mys-paper:#f2f8f4;--mys-solid:#167764;--mys-accent:#116956;--mys-warn:#87501a;--mys-good:#067257;--mys-bad:#ae3040;--mys-radius:21px}
+.mys-page[data-mys-theme=starlight]{--mys-ink:#f3f1ff;--mys-sub:#c1c0db;--mys-edge:#3c405d;--mys-card:#20243f;--mys-paper:#13162b;--mys-solid:#6751c5;--mys-accent:#c6b4ff;--mys-warn:#ffd184;--mys-good:#6be7ca;--mys-bad:#ff9da7;--mys-radius:14px}
+.mys-page[data-mys-theme=starlight]{color-scheme:dark;background:radial-gradient(ellipse at top left,#292344,transparent 70%),var(--mys-paper)}
+.mys-page[data-mys-theme=compact]{--mys-gap:10px;--mys-radius:9px;--mys-gutter:clamp(10px,2cqi,22px);--mys-solid:var(--dsw-alias-button-primary-fill,#2859b1);background:var(--dsw-alias-bg-base)}
+.mys-page[data-mys-theme] .mys-dialog{border:1px solid var(--mys-line);border-radius:var(--mys-radius);border-top:3px solid var(--mys-brand);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}
+.mys-page[data-mys-theme] .mys-dialog-title{color:var(--mys-brand)}
+.mys-page[data-mys-theme] .mys-appearance-head{flex-wrap:wrap}
+.mys-page[data-mys-theme] .mys-btn{max-width:100%;white-space:normal;height:auto;min-height:34px;padding-block:5px;overflow-wrap:anywhere;transition:none}
+.mys-page[data-mys-theme] .mys-btn-sm{min-height:28px;padding-block:4px}
+.mys-page[data-mys-theme] .mys-btn-outline{border-color:var(--mys-line)}
+.mys-page[data-mys-theme] .mys-btn-primary{background:var(--mys-solid);color:white}
+.mys-page[data-mys-theme] .mys-btn-primary:hover:enabled{filter:brightness(1.1)}
+.mys-page[data-mys-theme] :is(button,summary,select,input,h2):focus-visible{outline:2px solid var(--mys-brand);outline-offset:2px}
+.mys-page[data-mys-theme] .mys-switch{background:var(--dsw-alias-border-selected,#98a5b6)}
+.mys-page[data-mys-theme] .mys-switch[aria-checked=true]{background:var(--mys-solid)}
+.mys-page[data-mys-theme] .mys-knob{background:var(--dsw-alias-switch-thumb,#fff)}
+.mys-page .mys-body,.mys-page .mys-content,.mys-page .mys-dashboard,.mys-page .mys-agenda,.mys-page .mys-projects{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--mys-gap)}
+.mys-page .mys-body{position:relative;margin:0 var(--mys-gutter);padding-top:var(--mys-gap)}
+.mys-page .mys-content{container:mys / inline-size}
+.mys-page .mys-mast{position:relative;isolation:isolate;overflow:hidden;color:#f4fdff;padding:20px calc(var(--mys-gutter) * 1.4) 62px;background:radial-gradient(ellipse at 70% 110%,#299ed6,transparent 62%),linear-gradient(120deg,#10224f,#1b4386 58%,#14265c)}
+.mys-page .mys-artwork{position:absolute;pointer-events:none;z-index:-1;inset:0;overflow:hidden}
+.mys-page .mys-scene{position:absolute;top:50%;right:0;transform:translateY(-50%);width:max(63%,610px);height:auto;max-width:none;mask-image:linear-gradient(to right,transparent,#000 27%)}
+.mys-page .mys-mast[data-short=true]{padding-bottom:52px}
+.mys-page .mys-mast[data-short=true] .mys-scene{opacity:.45;transform:translateY(-36%)}
+.mys-page .mys-page-head{flex-wrap:nowrap;gap:8px}
+.mys-page .mys-brand{display:flex;gap:10px;align-items:center;font-family:Georgia,'Songti SC',serif}
+.mys-page .mys-brand>svg,.mys-page .mys-gear>svg{flex:none}
+.mys-page .mys-brand .mys-page-title{font-size:20px;line-height:1.25;letter-spacing:.01em;color:inherit}
+.mys-page .mys-brand small{display:block;font-size:10px;font-weight:600;letter-spacing:.35em;color:#c8efff}
+.mys-page .mys-mast .mys-gear,.mys-page .mys-hero-actions .mys-btn-outline{border:1px solid #d8f0ff7a;background:#0f2355b3;color:inherit;min-height:34px;padding-inline:14px;border-radius:30px}
+.mys-page .mys-mast button:focus-visible{outline-color:currentColor}
+.mys-page .mys-mast .mys-gear:hover:enabled,.mys-page .mys-hero-actions .mys-btn-outline:hover:enabled{background:#173e78}
+.mys-page .mys-hero{margin:clamp(22px,3.5cqi,44px) 0 0 1cqi;width:54%;display:grid;gap:20px}
+.mys-page .mys-hero-copy{display:grid;gap:9px;min-width:0}
+.mys-page .mys-date{font-size:12px;font-weight:600;letter-spacing:.14em;color:#c4ecff}
+.mys-page .mys-date:before{content:'✦';margin-right:9px;color:#ffe7a6}
+.mys-page .mys-account{flex-wrap:nowrap;gap:11px}
+.mys-page .mys-account .mys-avatar{width:38px;height:38px;color:inherit;box-shadow:0 0 0 2px currentColor}
+.mys-page .mys-account-name{font-size:clamp(22px,3.25cqi,39px);font-weight:650;line-height:1.3;letter-spacing:.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mys-page .mys-hero-meta,.mys-page .mys-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;font-size:13px;line-height:1.5;font-weight:500}
+.mys-page .mys-hero-meta span+span:before{content:'·';margin-right:12px}
+.mys-page .mys-hero-actions #mys-run-hint{flex-basis:100%;font-size:12px}
+.mys-page .mys-hero-actions .mys-launch{position:relative;overflow:hidden;min-width:152px;min-height:44px;padding:9px 20px;font-size:15px;font-weight:650;gap:9px;border-radius:24px;box-shadow:0 5px 16px #071f4526}
+.mys-page .mys-launch:before{content:'✓';line-height:14px;font-size:11px;border:1px solid currentColor;border-radius:50%;width:14px}
+.mys-page .mys-launch:disabled{opacity:.75;box-shadow:none}
+.mys-page .mys-journal-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:4px;min-width:0}
+.mys-page .mys-journal-nav button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:42px;min-width:0;padding:7px 3px;font:inherit;font-size:13px;line-height:1.35;font-weight:550;color:var(--dsw-alias-label-secondary);border:1px solid transparent;border-radius:10px;cursor:pointer;background:none;overflow-wrap:anywhere}
+.mys-page .mys-journal-nav svg{flex:none}
+.mys-page .mys-journal-nav button:hover{background:var(--mys-soft)}
+.mys-page .mys-journal-nav button[aria-pressed=true]{color:white;background:var(--mys-solid);font-weight:700}
+.mys-page .mys-journal-nav button:focus-visible{outline-offset:-2px;outline:2px solid currentColor}
+.mys-page .mys-dashboard{align-items:start}
+.mys-page .mys-projects{gap:9px}
+.mys-page .mys-dashboard :is(.mys-page-section,.mys-overview),.mys-page .mys-disclosure{border-radius:var(--mys-radius)}
+.mys-page .mys-dashboard h2{font-size:17px}
+.mys-page .mys-dashboard .mys-card-head-text{flex-direction:column;gap:3px}
+.mys-page .mys-choices{grid-template-columns:minmax(0,1fr);gap:0}
+.mys-page .mys-choices .mys-row{padding:10px 0;border:none;border-bottom:1px solid var(--mys-line);border-radius:0;background:transparent;gap:12px;transition:none}
+.mys-page .mys-choices .mys-row:last-child{border-bottom:0}
+.mys-page .mys-choices .mys-row:hover:not(:has(:disabled)){background:var(--mys-soft)}
+.mys-page .mys-choices .mys-row-title{font-weight:620;font-size:13px}
+.mys-page .mys-choices .mys-game-icon{width:39px;height:39px;border-radius:12px}
+.mys-page .mys-project-record{display:flex;gap:10px;align-items:center;max-width:40%;min-width:0;font-size:12px;text-align:end;color:var(--dsw-alias-label-secondary)}
+.mys-page .mys-project-record .mys-status{padding:3px 8px;border-radius:8px;background:color-mix(in srgb,currentColor 8%,transparent)}
+.mys-page .mys-project-record .mys-status:not([data-outcome]),.mys-page .mys-project-record .mys-status[data-outcome=none]{background:transparent;padding:0;font-size:11px}
+.mys-page .mys-project-time{font-variant-numeric:tabular-nums;font-size:11px}
+.mys-page .mys-history{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:0 4px;font-size:12px;color:var(--dsw-alias-label-secondary)}
+.mys-page .mys-history .mys-btn{flex:none;max-width:46%;border:none;color:var(--mys-brand);font-weight:600;padding-inline:4px}
+.mys-page .mys-history .mys-btn:after{content:'›';font-size:17px}
+.mys-page .mys-agenda{gap:13px}
+.mys-page .mys-agenda .mys-plan-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+.mys-page .mys-agenda .mys-plan-grid>.mys-row{padding-left:0;border:none;align-items:center}
+.mys-page .mys-agenda .mys-list{background:var(--mys-soft);border-radius:12px;padding:12px;gap:7px;min-width:0}
+.mys-page .mys-agenda .mys-row-label{gap:2px}
+.mys-page .mys-agenda .mys-window{gap:6px}
+.mys-page .mys-agenda .mys-time{font-size:15px;font-weight:650;background:var(--dsw-alias-bg-layer-1);color:var(--mys-brand);min-width:0;flex:1 1 85px;padding:2px 5px;height:36px}
+.mys-page .mys-overview{display:flex;justify-content:start;align-items:center;gap:12px;background:linear-gradient(136deg,#122957,#244e9a 62%,#2f9ac4);color:#fff;border:0;position:relative;overflow:hidden;font-size:12px}
+.mys-page .mys-medal{display:grid;place-items:center;width:35px;height:35px;flex:none;border-radius:50%;background:linear-gradient(160deg,#fff6ce,#ffc765);color:#795625;font:bold 17px Georgia,serif;outline:1px solid #f7da84;outline-offset:2px;box-shadow:inset 0 0 0 3px #fff5c6,inset 0 0 0 4px #b7833b}
+.mys-page .mys-coin-total{display:grid;gap:3px}
+.mys-page .mys-coin-total strong{font-weight:750;font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}
+.mys-page .mys-coin-at{margin-left:auto;font-size:11px;max-width:48%}
+.mys-page[data-mys-theme=furina] :is(.mys-brand,.mys-account-name,.mys-dashboard h2){font-family:Georgia,'Songti SC','STSong',serif}
+.mys-page[data-mys-theme=furina] .mys-launch{color:#143564;background:linear-gradient(170deg,#fff,#d3f4ff);border:1px solid white;outline:1px solid #d4f8ff7d;outline-offset:2px}
+.mys-page[data-mys-theme=furina] .mys-launch:focus-visible{outline:3px solid #ffdc94}
+.mys-page[data-mys-theme=furina] .mys-launch:not([aria-busy=true]):after{content:'›';font-size:23px;margin-left:5px}
+.mys-page[data-mys-theme=furina] .mys-body{margin-top:-29px;padding:0}
+.mys-page[data-mys-theme=furina] .mys-journal-nav{padding:7px;border-radius:16px;border:1px solid #dcebf9;background:linear-gradient(white,#f6fcff);box-shadow:0 5px 16px #1436651c}
+.mys-page[data-mys-theme=furina] .mys-journal-nav button[aria-pressed=true]{background:linear-gradient(115deg,#1c418b,#2462ba 65%,#1a91c7);box-shadow:0 2px 9px #2964b04a}
+.mys-page[data-mys-theme=furina] .mys-page-section h2:before{width:9px;height:9px;transform:rotate(45deg);border-radius:0;border:2px solid white;background:linear-gradient(125deg,#8ae7ff,#2868ba);outline:1px solid #51a3d2;vertical-align:1px;margin:0 12px 0 2px}
+.mys-page[data-mys-theme=furina] .mys-overview:after{content:'';position:absolute;inset:48% -15% -100% 25%;border:1px solid #ffffff4d;box-shadow:0 -9px 0 -8px #ffe4a0;border-radius:50%;transform:rotate(-15deg);pointer-events:none}
+.mys-page[data-mys-theme=breeze] .mys-mast{background:linear-gradient(130deg,#eafbf0,#c9f0e3 60%,#a6e2dd);color:var(--mys-ink);padding-bottom:34px}
+.mys-page[data-mys-theme=breeze] .mys-scene{top:auto;bottom:0;transform:none}
+.mys-page[data-mys-theme=breeze] .mys-mast[data-short=true] .mys-scene{transform:translateY(36%)}
+.mys-page[data-mys-theme=breeze] :is(.mys-date,.mys-date:before){color:var(--mys-brand)}
+.mys-page[data-mys-theme=breeze] .mys-mast .mys-btn-outline{background:#f6fffbeb;border-color:#9ac9be;color:var(--mys-brand)}
+.mys-page[data-mys-theme=breeze] .mys-mast .mys-btn-outline:hover:enabled{background:white}
+.mys-page[data-mys-theme=breeze] .mys-journal-nav{border-bottom:1px solid var(--mys-line)}
+.mys-page[data-mys-theme=breeze] .mys-journal-nav button[aria-pressed=true]{background:none;border-bottom:3px solid var(--mys-brand);color:var(--mys-brand);border-radius:0}
+.mys-page[data-mys-theme=breeze] .mys-projects{background:white;border-radius:var(--mys-radius);border:1px solid var(--mys-line);padding:4px 4px 14px;gap:0}
+.mys-page[data-mys-theme=breeze] .mys-projects .mys-page-section{border:none;box-shadow:none}
+.mys-page[data-mys-theme=breeze] .mys-history{margin-inline:10px;padding:10px;background:#edf8f3;border-radius:13px}
+.mys-page[data-mys-theme=breeze] .mys-overview{background:linear-gradient(110deg,#17665b,#318571)}
+.mys-page[data-mys-theme=breeze] .mys-choices .mys-row{padding-block:14px}
+.mys-page[data-mys-theme=starlight] .mys-mast{background:radial-gradient(ellipse at 85% 36%,#5d4287,transparent 66%),linear-gradient(120deg,#1c1c40,#342255);padding-bottom:32px}
+.mys-page[data-mys-theme=starlight] .mys-date{color:#eed5ff}
+.mys-page[data-mys-theme=starlight] .mys-gear{background:#1b1739ad;border-color:#bdb4ec88}
+.mys-page[data-mys-theme=starlight] .mys-launch{color:#261847;background:linear-gradient(110deg,#e7ddff,#cab4ff);border-radius:10px}
+.mys-page[data-mys-theme=starlight] .mys-segments{display:flex;gap:4px;width:min(100%,300px)}
+.mys-page[data-mys-theme=starlight] .mys-segments i{flex:1;height:6px;background:#686080;border-radius:3px}
+.mys-page[data-mys-theme=starlight] .mys-segments i[data-done=true]{background:linear-gradient(90deg,#af9eff,#eedfff);box-shadow:0 0 9px #c6b4ff66}
+.mys-page[data-mys-theme=starlight] .mys-journal-nav{padding:6px;border-radius:14px;background:#1d203b;border:1px solid var(--mys-line)}
+.mys-page[data-mys-theme=starlight] .mys-journal-nav button[aria-pressed=true]{background:linear-gradient(105deg,#6151b5,#413770);border-color:#a796fe}
+.mys-page[data-mys-theme=starlight] .mys-choices{gap:9px}
+.mys-page[data-mys-theme=starlight] .mys-choices .mys-row{border:1px solid var(--mys-line);background:#191d35;border-radius:12px;padding:11px;display:grid;grid-template-columns:39px minmax(0,1fr) 17px;gap:8px}
+.mys-page[data-mys-theme=starlight] .mys-choices .mys-row-label{grid-column:2/-1}
+.mys-page[data-mys-theme=starlight] .mys-choices .mys-row:has(:checked){background:#292947;border-color:#7565aa}
+.mys-page[data-mys-theme=starlight] .mys-choices .mys-project-record{grid-column:1/3;max-width:none;text-align:start;justify-content:space-between}
+.mys-page[data-mys-theme=starlight] .mys-overview{background:linear-gradient(110deg,#3c345f,#252643);border:1px solid #7565aa}
+.mys-page[data-mys-theme=compact] .mys-mast{background:var(--dsw-alias-bg-layer-1);color:inherit;padding:14px var(--mys-gutter);border-bottom:1px solid var(--mys-line)}
+.mys-page[data-mys-theme=compact] .mys-brand{font-family:inherit}
+.mys-page[data-mys-theme=compact] .mys-brand .mys-page-title{font-size:17px}
+.mys-page[data-mys-theme=compact] .mys-brand svg{width:22px;height:24px;color:var(--mys-brand)}
+.mys-page[data-mys-theme=compact] .mys-mast .mys-btn-outline{color:var(--mys-brand);border:1px solid var(--mys-line);background:var(--mys-soft);border-radius:7px;min-height:28px}
+.mys-page[data-mys-theme=compact] .mys-hero{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;width:auto;margin:12px 0 0;font-size:12px}
+.mys-page[data-mys-theme=compact] .mys-hero-copy{gap:3px;max-width:100%}
+.mys-page[data-mys-theme=compact] :is(.mys-date,.mys-medal,.mys-launch:before,.mys-account .mys-avatar){display:none}
+.mys-page[data-mys-theme=compact] .mys-account-name{font-size:16px}
+.mys-page[data-mys-theme=compact] .mys-hero-meta{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.mys-page[data-mys-theme=compact] .mys-overview{padding:0;gap:6px;background:none;color:inherit;border-radius:0;box-shadow:none}
+.mys-page[data-mys-theme=compact] .mys-coin-total strong{font-size:15px}
+.mys-page[data-mys-theme=compact] .mys-coin-at{max-width:175px}
+.mys-page[data-mys-theme=compact] .mys-compact-schedule{display:grid;gap:2px;flex:1 1 135px}
+.mys-page[data-mys-theme=compact] .mys-hero-actions .mys-launch{min-height:33px;min-width:0;box-shadow:none;font-size:13px;padding:5px 14px;border-radius:7px}
+.mys-page[data-mys-theme=compact] .mys-journal-nav button{min-height:33px;border-radius:6px;font-size:12px}
+.mys-page[data-mys-theme=compact] .mys-page-section{padding:11px 14px;gap:8px;border-radius:var(--mys-radius);box-shadow:none}
+.mys-page[data-mys-theme=compact] .mys-dashboard h2{font-size:14px}
+.mys-page[data-mys-theme=compact] .mys-choices .mys-row{padding:6px 0;gap:8px;display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,40%) 18px}
+.mys-page[data-mys-theme=compact] .mys-choices .mys-game-icon{width:24px;height:24px;border-radius:6px}
+.mys-page[data-mys-theme=compact] .mys-project-record{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,45%);gap:4px}
+.mys-page[data-mys-theme=compact] .mys-project-record .mys-status{padding:1px 3px}
+.mys-page[data-mys-theme=compact] .mys-choices .mys-row-label{flex-direction:row;flex-wrap:wrap;gap:0 8px;align-items:center}
+@container mys-shell (min-width:840px){
+  .mys-page[data-mys-theme=starlight] .mys-body{grid-template-columns:clamp(138px,15cqi,180px) minmax(0,1fr);align-items:start}
+  .mys-page[data-mys-theme=starlight] .mys-journal-nav{grid-template-columns:minmax(0,1fr);position:sticky;top:12px;gap:7px;padding:10px}
+  .mys-page[data-mys-theme=starlight] .mys-journal-nav button{justify-content:flex-start;gap:11px;padding:10px}
+}
+@container mys (width > 715px){
+  .mys-page .mys-dashboard{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}
+  .mys-page[data-mys-theme=starlight] .mys-dashboard{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}
+}
+@container mys (min-width:510px){
+  .mys-page[data-mys-theme=starlight] .mys-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mys-page[data-mys-theme=starlight] .mys-choices [data-community]{grid-column:auto}
+}
+@container mys-shell (max-width:860px){
+  .mys-page .mys-scene{width:76%;right:-6%}
+  .mys-page .mys-hero{margin-left:0;width:58%}
+  .mys-page .mys-hero-meta{font-size:12px;gap:6px}
+  .mys-page .mys-hero-meta span+span:before{margin-right:6px}
+  .mys-page .mys-journal-nav button{flex-direction:column;gap:4px;font-size:12px}
+  .mys-page[data-mys-theme=furina] .mys-body{margin-top:-33px}
+  .mys-page[data-mys-theme=starlight] .mys-journal-nav button{flex-direction:row}
+}
+@container mys-shell (max-width:715px){
+  .mys-page[data-mys-theme=furina] .mys-scene{mask-image:linear-gradient(to right,transparent 18%,#000 54%),linear-gradient(to bottom,transparent,#000 15%,#000 84%,transparent);mask-composite:intersect}
+  .mys-page .mys-scene{width:88%;right:-13%;mask-image:linear-gradient(to right,transparent,#000 44%)}
+  .mys-page[data-mys-theme=starlight] .mys-journal-nav button{flex-direction:column}
+  .mys-page .mys-hero-actions .mys-launch{min-width:115px;font-size:13px;min-height:38px;padding:6px 13px}
+  .mys-page .mys-hero-copy{gap:7px}
+}
+@container mys-shell (max-width:560px){
+  .mys-page .mys-mast{padding:16px 18px 55px}
+  .mys-page .mys-scene{width:410px;right:calc(18% - 145px);top:56%;mask-image:linear-gradient(to right,transparent 17%,#000 55%)}
+  .mys-page[data-mys-theme=breeze] .mys-scene{right:calc(18% - 135px)}
+  .mys-page .mys-brand{gap:6px}.mys-page .mys-brand svg{width:25px;height:28px}
+  .mys-page .mys-brand .mys-page-title{font-size:16px}.mys-page .mys-brand small{font-size:8px}
+  .mys-page .mys-mast .mys-gear{padding-inline:10px;font-size:12px}
+  .mys-page .mys-hero{width:64%;gap:16px;margin-top:26px}
+  .mys-page .mys-date{font-size:11px;letter-spacing:.08em}
+  .mys-page .mys-account{gap:6px}.mys-page .mys-account .mys-avatar{width:24px;height:24px}
+  .mys-page .mys-account-name{font-size:clamp(17px,5.25cqi,24px)}
+  .mys-page .mys-hero-meta{font-size:11px}
+  .mys-page[lang=en-US] .mys-journal-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mys-page[lang=en-US] .mys-journal-nav button{font-size:11px;flex-direction:row;gap:3px;min-height:36px}
+  .mys-page[lang=en-US] .mys-hero-meta span+span:before{display:none}
+  .mys-page[lang=en-US] .mys-hero-meta{align-items:start;flex-direction:column;gap:3px}
+  .mys-page[lang=en-US] .mys-journal-nav svg{width:14px;height:14px}
+  .mys-page[lang=en-US] .mys-hero-meta span{max-width:100%}
+  .mys-page .mys-journal-nav{gap:1px}
+  .mys-page .mys-journal-nav button{font-size:11px;padding:7px 1px;gap:3px;border-radius:7px}
+  .mys-page[data-mys-theme=furina] .mys-journal-nav,.mys-page[data-mys-theme=starlight] .mys-journal-nav{padding:4px}
+  .mys-page .mys-choices .mys-row{gap:8px}
+  .mys-page .mys-dashboard .mys-project-record{max-width:30%;flex-direction:column;gap:3px}
+  .mys-page[data-mys-theme=starlight] .mys-dashboard .mys-project-record{max-width:none;flex-direction:row}
+  .mys-page[data-mys-theme=compact] .mys-dashboard .mys-project-record{max-width:none;grid-template-columns:minmax(0,1fr)}
+  .mys-page[data-mys-theme=compact] .mys-choices .mys-row{grid-template-columns:24px minmax(0,1fr) minmax(0,28%) 18px}
+  .mys-page .mys-overview{gap:9px;padding:15px}
+  .mys-page[data-mys-theme=compact] .mys-hero{gap:10px;justify-content:space-between}
+  .mys-page[data-mys-theme=compact] .mys-journal-nav svg{display:none}
+}
+@container mys-shell (max-width:375px){
+  .mys-page .mys-mast{padding-inline:13px}.mys-page .mys-mast .mys-gear{padding-inline:7px}
+  .mys-page .mys-brand .mys-page-title{font-size:14px}
+  .mys-page .mys-scene{width:344px;right:-64px}
+  .mys-page .mys-hero{width:67%}
+  .mys-page .mys-journal-nav button{font-size:10px}
+  .mys-page .mys-journal-nav svg{width:15px;height:15px}
+  .mys-page .mys-choices .mys-game-icon{width:32px;height:32px}
+  .mys-page .mys-coin-at{margin-left:0;max-width:100%}
 }
 .mys-badge{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;padding:6px 10px;border-radius:999px;font-size:12px;line-height:18px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-state-error-primary);border:1px solid var(--dsw-alias-state-error-secondary);pointer-events:auto}
 .mys-badge[data-tone=warn]{color:var(--dsw-alias-state-warn-label);border-color:var(--dsw-alias-state-warn-secondary)}
@@ -268,6 +744,16 @@ window.__ModuleLoader__.load({
 `
 
     const zh = {
+      pluginSettings: '插件配置', appearance: '外观', themeTitle: '界面主题', themeClose: '关闭配置', themeReset: '恢复默认',
+      themeHint: '配色与布局一起切换，选择后自动保存到当前配置档。',
+      themeLoading: '正在读取手记设置…', themeUpgrade: '当前宿主不支持切换主题。请升级插件宿主端。',
+      themeReadOnly: '界面主题只读。当前配置档无法编辑此设置。', themeLocked: '主题未保存。当前配置档已变为只读。',
+      themeFailed: '主题未保存。请检查配置后重新选择。', themeConflict: '主题已在其他窗口更改，本次未保存。请重新选择。',
+      themeUnconfirmed: '主题保存结果未确认，等待与宿主同步。',
+      theme_furina: '沫芒水镜 · 芙宁娜（默认）', theme_furina_desc: '深蓝水幕、悬浮导航与金边拱窗',
+      theme_breeze: '风色手记', theme_breeze_desc: '浅绿插画、横向导航与留白清单',
+      theme_starlight: '星轨夜航', theme_starlight_desc: '紫色星空、宽屏侧栏与双列卡片',
+      theme_compact: '极简工作台', theme_compact_desc: '紧凑页签与表格，不显示大幅插画',
       smsTitle: "短信登录米游社",
       smsHint: "仅支持中国大陆 +86 手机号。点击发送后才会请求短信；如遇风控，请在下方亲自完成官方验证。不会自动重发。",
       smsPhone: "手机号（+86）",
@@ -341,6 +827,7 @@ window.__ModuleLoader__.load({
       communityNoBalance: "尚无积分查询快照",
       communityOutcomeSuccess: "接口已接受",
       communityOutcomeCached: "本机已记录今日接口接受",
+      communityOutcomeRecorded: "本机已记录接口接受",
       communityOutcomeCaptcha: "待人工验证",
       communityOutcomeUnknown: "结果不明",
       communityOutcomeAuth: "社区凭据不可用",
@@ -457,6 +944,7 @@ window.__ModuleLoader__.load({
       riskList: '1) 每天只签一次，不要频繁手动补签。2) 保持固定的 device_id：本插件首次运行后不再更改，请不要删除状态文件。3) 不要在同一台机器上用同一个 DSH 反复登录多个账号。4) 触发验证码时先在米游社 App 内手动完成，不要连续重试。5) 网络出口尽量稳定，避免频繁更换 IP 或代理。',
       outcomeSigned: '成功',
       outcomeAlready: '今日已签到',
+      outcomeAlreadyRecorded: '已签到',
       outcomeNoRole: '无角色',
       outcomeCaptcha: '需验证',
       outcomeExpired: '登录失效',
@@ -480,17 +968,20 @@ window.__ModuleLoader__.load({
       badgeOpen: `在左侧栏「${APP_NAME}」中处理`,
       panel: APP_NAME,
       taskPanelTitle: APP_NAME,
-      checkinTab: '每日签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…',
+      dateLocale: 'zh-CN', welcomeBack: '欢迎回来，', welcome: '欢迎，旅行者', viewRecord: '查看记录',
+      gameToday: '今日游戏记录', lastBatch: '最近一轮', noBatch: '暂无记录', batchTime: '最近一轮开始时间',
+      checkinTab: '签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…',
       gsUpdate: '更新角色', gsUpdateDetails: '更新详情', gsLocal: '本地记录', gsRestore: '正在读取本地角色记录…',
       gsUnsaved: '本次更新未保存，刷新或重启后将丢失。请检查本地档案、磁盘空间和目录权限。',
       gsRefreshHint: '查看无需重新同步。要更新详情，请先点击「更新角色」。', gsStorage: '无法读写本地角色记录，请检查文件和目录权限。',
       gsRound: '本轮已读取 {n} / {total}，尚未保存', gsSaving: '正在保存详情…', gsRetained: '本轮详情不完整，已保留上次保存的装备。',
       gsRemaining: '已退出登录，但本地角色和装备记录清理失败。请检查目录权限。',
       gsOverview: '概览', gsCharacters: '角色', gsWeapons: '武器', gsArtifacts: '圣遗物', gsWishes: '祈愿',
+      gsKnownWeapons: '已知武器', gsKnownArtifacts: '已知圣遗物', gsPanel: '角色面板', gsNormal: '普通攻击', gsSkill: '元素战技', gsBurst: '元素爆发',
       gsAdventure: '冒险等级 {level}', gsElements: '元素分布', gsLevels: '等级分布', gsOwned: '已拥有角色', gsFive: '五星角色', gsFour: '四星角色',
       gsRarity: '按星级筛选', gsAllStars: '全部星级', gsLevel: '按等级筛选', gsAllLevels: '全部等级', gsSort: '角色排序',
       gsOrder: '默认顺序', gsByLevel: '等级优先', gsByStar: '星级优先', gsByFriend: '好感优先', gsStep: '首次同步角色后，点击「更新详情」读取天赋和装备。保存后重启可直接查看。',
-      gsCommunity: '大别野签到等待人工验证，请切回「每日签到」。',
+      gsCommunity: '大别野签到等待人工验证，请切回「{tab}」。',
       gsNoMatch: '没有匹配的记录，请调整筛选条件。', gsUnreported: '接口未提供 {n} 名角色的相关数据。', gsNoGear: '未装备',
       gsVerifyTitle: '原神详情同步需要人工验证', gsVerifyDetail: '请亲自完成验证。通过后仅恢复本批详情；后续批次需点击「继续同步」。',
       gsSync: '同步详情', gsContinue: '继续同步', gsStop: '停止', gsStopped: '已停止。若要重新读取详情，请先同步角色。', gsStale: '列表已更新或过期，请先重新同步角色。',
@@ -529,6 +1020,8 @@ window.__ModuleLoader__.load({
       wishStorage: '无法读写本地祈愿档案，请检查文件权限与空间。', wishExpired: '预览已失效，请重新选择文件。', wishClear: '清除此区服', wishSure: '确认清除', wishErased: '已清除此区服的祈愿记录。',
       wishWarn: '删除登录也会清除此账号所有区服的本地角色、装备及祈愿记录。', wishRemaining: '已退出登录，但本地祈愿档案清理失败。请检查目录权限。',
       wishScope: '仅统计导入记录 · UTC+8', wishUnknown: '有 {n} 条记录缺少星级，星级统计不完整。', wishLatest: '最近五星', wishTotal: '总抽数', wishPool: '祈愿类型',
+      wishIntervals: '最近五星间隔', wishDraws: '{n} 抽', wishDate: '日期', wishItem: '物品', wishGap: '间隔', wishRecords: '祈愿记录',
+      wishBasis: '按同池全部已导入记录计算，不推断保底。缺少上次五星或中途星级缺失时，间隔未知。',
       wish100: '新手祈愿', wish200: '常驻祈愿', wish301: '角色活动祈愿', wish302: '武器活动祈愿', wish500: '集录祈愿', wishPrev: '上一页', wishNext: '下一页', wishLoading: '正在读取本地档案…',
       rosterIntro: '手动读取当前账号的原神角色，不会触发签到。', rosterLogin: '请先登录米游社，再同步原神角色。',
       rosterServer: '原神区服', rosterChoose: '请选择区服', rosterSearch: '搜索角色', rosterFilter: '按元素筛选', rosterAll: '全部元素',
@@ -591,6 +1084,16 @@ window.__ModuleLoader__.load({
     }
 
     const en = {
+      pluginSettings: 'Plugin settings', appearance: 'Appearance', themeTitle: 'Theme', themeClose: 'Close settings', themeReset: 'Restore default',
+      themeHint: 'Colors and layout change together. Your choice is saved to this profile automatically.',
+      themeLoading: 'Loading journal settings…', themeUpgrade: 'Upgrade the plugin host to switch themes.',
+      themeReadOnly: 'The theme is read-only in this profile.', themeLocked: 'Theme not saved. This profile is now read-only.',
+      themeFailed: 'Theme not saved. Check your configuration and choose again.', themeConflict: 'Theme changed elsewhere. Your choice was not saved. Choose again.',
+      themeUnconfirmed: 'Theme save unconfirmed. Waiting to sync with the host.',
+      theme_furina: 'Furina (default)', theme_furina_desc: 'Ocean blues, floating tabs and gilded arches',
+      theme_breeze: 'Breeze', theme_breeze_desc: 'Soft greens, horizontal tabs and airy lists',
+      theme_starlight: 'Starlight', theme_starlight_desc: 'Violet skies, a sidebar on wide screens and paired cards',
+      theme_compact: 'Compact', theme_compact_desc: 'Slim tabs and dense tables without large illustrations',
       smsTitle: "Sign in to miHoYo by SMS",
       smsHint: "Mainland China +86 numbers only. SMS is requested only when you press Send. Complete any official verification below yourself. No automatic resend.",
       smsPhone: "Mobile number (+86)",
@@ -664,6 +1167,7 @@ window.__ModuleLoader__.load({
       communityNoBalance: "No coin snapshot yet",
       communityOutcomeSuccess: "Request accepted",
       communityOutcomeCached: "Acceptance recorded locally today",
+      communityOutcomeRecorded: "Acceptance recorded locally",
       communityOutcomeCaptcha: "Manual verification required",
       communityOutcomeUnknown: "Unknown result",
       communityOutcomeAuth: "Community credentials unavailable",
@@ -780,6 +1284,7 @@ window.__ModuleLoader__.load({
       riskList: '1) One run per day; avoid repeated manual retries. 2) Keep the device id stable: it never changes after first use, so do not delete the state file. 3) Do not sign several accounts in from the same device. 4) When a captcha appears, clear it in the miHoYo app instead of retrying. 5) Keep the network egress stable; avoid hopping IPs or proxies.',
       outcomeSigned: 'Signed',
       outcomeAlready: 'Already signed',
+      outcomeAlreadyRecorded: 'Already checked in',
       outcomeNoRole: 'No character',
       outcomeCaptcha: 'Needs verification',
       outcomeExpired: 'Session expired',
@@ -803,17 +1308,20 @@ window.__ModuleLoader__.load({
       badgeOpen: `Resolve it in the sidebar panel “${APP_NAME}”`,
       panel: APP_NAME,
       taskPanelTitle: APP_NAME,
-      checkinTab: 'Daily check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…',
+      dateLocale: 'en-US', welcomeBack: 'Welcome back, ', welcome: 'Welcome, Traveler', viewRecord: 'View records',
+      gameToday: 'Games recorded today', lastBatch: 'Last run', noBatch: 'No record', batchTime: 'Last run started',
+      checkinTab: 'Check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…',
       gsUpdate: 'Update characters', gsUpdateDetails: 'Update details', gsLocal: 'Local snapshot', gsRestore: 'Reading saved characters…',
       gsUnsaved: 'Update not saved. Refreshing or restarting will discard it. Check the archive, disk space and folder permissions.',
       gsRefreshHint: 'Browse saved data anytime. Select “Update characters” before updating details.', gsStorage: 'Cannot read or save characters. Check the archive and folder permissions.',
       gsRound: 'Current update: {n} / {total} read, not saved yet', gsSaving: 'Saving details…', gsRetained: 'Incomplete update. Previous equipment was kept.',
       gsRemaining: 'Signed out, but saved characters and equipment could not be deleted. Check folder permissions.',
       gsOverview: 'Overview', gsCharacters: 'Characters', gsWeapons: 'Weapons', gsArtifacts: 'Artifacts', gsWishes: 'Wishes',
+      gsKnownWeapons: 'Known weapons', gsKnownArtifacts: 'Known artifacts', gsPanel: 'Character stats', gsNormal: 'Normal Attack', gsSkill: 'Elemental Skill', gsBurst: 'Elemental Burst',
       gsAdventure: 'Adventure Rank {level}', gsElements: 'Elements', gsLevels: 'Levels', gsOwned: 'Characters owned', gsFive: '5-star characters', gsFour: '4-star characters',
       gsRarity: 'Filter by rarity', gsAllStars: 'All rarities', gsLevel: 'Filter by level', gsAllLevels: 'All levels', gsSort: 'Sort characters',
       gsOrder: 'Default order', gsByLevel: 'Highest level', gsByStar: 'Highest rarity', gsByFriend: 'Highest friendship', gsStep: 'Sync characters, then select “Update details” to save talents and equipment for your next visit.',
-      gsCommunity: 'Dabieye needs manual verification. Return to Daily check-in.',
+      gsCommunity: 'Dabieye needs manual verification. Return to {tab}.',
       gsNoMatch: 'No matching records. Try another filter.', gsUnreported: 'Data not reported for {n} character(s).', gsNoGear: 'Not equipped',
       gsVerifyTitle: 'Verify to sync Genshin details', gsVerifyDetail: 'Complete verification yourself to resume this batch only. Select “Continue sync” for later batches.',
       gsSync: 'Sync details', gsContinue: 'Continue sync', gsStop: 'Stop', gsStopped: 'Stopped. Sync characters again before reading details.', gsStale: 'The list changed or expired. Sync characters again.',
@@ -852,6 +1360,8 @@ window.__ModuleLoader__.load({
       wishStorage: 'Cannot access the local archive. Check disk space and permissions.', wishExpired: 'Preview expired. Choose the file again.', wishClear: 'Clear server', wishSure: 'Confirm deletion', wishErased: 'Wishes cleared for this server.',
       wishWarn: 'Deleting this login also deletes all saved characters, equipment and wishes for this account.', wishRemaining: 'Signed out, but local wishes could not be deleted. Check folder permissions.',
       wishScope: 'Imported records only · UTC+8', wishUnknown: '{n} records have no rarity. Star totals are incomplete.', wishLatest: 'Latest 5-star', wishTotal: 'Total wishes', wishPool: 'Wish type',
+      wishIntervals: 'Recent 5-star intervals', wishDraws: '{n} pulls', wishDate: 'Date', wishItem: 'Item', wishGap: 'Interval', wishRecords: 'Wish records',
+      wishBasis: 'All imported pulls in the same pool, not a pity estimate. Missing rarities or no previous 5-star leave an unknown interval.',
       wish100: 'Beginners’', wish200: 'Standard', wish301: 'Character event', wish302: 'Weapon event', wish500: 'Chronicled', wishPrev: 'Previous', wishNext: 'Next', wishLoading: 'Reading local archive…',
       rosterIntro: 'Read characters for this account on demand. This does not run check-in.', rosterLogin: 'Sign in to miHoYo to sync your characters.',
       rosterServer: 'Genshin server', rosterChoose: 'Choose a server', rosterSearch: 'Search characters', rosterFilter: 'Filter by element', rosterAll: 'All elements',
@@ -985,6 +1495,13 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function formatHeaderDate(locale, timeZone) {
+      const options = { month: 'long', day: 'numeric', weekday: 'long' }
+      const now = new Date()
+      try { return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(now) }
+      catch { return new Intl.DateTimeFormat(locale, options).format(now) }
+    }
+
     function formatTarget(value, timeZone) {
       if (typeof value !== 'number' || !Number.isFinite(value)) return null
       try {
@@ -1112,15 +1629,11 @@ window.__ModuleLoader__.load({
         : null
     }
 
-    function CommunityResults({ t, community = {} }) {
+    function communityRecord(t, community = {}) {
       const { uncertainAttempt } = community
-      const heading = (record) => h('th', { scope: 'row' }, h(GameIcon, { id: 'dabieye' }), t('communityItem'), record
-        ? h('small', { className: 'mys-game-meta' }, recordTime(record, COMMUNITY_ZONE, record.day, t)) : null)
-      if (community.captcha || community.verificationChecking) return h('tr', null,
-        heading(null),
-        h('td', null, h('span', { className: 'mys-status', 'data-outcome': 'captcha', role: 'status' }, t(community.verificationChecking ? 'communityVerifyChecking' : 'communityOutcomeCaptcha'))),
-        h('td', null, '—'))
-      const balanceText = coinSummary(t, community)
+      if (community.captcha || community.verificationChecking) return {
+        verifying: true, outcome: 'captcha', label: t(community.verificationChecking ? 'communityVerifyChecking' : 'communityOutcomeCaptcha'),
+      }
       // The host saves the marker before dispatch. A restart can leave an older result alongside it.
       const completedAt = community.lastResult?.finishedAt ?? community.lastResult?.results?.[0]?.at ?? community.lastResult?.at
       const newerAttempt = Number.isFinite(uncertainAttempt?.at) && uncertainAttempt.at > (completedAt ?? 0)
@@ -1146,9 +1659,19 @@ window.__ModuleLoader__.load({
         ?? (outcome === lastError?.code && Number.isFinite(lastError.at) ? lastError : null)
         ?? (outcome === 'unknown' && Number.isFinite(uncertainAttempt?.at) ? uncertainAttempt : null)
         ?? lastResult
+      // Dispatch may cross midnight after the batch starts. Prefer the actual community request day.
+      const cachedEarlier = outcome === 'cached-success' && !recordedToday(item?.day ? item : record, COMMUNITY_ZONE)
+      const label = t(cachedEarlier ? 'communityOutcomeRecorded' : outcomes[outcome] ?? 'communityOutcomeError')
+      return { outcome, label, record, captcha, unknown, runActive, verificationNote, accepted, note }
+    }
+
+    function CommunityResults({ t, community = {} }) {
+      const { outcome, label, verifying, record, captcha, unknown, runActive, verificationNote, accepted, note } = communityRecord(t, community)
+      const balanceText = verifying ? null : coinSummary(t, community)
       return h('tr', null,
-        heading(record),
-        h('td', null, h('span', { className: 'mys-status', 'data-outcome': outcome }, t(outcomes[outcome] ?? 'communityOutcomeError'))),
+        h('th', { scope: 'row' }, h(GameIcon, { id: 'dabieye' }), t('communityItem'), record
+          ? h('small', { className: 'mys-game-meta' }, recordTime(record, COMMUNITY_ZONE, record.day, t)) : null),
+        h('td', null, h('span', { className: 'mys-status', 'data-outcome': outcome, role: verifying ? 'status' : undefined }, label)),
         h('td', null,
           captcha ? h('div', { className: 'mys-status', 'data-outcome': 'captcha', role: 'status' }, t(verificationNote ?? (accepted ? 'communityBalanceRisk' : 'communityRisk'))) : null,
           unknown ? h('div', { className: 'mys-status', 'data-outcome': 'unknown', role: 'status' }, t(runActive ? 'communityPending' : 'communityUnknown')) : null,
@@ -1226,6 +1749,73 @@ window.__ModuleLoader__.load({
       return { markEdited, submit, observe, acceptSaved, view }
     }
 
+    const themeIds = ['furina', 'breeze', 'starlight', 'compact']
+    function readAppearance(value) {
+      if (!themeIds.includes(value?.theme)) return { theme: 'furina', canEdit: false, reason: value == null ? 'themeUpgrade' : 'themeReadOnly' }
+      return { theme: value.theme, canEdit: value.canEdit === true, reason: value.canEdit === true ? null : 'themeReadOnly' }
+    }
+
+    // Appearance has its own clock: a status read started either before or during
+    // a write must not replace the final preview, even after the queue drains.
+    function createAppearanceQueue({ initial, write, changed }) {
+      let confirmed = readAppearance(initial), latest = confirmed.theme, feedback = null
+      let inFlight = false, generation = 0
+      const view = () => ({ theme: latest, canEdit: confirmed.canEdit && feedback !== 'themeUnconfirmed', feedback: feedback ?? confirmed.reason })
+      function observe(ticket, appearance) {
+        if (inFlight || ticket !== generation) return
+        confirmed = readAppearance(appearance)
+        if (feedback === 'themeUnconfirmed') feedback = latest === confirmed.theme ? null : 'themeFailed'
+        if (feedback === 'saveOk' && (latest !== confirmed.theme || !confirmed.canEdit)) feedback = null
+        if (confirmed.reason === 'themeUpgrade') feedback = null
+        else if (!confirmed.canEdit && feedback) feedback = 'themeLocked'
+        else if (feedback === 'themeLocked') feedback = 'themeFailed'
+        latest = confirmed.theme
+      }
+      async function choose(theme) {
+        if (!view().canEdit || !themeIds.includes(theme) || theme === latest) return
+        latest = theme
+        feedback = 'saving'
+        changed()
+        if (inFlight) return
+        inFlight = true
+        while (latest !== confirmed.theme) {
+          generation++
+          const target = latest
+          let reply
+          try { reply = await write({ expectedTheme: confirmed.theme, theme: target }) } catch { /* reconcile on the next poll */ }
+          generation++
+          if (reply?.ok === false) {
+            const code = reply.error?.code
+            if (code === 'appearance-conflict') {
+              confirmed = readAppearance(reply.appearance)
+              // Another window may have already saved the queued choice, not this write's target.
+              if (reply.appearance?.theme === latest && typeof reply.appearance.canEdit === 'boolean') {
+                feedback = null
+                break
+              }
+            }
+            if (code === 'appearance-readonly') confirmed = readAppearance({ theme: confirmed.theme, canEdit: false })
+            latest = confirmed.theme
+            feedback = !confirmed.canEdit ? 'themeLocked' : code === 'appearance-conflict' ? 'themeConflict' : 'themeFailed'
+            break
+          }
+          if (reply?.ok !== true || reply.appearance?.theme !== target || typeof reply.appearance.canEdit !== 'boolean') {
+            feedback = 'themeUnconfirmed'
+            break
+          }
+          confirmed = readAppearance(reply.appearance)
+          if (!confirmed.canEdit && latest !== confirmed.theme) {
+            latest = confirmed.theme
+            feedback = 'themeLocked'
+          }
+        }
+        inFlight = false
+        if (feedback === 'saving') feedback = 'saveOk'
+        changed()
+      }
+      return { choose, beginRead: () => ++generation, observe, view }
+    }
+
     function postJson(path, body) {
       return callJson(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     }
@@ -1234,6 +1824,12 @@ window.__ModuleLoader__.load({
     function createCheckinPanel({ initialStatus = null, changed }) {
       let status = initialStatus, draft = compatible(status) ? status.config : null, error = null
       let running = false, runIssue = null, needsRefresh = false, readVersion = 0, timer = null
+      const appearance = createAppearanceQueue({
+        initial: initialStatus?.appearance, changed,
+        write: body => requestJson('config/appearance', {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+        }),
+      })
       const canEdit = () => compatible(status) && error === null && !needsRefresh && draft !== null
       const saves = createConfigSaveQueue({
         initial: compatible(status) ? status : null,
@@ -1284,9 +1880,11 @@ window.__ModuleLoader__.load({
       }
       async function refresh() {
         const version = ++readVersion
+        const ticket = appearance.beginRead()
         try {
           const data = await callJson('status')
           if (version !== readVersion) return
+          if (data?.ok === true) appearance.observe(ticket, data.appearance)
           observeStatus(data)
         } catch (failure) {
           if (version !== readVersion) return
@@ -1356,13 +1954,13 @@ window.__ModuleLoader__.load({
         }
       }
       return {
-        patchDraft, refresh, runNow, accountConfirmed,
+        patchDraft, refresh, runNow, accountConfirmed, chooseTheme: appearance.choose,
         acceptSaved: () => { if (canEdit()) saves.acceptSaved() },
         cancelDebounce: () => clearTimeout(timer),
         view: () => {
           const { targets, blocked } = selection()
           const { pending, failed } = saves.view()
-          return { status, error, draft: canEdit() ? draft : null, canEdit: canEdit(), runIssue, targets, runBlocked: blocked, saveFeedback: failed ?? (pending ? 'saving' : null) }
+          return { status, error, appearance: appearance.view(), draft: canEdit() ? draft : null, canEdit: canEdit(), runIssue, targets, runBlocked: blocked, saveFeedback: failed ?? (pending ? 'saving' : null) }
         },
       }
     }
@@ -1682,7 +2280,7 @@ window.__ModuleLoader__.load({
         value.challengeField ? `challengeField: ${value.challengeField}` : null, value.pollFailed ? t('diagPoll') : null].filter(Boolean).join(' · ') : t('sendDiagEmpty')))
     }
 
-    function SmsDialog({ t, session, controller }) {
+    function SmsDialog({ t, session, controller, theme }) {
       const [now, setNow] = useState(Date.now)
       const dialog = useRef(null)
       const close = useRef(controller.cancel); close.current = controller.cancel
@@ -1716,7 +2314,7 @@ window.__ModuleLoader__.load({
       }, [disabled, codeReady, session.error, !!flow])
       const onSubmit = (event) => { event.preventDefault(); if (!disabled) void (codeReady ? controller.submit() : controller.send()) }
       return h('div', { className: 'mys-overlay', role: 'presentation', onClick: event => { if (event.target === event.currentTarget) controller.cancel() } },
-        h('div', { className: 'mys-dialog', ref: dialog, role: 'dialog', tabIndex: -1, 'aria-modal': true, 'aria-label': t('smsTitle'), 'aria-busy': session.busy,
+        h('div', { className: 'mys-dialog', 'data-mys-theme': theme, ref: dialog, role: 'dialog', tabIndex: -1, 'aria-modal': true, 'aria-label': t('smsTitle'), 'aria-busy': session.busy,
           onKeyDown: event => {
             if (event.key === 'Escape') { event.preventDefault(); close.current(); return }
             if (event.key !== 'Tab') return
@@ -1820,17 +2418,30 @@ window.__ModuleLoader__.load({
     const gsLevels = [['90', 'Lv. 90+'], ['80', 'Lv. 80–89'], ['60', 'Lv. 60–79'], ['1', 'Lv. 1–59']]
     const levelGroup = level => gsLevels.find(([min]) => level >= Number(min))?.[0]
 
-    function gameNav(t, page, change) {
-      return h('nav', { className: 'mys-gs-nav', 'aria-label': t('rosterTab') }, gsPages.map((key, index) =>
-        h(Button, { key, 'aria-pressed': page === key, onClick: () => change(key),
+    const journalPages = ['checkin', ...gsPages]
+    const navSymbols = [
+      'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M9 15l2 2 4-4',
+      'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+      'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0',
+      'M8 13 17 4l4-1-1 4-9 9M5 12l7 7m-4-3-5 5m-1-2 3 3',
+      'M12 8C7 0 3 11 9 12c-8 4 1 10 3 4 3 7 11 0 3-4 7 0 3-12-3-4ZM9 6q3-8 6 0M12 11l1 1-1 1-1-1Z',
+      'M10 4Q9 13 2 14q7 1 8 8 1-7 8-8-7-1-8-10ZM18 2l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z',
+    ]
+    function journalNav(t, activePage, change) {
+      return h('nav', { className: 'mys-journal-nav', 'aria-label': t('taskPanelTitle') }, journalPages.map((key, index) => {
+        const label = t(index ? key : 'checkinTab')
+        const title = index ? `${t('rosterTab')} · ${label}` : label
+        return h('button', { type: 'button', key, title, 'aria-label': title, 'aria-pressed': activePage === key, onClick: () => change(key),
           onKeyDown: e => {
-            const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+            const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.key]
             if (!step) return
             e.preventDefault()
-            const next = (index + step + gsPages.length) % gsPages.length
+            const next = (index + step + journalPages.length) % journalPages.length
             e.currentTarget.parentElement.children[next].focus()
-            change(gsPages[next])
-          } }, t(key))))
+            change(journalPages[next])
+          } }, h('svg', { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round', 'aria-hidden': true },
+          h('path', { d: navSymbols[index] })), label)
+      }))
     }
 
     function gameSelect(label, value, options, update) {
@@ -1838,8 +2449,30 @@ window.__ModuleLoader__.load({
         options.map(([id, name]) => h('option', { key: id, value: id }, name)))
     }
 
-    function gameOverview(t, { profile, characters }, drill) {
+    function characterCard(t, hero, theme, open) {
+      const stat = (key, n) => n == null ? null : fill(t(key), { n })
+      const element = hero.element && h('span', { className: 'mys-tag' }, t(`roster${hero.element}`))
+      const stats = [hero.level != null && `Lv. ${hero.level}`, stat('rosterStars', hero.rarity),
+        stat('rosterCons', hero.constellation), stat('rosterFriend', hero.friendship)]
+      const line = parts => parts.filter(Boolean).join(' · ')
+      const caption = h('span', { className: 'mys-character-info' }, h('strong', null, hero.name, theme !== 'breeze' && element),
+        theme === 'compact' ? h('span', { className: 'mys-inline-stats' }, line(stats)) :
+          h(React.Fragment, null, h('span', null, line(stats.slice(0, 2))), h('span', null, line(stats.slice(2)))))
+      // Preserve even failed image nodes when switching between framed and flat layouts.
+      const frame = theme === 'furina' ? 'mys-arch' : theme === 'breeze' ? 'mys-plate' : 'mys-portrait-flat'
+      const portrait = h('span', { className: frame }, gameIcon(hero), theme === 'breeze' && element)
+      return h('button', { key: hero.id, type: 'button', className: 'mys-character', 'data-stars': hero.rarity,
+        'data-element': hero.element, onClick: () => open(hero.id) }, portrait,
+        theme === 'starlight' ? h('span', { className: 'mys-portrait-caption' }, caption) : caption)
+    }
+
+    function gameOverview(t, { profile, characters, details, pending }, drill, theme) {
       const total = characters.length
+      const known = characters.map(c => (details ?? pending)?.get(c.id)).filter(Boolean)
+      const missing = known.filter(d => !d.weapon || !d.artifacts).length
+      const weapons = known.filter(d => d.weapon).length
+      const artifacts = known.filter(d => d.artifacts).map(d => d.artifacts.length)
+      const count = (key, value) => h('div', { className: 'mys-gs-block' }, t(key), h('strong', { className: 'mys-gs-number' }, value ?? '—'))
       const unknown = key => {
         const n = characters.filter(c => c[key] == null).length
         return n ? h('span', { className: 'mys-card-desc' }, fill(t('gsUnreported'), { n })) : null
@@ -1848,9 +2481,15 @@ window.__ModuleLoader__.load({
         'aria-label': `${title} · ${count}`, onClick: () => drill(filters) }, h('span', null, title), h('strong', null, count),
         h('span', { className: 'mys-gs-bar' }, h('i', { style: { width: `${total ? count / total * 100 : 0}%` } })))
       return h(React.Fragment, null,
-        h('div', { className: 'mys-plan-head' }, h('strong', null, profile.nickname || t('gsOverview')),
+        h('div', { className: 'mys-plan-head mys-profile-title' }, h('h2', null, profile.nickname || t('gsOverview')),
           profile.level ? h('span', { className: 'mys-tag' }, fill(t('gsAdventure'), profile)) : null),
-        h('div', { className: 'mys-gs-stats' }, tile(t('gsOwned'), {}, total),
+        h('div', { className: 'mys-gs-summary' }, tile(t('gsOwned'), {}, total), count('gsKnownWeapons', weapons || null),
+          count('gsKnownArtifacts', artifacts.length ? artifacts.reduce((a, b) => a + b, 0) : null)),
+        h('div', { className: 'mys-card-desc' }, t(known.length ? 'gsGearHint' : 'gsDetailHint'),
+          missing ? ` ${fill(t('gsUnreported'), { n: missing })}` : null),
+        h('div', { className: 'mys-roster-preview' },
+          characters.slice(0, 6).map(c => characterCard(t, c, theme, id => drill({}, id)))),
+        h('div', { className: 'mys-gs-stats' },
           [5, 4].map(n => tile(t(n === 5 ? 'gsFive' : 'gsFour'), { rarity: String(n) }, characters.filter(c => c.rarity === n).length))),
         unknown('rarity'), h('strong', null, t('gsElements')),
         h('div', { className: 'mys-gs-stats' }, gsElements.map(element => tile(t(`roster${element}`), { element }, characters.filter(c => c.element === element).length))),
@@ -2428,7 +3067,7 @@ window.__ModuleLoader__.load({
         h('div', null, loss === 0 && `${t('artSafe')} · `, fill(t('artOwner'), { name: candidate.owner.name })))
     }
 
-    function artifactComparison(t, current, owner, before, candidate, mode, panel, limit) {
+    function artifactComparison(t, current, owner, before, candidate, mode, panel, limit, theme) {
       const after = candidate?.rating
       function card(title, item, hero, rating) {
         return h('div', { className: 'mys-gs-detail' }, h('strong', null, `${t(title)} · ${hero.name}`),
@@ -2449,7 +3088,9 @@ window.__ModuleLoader__.load({
         return row(key, label, a, b, percent, show(a), show(b))
       }
       const overflow = n => n == null ? null : Math.max(0, n - 100)
-      return h('div', { className: 'mys-gs-block', 'aria-live': 'polite' },
+      const result = candidate && artifactResult(t, current, candidate, mode, panel, limit)
+      return h('div', { key: 'comparison', className: 'mys-gs-block', 'aria-live': 'polite' },
+        theme === 'furina' && result,
         h('div', { className: candidate ? 'mys-art-duo' : undefined }, card('artNow', current, owner, before),
           candidate && card('artNext', candidate.item, candidate.owner, after)),
         h('table', { className: 'mys-art-table' }, h('thead', null, h('tr', null,
@@ -2464,10 +3105,10 @@ window.__ModuleLoader__.load({
         h('tbody', null, panelStats.map(k => statRow(k, t(panelBases[k] ? `artTotal_${k}` : `art_${k}`), panel[k], next?.[k], ['cr', 'cd', 'er'].includes(k))),
           statRow('effective', t('artEffective'), panel.cr == null ? null : activeCrit(panel.cr), next?.cr == null ? null : activeCrit(next.cr), true),
           statRow('overflow', t('artOverflow'), overflow(panel.cr), overflow(next?.cr), true))),
-        candidate && artifactResult(t, current, candidate, mode, panel, limit))
+        theme !== 'furina' && result)
     }
 
-    function artifactPanel(t, characters, details, owner, view, update, back) {
+    function artifactPanel(t, characters, details, owner, view, update, back, theme) {
       const { pos, lock, pick } = view, presets = artifactProfiles(owner, details.get(owner.id))
       const mode = presets.length ? presets.find(p => p.id === view.mode) ?? presets[0] : view.mode
       const { weights, mainBonus } = scoringProfile(mode) ?? {}
@@ -2479,6 +3120,7 @@ window.__ModuleLoader__.load({
       const selected = choices.find(c => c.owner.id === pick) ?? choices[0]
       const change = patch => update({ ...view, pick: null, ...patch })
       const selectMode = mode => change({ mode, erText: '' })
+      const comparison = current && artifactComparison(t, current, owner, before, selected, mode, panel, limit, theme)
       return h('section', { className: 'mys-art', 'aria-label': t('artOpen') },
         h('div', { className: 'mys-plan-head' }, h(Button, { size: 'sm', onClick: () => update(null) }, t(back)),
           h(Button, { size: 'sm', onClick: () => update({ id: owner.id, start: view.start, pos: view.start, lock: false }) }, t('artReset'))),
@@ -2510,11 +3152,11 @@ window.__ModuleLoader__.load({
           h(Button, { size: 'sm', variant: lock ? 'primary' : 'outline', 'aria-pressed': lock, onClick: () => change({ lock: !lock, pick }) }, t('artLock'))),
         missing > 0 && h('div', { className: 'mys-card-desc' }, fill(t('gsUnreported'), { n: missing })),
         !current ? h('div', { className: 'mys-gs-block' }, t('gsNoGear')) : h('div', { className: 'mys-art-body' },
-          artifactComparison(t, current, owner, before, selected, mode, panel, limit),
-          h('aside', { className: 'mys-gs-block' }, h('div', { className: 'mys-plan-head' }, h('strong', null, fill(t('artCandidates'), { n: choices.length })),
+          theme !== 'starlight' && comparison,
+          h('aside', { key: 'candidates', className: 'mys-gs-block' }, h('div', { className: 'mys-plan-head' }, h('strong', null, fill(t('artCandidates'), { n: choices.length })),
             h('small', null, t(mode ? 'artOrder' : 'artChoose'))),
           !choices.length ? t(filtered ? 'artFiltered' : 'artNone') : h('div', { className: 'mys-art-list' }, choices.map(c =>
-            h('button', { key: c.owner.id, type: 'button', className: 'mys-gs-block', 'aria-pressed': c === selected,
+            h('button', { key: c.owner.id, type: 'button', className: theme === 'compact' ? 'mys-gs-block mys-pick-row' : 'mys-gs-block', 'aria-pressed': c === selected,
               'aria-label': fill(t('artPick'), { name: c.owner.name }), onClick: () => change({ pick: c.owner.id }) },
             h('span', { className: 'mys-gs-item' }, gameIcon(c.owner), h('span', { className: 'mys-character-info' }, h('strong', null, c.owner.name),
               [c.item.name, mainLabel(c.item)].filter(Boolean).join(' · ')), artifactDelta(c.diff)),
@@ -2522,40 +3164,56 @@ window.__ModuleLoader__.load({
               h('small', { 'data-sign': c.erIssue ? 'down' : c.recommend ? 'up' : undefined }, t(`artTier_${c.tier}`)),
               c.gain != null && artifactDelta(c.gain, true)),
             c.loss !== 0 ? h('small', { className: 'mys-art-warn' }, setWarning(t, current.set, c.loss))
-              : c.erIssue && h('small', { 'data-sign': 'down' }, t(c.erIssue))))))),
+              : c.erIssue && h('small', { 'data-sign': 'down' }, t(c.erIssue)))))),
+          theme === 'starlight' && comparison),
         h('div', { className: 'mys-card-desc' }, t('artScope')))
     }
 
-    function gearCard(t, item, owner, jump, compare, detail) {
+    function gearCard(t, item, owner, jump, compare, detail, theme) {
       const pos = item.pos
       const kind = pos ? t(`gsPos${pos}`) : t(weaponTypes.includes(item.type) ? `gsType${item.type}` : 'gsUnknown')
       const info = [kind, item.rarity && `${item.rarity}★`, item.level != null && `${pos ? '+' : 'Lv. '}${item.level}`,
         pos ? item.set : item.refinement && fill(t('gsRefine'), { n: item.refinement })]
-      return h('div', { className: 'mys-gs-block', key: `${owner?.id ?? ''}:${pos ?? 'w'}` },
+      return h('div', { className: `mys-gs-block mys-gear-${theme === 'compact' ? 'line' : 'card'}`, 'data-stars': item.rarity, key: `${owner.id}:${pos ?? 'w'}` },
         h('div', { className: 'mys-gs-item' }, gameIcon(item), h('div', { className: 'mys-character-info' },
           h('strong', null, item.name || t('gsUnknown')), h('span', null, info.filter(Boolean).join(' · ')))),
         pos ? h('strong', null, statLabel(item.main) || t('gsMissing')) : null,
         pos ? h('div', { className: 'mys-gs-sub' }, item.subs?.map((s, i) => h('span', { key: i }, statLabel(s)))) : null,
         pos && compare ? h('div', { className: 'mys-plan-head' }, artifactGrade(t, rateArtifact(item, artifactProfiles(owner, detail)[0])),
           h(Button, { size: 'sm', 'aria-label': fill(t('artEntry'), { name: owner.name, slot: kind }), onClick: () => compare(owner.id, pos) }, t('artOpen'))) : null,
-        jump ? h(Button, { size: 'sm', onClick: () => jump(owner.id) }, fill(t('gsOwner'), { name: owner.name })) : null)
+        jump ? h('div', { className: 'mys-gear-owner' }, theme !== 'compact' && gameIcon({ name: owner.name }),
+          h(Button, { size: 'sm', onClick: () => jump(owner.id) }, fill(t('gsOwner'), { name: owner.name }))) : null)
     }
 
-    function characterDetail(t, hero, data, back, compare) {
+    function characterDetail(t, hero, data, back, compare, theme) {
+      const panel = data?.panel, fields = panelStats.filter(k => panel?.[k] != null)
+      const talents = ['gsNormal', 'gsSkill', 'gsBurst']
       return h('section', { className: 'mys-gs-detail', 'aria-label': hero.name },
-        h('div', { className: 'mys-plan-head' }, h('h2', null, hero.name), h(Button, { size: 'sm', onClick: back }, t('gsBack'))),
-        h('div', { className: 'mys-card-desc' }, [hero.level && `Lv. ${hero.level}`, hero.constellation != null && fill(t('rosterCons'), { n: hero.constellation }),
-          hero.friendship != null && fill(t('rosterFriend'), { n: hero.friendship })].filter(Boolean).join(' · ')),
+        h('div', null, h(Button, { size: 'sm', onClick: back }, t('gsBack'))),
+        h('div', { className: 'mys-hero-banner', 'data-element': hero.element },
+          h('div', null, hero.rarity && h('strong', null, '★'.repeat(hero.rarity)), h('h2', null, hero.name),
+            [hero.element && t(`roster${hero.element}`), hero.level && `Lv. ${hero.level}`,
+              hero.constellation != null && fill(t('rosterCons'), { n: hero.constellation }),
+              hero.friendship != null && fill(t('rosterFriend'), { n: hero.friendship })].filter(Boolean).join(' · ')), gameIcon(hero)),
         !data ? h('div', { className: 'mys-gs-block' }, t('gsDetailHint')) : h(React.Fragment, null,
-          h('div', { className: 'mys-plan-head' }, t('gsTalent'), h('strong', null, data.talents.map(n => n ?? '—').join(' / '))),
-          h('h3', null, t('gsWeapons')), data.weapon ? gearCard(t, data.weapon) : t('gsMissing'),
-          h('h3', null, t('gsArtifacts')), positions.map(pos => {
-            const piece = data.artifacts?.find(a => a.pos === pos)
-            return piece ? gearCard(t, piece, hero, null, compare, data) : h('div', { key: pos, className: 'mys-gs-block' }, `${t(`gsPos${pos}`)} · ${t(data.artifacts ? 'gsNoGear' : 'gsMissing')}`)
-          })))
+          theme === 'compact' ? h('div', { className: 'mys-plan-head' }, t('gsTalent'), h('strong', null, talents.map((_, i) => data.talents?.[i] ?? '—').join(' / '))) :
+            h('div', { className: 'mys-talent-band', role: 'group', 'aria-label': t('gsTalent') }, talents.map((key, i) =>
+              h('div', { key }, t(key), h('strong', null, data.talents?.[i] ?? '—')))),
+          h('div', { className: 'mys-loadout' },
+            h('div', { className: 'mys-gs-detail' },
+              h('h2', null, t('gsWeapons')), data.weapon ? gearCard(t, data.weapon, hero, null, null, data, theme) : t('gsMissing'),
+              h('h2', null, t('gsArtifacts')), h('div', { className: 'mys-equipped' }, positions.map(pos => {
+                const piece = data.artifacts?.find(a => a.pos === pos)
+                return piece ? gearCard(t, piece, hero, null, compare, data, theme) : h('div', { key: pos, className: 'mys-slot-empty' }, `${t(`gsPos${pos}`)} · ${t(data.artifacts ? 'gsNoGear' : 'gsMissing')}`)
+              }))),
+            h('section', { className: 'mys-gs-panel' }, h('h2', null, t('gsPanel')),
+              fields.length ? h('dl', null, fields.map(k => h('div', { key: k },
+                h('dt', null, t(panelBases[k] ? `artTotal_${k}` : `art_${k}`)),
+                h('dd', null, `${panel[k]}${['cr', 'cd', 'er'].includes(k) ? '%' : ''}`)))) : null,
+              fields.length < panelStats.length && h('span', { className: 'mys-card-desc' }, t(fields.length ? 'artPartial' : 'artNoPanel'))))))
     }
 
-    function equipmentView(t, weapons, characters, details, filters, update, jump, compare) {
+    function equipmentView(t, weapons, characters, details, filters, update, jump, compare, theme) {
       const missing = details ? [...details.values()].filter(data => !data[weapons ? 'weapon' : 'artifacts']).length : 0
       const items = characters.flatMap(owner => {
         const data = details?.get(owner.id)
@@ -2577,13 +3235,41 @@ window.__ModuleLoader__.load({
             h('input', { type: 'search', className: 'mys-input', 'aria-label': t('gsWeaponQuery'), placeholder: t('gsWeaponQuery'), value: filters.q ?? '', onChange: e => update({ ...filters, q: e.target.value }) }),
             select('gsType', 'type', weaponTypes, n => t(`gsType${n}`)), select('gsRarity', 'stars', [5, 4, 3, 2, 1], n => `${n}★`)) : h(React.Fragment, null,
             select('gsSet', 'set', options(a => a.set)), select('gsSlot', 'pos', positions, n => t(`gsPos${n}`)), select('gsMain', 'main', options(mainLabel)))),
-          shown.length ? h('div', { className: 'mys-gs-grid' }, shown.map(({ item, owner }) => gearCard(t, item, owner, jump, compare, details.get(owner.id)))) : t('gsNoMatch')))
+          shown.length ? h('div', { className: 'mys-gs-grid' }, shown.map(({ item, owner }) => gearCard(t, item, owner, jump, compare, details.get(owner.id), theme))) : t('gsNoMatch')))
     }
 
     const wishPools = ['100', '200', '301', '302', '500']
     const wishErrors = { 'wish-storage': 'wishStorage', 'wish-expired': 'wishExpired', 'wish-limit': 'wishLimit', 'wish-invalid': 'wishInvalid' }
 
-    function WishPanel({ t, visible, snapshot, bound, accountRevision, locked }) {
+    // Independent leases: a verification may arrive while the wish confirmation is still open.
+    function useThemeProtection(active, onProtectedChange) {
+      React.useLayoutEffect(() => {
+        if (!active) return
+        onProtectedChange(true)
+        return () => onProtectedChange(false)
+      }, [active, onProtectedChange])
+    }
+
+    function wishIntervals(t, intervals, poolName, theme) {
+      if (!intervals?.length) return null
+      const compact = theme === 'compact'
+      return h('section', { className: 'mys-wish-breakdown' }, h('h2', null, t('wishIntervals')),
+        h('div', { className: 'mys-card-desc' }, t('wishBasis')),
+        h(compact ? 'table' : 'ol', { className: 'mys-intervals', 'aria-label': t('wishIntervals') },
+          compact && h('thead', null, h('tr', null, ['wishDate', 'wishItem', 'wishPool', 'wishGap'].map(key =>
+            h('th', { key, scope: 'col' }, t(key))))),
+          h(compact ? 'tbody' : React.Fragment, null, intervals.map(({ row, pool, draws }) => {
+            const name = row.name || `ID ${row.item}`
+            const gap = draws == null ? t('gsUnknown') : fill(t('wishDraws'), { n: draws })
+            if (compact) return h('tr', { key: row.id }, h('td', null, h('time', { title: row.time }, row.time.slice(0, 10))),
+              h('th', { scope: 'row' }, name), h('td', null, poolName(pool)), h('td', null, gap))
+            // Theme-only initials must not trigger image requests, even for a known character.
+            return h('li', { key: row.id }, theme === 'starlight' && gameIcon({ name }),
+              h('strong', null, name), h('small', null, poolName(pool)), h('span', null, gap))
+          }))))
+    }
+
+    function WishPanel({ t, visible, snapshot, bound, accountRevision, locked, onProtectedChange, openArchive, theme }) {
       const [profiles, setProfiles] = useState([])
       const [selected, setSelected] = useState(null)
       const [filter, setFilter] = useState({ page: 0 })
@@ -2591,12 +3277,14 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [preview, setPreview] = useState(null)
       const [clearing, setClearing] = useState(false)
+      useThemeProtection(visible && clearing, onProtectedChange)
       const [feedback, setFeedback] = useState(null)
       const sequence = useRef(0)
       const call = (action, args) => postJson('genshin/wishes', { accountRevision, action, ...args })
       const target = selected ?? bound
       const profileKey = p => [p.region, p.uid].join(':')
-      const canImport = snapshot?.rosterId && target && profileKey(target) === profileKey(snapshot.profile)
+      const sameProfile = snapshot && target && profileKey(target) === profileKey(snapshot.profile)
+      const canImport = snapshot?.rosterId && sameProfile
       function fail(error) {
         setFeedback(wishErrors[error?.code] ?? rosterErrors[error?.code] ?? (error?.name === 'TypeError' ? 'rosterNetwork' : 'wishInvalid'))
       }
@@ -2624,7 +3312,12 @@ window.__ModuleLoader__.load({
         if (visible) void load(target, filter)
         return () => { sequence.current++ }
       }, [visible])
-      if (!visible) return null
+      if (!visible) {
+        const cached = selected && bound && profileKey(selected) === profileKey(bound) && !view?.stale && view?.stats
+        return openArchive ? h('div', { className: 'mys-plan-head mys-wish-link' },
+          h(Button, { size: 'sm', onClick: openArchive }, t('wishLocal')),
+          cached?.total ? h('span', { className: 'mys-card-desc' }, t('wishTotal'), ` · ${cached.total}`) : null) : null
+      }
 
       async function chooseFile(event) {
         const file = event.target.files?.[0]
@@ -2652,6 +3345,9 @@ window.__ModuleLoader__.load({
       async function save(clear) {
         if (locked || busy || !target || (clear ? !clearing : !preview || !canImport)) return
         const run = ++sequence.current
+        // Leaving cancels the follow-up read, not the write. Keep rows readable
+        // on failure, but never advertise this count again until a fresh read.
+        setView(previous => previous && { ...previous, stale: true })
         setBusy(true); setFeedback(null); setPreview(null); setClearing(false)
         try {
           if (clear) await call('clear', { uid: target.uid, region: target.region })
@@ -2665,7 +3361,8 @@ window.__ModuleLoader__.load({
       const metric = (name, value) => h('div', { className: 'mys-gs-block', key: name }, name, h('strong', { className: 'mys-gs-number' }, value))
       const poolName = code => t(`wish${code === '400' ? '301' : code}`)
       const draw = row => h('div', { className: 'mys-wish-row', key: row.id, 'data-stars': row.star },
-        h('time', null, row.time), h('span', null, row.star ? `${row.star}★` : '—'), h('strong', null, row.name || `ID ${row.item}`), poolName(row.type))
+        h('time', null, row.time), h('span', null, row.star ? `${row.star}★` : '—'), h('strong', null, row.name || `ID ${row.item}`), h('span', null, poolName(row.type)))
+      const records = theme === 'breeze' ? 'mys-wish-timeline' : theme === 'starlight' ? 'mys-wish-cards' : 'mys-wish-records'
       const inactive = busy || locked
       const change = patch => void load(target, { ...filter, page: 0, ...patch })
       return h('div', { className: 'mys-wishes' },
@@ -2681,14 +3378,16 @@ window.__ModuleLoader__.load({
           h(Button, { onClick: () => setPreview(null) }, t('wishCancel')))) : null,
         busy || feedback ? h('div', { role: 'status', className: 'mys-gs-block' }, t(busy ? 'wishLoading' : feedback)) : null,
         !stats?.total ? (!busy && !feedback ? t('wishEmpty') : null) : h(React.Fragment, null,
-          h('div', { className: 'mys-plan-head mys-card-desc' }, t('wishScope'), `${stats.from} – ${stats.to}`),
-          h('div', { className: 'mys-gs-stats' }, metric(t('wishTotal'), stats.total), metric('5★', stats.five), metric('4★', stats.four)),
+          h('div', { className: 'mys-plan-head mys-card-desc' }, t('wishScope'), stats.from && stats.to && h('span', null, `${stats.from} – ${stats.to}`)),
+          h('div', { className: 'mys-gs-summary' }, metric(t('wishTotal'), stats.total), metric('5★', stats.five), metric('4★', stats.four)),
           stats.unknown ? h('div', { className: 'mys-card-desc' }, fill(t('wishUnknown'), { n: stats.unknown })) : null,
           h('div', { className: 'mys-gs-stats' }, Object.entries(stats.pools).map(([code, n]) => metric(poolName(code), n))),
           stats.latest ? h('div', { className: 'mys-gs-block' }, t('wishLatest'), draw(stats.latest)) : null,
           h('div', { className: 'mys-roster-tools' }, gameSelect(t('wishPool'), filter.pool ?? '', [['', t('wishPool')], ...wishPools.map(c => [c, poolName(c)])], pool => change({ pool })),
             gameSelect(t('gsRarity'), filter.star ?? '', [['', t('gsAllStars')], ['5', '5★'], ['4', '4★'], ['3', '3★']], star => change({ star }))),
-          h('div', null, view.rows.length ? view.rows.map(draw) : t('gsNoMatch')),
+          wishIntervals(t, view.fiveIntervals, poolName, theme),
+          h('h2', null, t('wishRecords')),
+          h('div', { className: records }, view.rows.length ? view.rows.map(draw) : t('gsNoMatch')),
           h('div', { className: 'mys-plan-head' },
             h(Button, { size: 'sm', disabled: !view.page || busy, onClick: () => change({ page: view.page - 1 }) }, t('wishPrev')),
             `${view.page + 1} / ${view.pages}`,
@@ -2717,16 +3416,11 @@ window.__ModuleLoader__.load({
         details: detailTime ? new Map(details.map(d => [d.id, previous ? { ...d, previous: true } : d])) : null }
     }
 
-    function GenshinRoster({ t, visible, accountRevision, refresh, running, startLogin }) {
+    function GenshinRoster({ t, visible, accountRevision, refresh, running, startLogin, page, changePage, visit, theme, onProtectedChange }) {
       const [profiles, setProfiles] = useState([])
       const [uid, setUid] = useState('')
       const [snapshot, setSnapshot] = useState(null)
       const snapshots = useRef(new Map())
-      const [page, setPage] = useState('gsOverview')
-      const navigation = useRef(null)
-      useEffect(() => {
-        if (visible) navigation.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-      }, [page, visible])
       const [rarity, setRarity] = useState('')
       const [level, setLevel] = useState('')
       const [sort, setSort] = useState('')
@@ -2736,11 +3430,13 @@ window.__ModuleLoader__.load({
         if (focus && page === 'gsCharacters' && visible) detailSection.current?.querySelector('.mys-gs-detail button')?.focus()
       }, [focus, page, visible])
       const [gearFilters, setGearFilters] = useState({})
-      const [comparison, setComparison] = useState(null)
+      const [selection, setSelection] = useState(null)
+      const comparison = selection?.visit === visit ? selection?.view : null
+      const setComparison = view => setSelection(view && { visit, view })
       useEffect(() => {
-        if (!visible) setComparison(null)
+        if (!visible || !comparison) setSelection(null)
         else if (comparison) detailSection.current?.querySelector('button')?.focus()
-      }, [visible, Boolean(comparison)])
+      }, [visible, visit, Boolean(comparison)])
       const detailRun = useRef(null)
       useEffect(() => () => { detailRun.current = null }, [])
       const [busy, setBusy] = useState(false)
@@ -2749,17 +3445,21 @@ window.__ModuleLoader__.load({
       const [search, setSearch] = useState('')
       const [element, setElement] = useState('')
       const [challenge, setChallenge] = useState(null)
+      useThemeProtection(Boolean(challenge), onProtectedChange)
       const [widgetFailed, setWidgetFailed] = useState(false)
       const activeId = useRef(null)
       const submitting = useRef(false)
       const restoreState = useRef('idle')
-      const [restoring, setRestoring] = useState(false)
+      // Before the first layout effect the bound UID is still unknown. Mounting
+      // WishPanel then would query another archive before the final key exists.
+      const [restorePhase, setRestorePhase] = useState('idle')
+      const restoring = restorePhase === 'loading'
       // Lock before paint, including callbacks captured before the state update.
       React.useLayoutEffect(function restoreSnapshots() {
         if (!visible || restoreState.current === 'ready') return
         let cancelled = false
         restoreState.current = 'loading'
-        setRestoring(true)
+        setRestorePhase('loading')
         void postJson('genshin/snapshots', { accountRevision, action: 'read' }).then(result => {
           if (cancelled) return
           if (result?.ok !== true || result.accountRevision !== accountRevision) throw new Error()
@@ -2772,7 +3472,7 @@ window.__ModuleLoader__.load({
         }).finally(() => {
           if (cancelled) return
           restoreState.current = 'ready'
-          setRestoring(false)
+          setRestorePhase('ready')
         })
         return () => { cancelled = true }
       }, [visible, accountRevision])
@@ -2961,15 +3661,14 @@ window.__ModuleLoader__.load({
         && (!rarity || c.rarity === Number(rarity)) && (!level || levelGroup(c.level) === level))
       if (sort) shown.sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1))
       const label = p => [p.nickname, p.regionName || p.region, `UID ${p.uid}`].filter(Boolean).join(' · ')
-      const stat = (key, n) => n == null ? null : fill(t(key), { n })
       const locked = Boolean(restoring || busy || challenge)
-      const hero = shown.find(c => c.id === focus)
+      const hero = shown.find(c => c.id === focus?.id)
       const details = snapshot?.details ?? snapshot?.pending
       const target = comparison && characters.find(c => c.id === comparison.id)
       const compare = (id, pos) => setComparison({ id, pos, start: pos, lock: false })
-      const openHero = id => { resetFilters(); setFocus(id); setPage('gsCharacters') }
+      const openHero = id => { resetFilters(); setFocus({ id, from: page }); changePage('gsCharacters') }
+      const closeHero = () => { setFocus(null); if (focus?.from) changePage(focus.from) }
       return h('section', { className: 'mys-page-section mys-gs', 'aria-label': t('rosterTab'), 'aria-busy': Boolean(restoring || busy) },
-        h('div', { ref: navigation }, gameNav(t, page, next => { setComparison(null); setPage(next) })),
         h('div', { className: 'mys-plan-head' },
         profiles.length > 1 ? h('div', { className: 'mys-roster-tools' },
           h('select', { className: 'mys-input', 'aria-label': t('rosterServer'), disabled: locked, value: uid, onChange: e => choose(e.target.value) },
@@ -3007,13 +3706,15 @@ window.__ModuleLoader__.load({
           page === 'gsCharacters' ? fill(t('rosterCount'), { shown: shown.length, total: characters.length }) : null) : null,
         snapshot && !snapshot.cursor && characters.length > 0 ? h('div', { className: 'mys-card-desc' }, t('gsRefreshHint')) : null,
         details && details.size < characters.length ? h('div', { className: 'mys-card-desc' }, t('gsPartial')) : null,
-        h(WishPanel, { key: snapshot?.rosterId ?? uid, visible: page === 'gsWishes', accountRevision, snapshot, bound: profiles.find(p => p.uid === uid), t, locked }),
+        restorePhase === 'ready' && h(WishPanel, { key: snapshot?.rosterId ?? uid, visible: page === 'gsWishes', accountRevision, snapshot, bound: profiles.find(p => p.uid === uid), t, locked, onProtectedChange,
+          openArchive: page === 'gsOverview' ? () => changePage('gsWishes') : null, theme }),
         page === 'gsWishes' ? null : !snapshot ? h('div', { className: 'mys-gs-block' }, t('gsStep')) : !characters.length ? t('rosterEmpty') :
         target && details?.get(target.id)?.artifacts ? h('div', { ref: detailSection },
-          artifactPanel(t, characters, details, target, comparison, setComparison, page === 'gsArtifacts' ? 'artListBack' : 'artHeroBack')) :
-        page === 'gsOverview' ? gameOverview(t, snapshot, filters => { resetFilters(filters); setPage('gsCharacters') }) :
-        page === 'gsWeapons' || page === 'gsArtifacts' ? equipmentView(t, page === 'gsWeapons', characters, details, gearFilters, setGearFilters, openHero, compare) :
-        page !== 'gsCharacters' ? null : h(React.Fragment, null,
+          artifactPanel(t, characters, details, target, comparison, setComparison, page === 'gsArtifacts' ? 'artListBack' : 'artHeroBack', theme)) :
+        page === 'gsOverview' ? gameOverview(t, snapshot, (filters, id) => { resetFilters(filters); if (id) setFocus({ id }); changePage('gsCharacters') }, theme) :
+        page === 'gsWeapons' || page === 'gsArtifacts' ? equipmentView(t, page === 'gsWeapons', characters, details, gearFilters, setGearFilters, openHero, compare, theme) :
+        page !== 'gsCharacters' ? null : hero ? h('div', { ref: detailSection },
+          characterDetail(t, hero, details?.get(hero.id), closeHero, compare, theme)) : h(React.Fragment, null,
           h('div', { className: 'mys-roster-tools' },
             h('input', { className: 'mys-input', type: 'search', 'aria-label': t('rosterSearch'), placeholder: t('rosterSearch'), value: search, onChange: e => setSearch(e.target.value) }),
             gameSelect(t('rosterFilter'), element, [['', t('rosterAll')], ...gsElements.map(k => [k, t(`roster${k}`)])], setElement),
@@ -3021,14 +3722,172 @@ window.__ModuleLoader__.load({
             gameSelect(t('gsLevel'), level, [['', t('gsAllLevels')], ...gsLevels], setLevel),
             gameSelect(t('gsSort'), sort, [['', t('gsOrder')], ['level', t('gsByLevel')], ['rarity', t('gsByStar')], ['friendship', t('gsByFriend')]], setSort)),
           shown.length === 0 ? h('p', { className: 'mys-empty' }, t(characters.length ? 'rosterNothing' : 'rosterEmpty')) :
-            h('div', { ref: detailSection, className: hero ? 'mys-gs-split' : undefined },
-              h('div', { className: 'mys-roster-grid' }, shown.map(c => h('button', { key: c.id, type: 'button', className: 'mys-character', 'data-stars': c.rarity,
-                'aria-pressed': c.id === hero?.id, onClick: () => setFocus(c.id) }, gameIcon(c),
-              h('span', { className: 'mys-character-info' },
-                h('strong', null, c.name, c.element ? h('span', { className: 'mys-tag' }, t(`roster${c.element}`)) : null),
-                h('span', null, [c.level != null ? `Lv. ${c.level}` : null, stat('rosterStars', c.rarity)].filter(Boolean).join(' · ')),
-                h('span', null, [stat('rosterCons', c.constellation), stat('rosterFriend', c.friendship)].filter(Boolean).join(' · ')))))),
-              hero ? characterDetail(t, hero, details?.get(hero.id), () => setFocus(null), compare) : null)))
+            h('div', { className: 'mys-roster-grid' }, shown.map(c => characterCard(t, c, theme, id => setFocus({ id }))))))
+    }
+
+    // Miniatures are local artwork, not additional page instances or live data.
+    function themeSample(theme) {
+      const bar = (x, y, width, height, fill, rx = 2) => h('rect', { x, y, width, height, fill, rx })
+      const dot = (cx, cy, r, fill) => h('circle', { cx, cy, r, fill })
+      const shape = (d, fill) => h('path', { d, fill })
+      const sample = (...art) => h('svg', { viewBox: '0 0 240 92', className: 'mys-theme-sample', 'data-sample': theme, 'aria-hidden': true }, ...art)
+      const tabs = (x, y, step, active, rest) => [0, 1, 2, 3, 4, 5].map(i =>
+        h('g', { key: i }, bar(x + i * step, y, step - 7, 4, i ? rest : active)))
+      if (theme === 'furina') return sample(
+        shape('M0 28Q42 45 110 27T240 6V92H0Z', '#90dbff66'),
+        shape('M0 34Q52 22 145 37T240 24V92H0Z', '#dcf3ff'),
+        shape('M20 19l-3-11 7 5 4-8 4 8 7-5-3 11Z', '#ffdc98'), dot(28, 15, 2.5, '#206cae'),
+        bar(46, 9, 48, 4, '#fff'), bar(46, 17, 30, 2, '#86d8fa'),
+        shape('M196 1Q197 12 205 13Q197 14 196 25Q195 14 187 13Q195 12 196 1M212 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z', '#fff7cc'),
+        bar(21, 28, 198, 14, '#fff', 7), tabs(30, 33, 31, '#2166aa', '#a6c8e4'),
+        bar(14, 48, 128, 37, '#fff', 6), bar(150, 48, 76, 37, '#163f77', 6),
+        [26, 56, 86, 116].map(x => h('g', { key: x }, bar(x - 6, 53, 20, 26, '#e5c389', 10), bar(x - 5, 54, 18, 24, '#bee8ff', 9), bar(x - 6, 67, 20, 12, '#70b5e7'))),
+        bar(161, 56, 26, 3, '#ffdb92'), bar(161, 64, 50, 3, '#79b9eb'), bar(161, 72, 36, 4, '#fff'))
+      if (theme === 'breeze') return sample(
+        dot(196, 14, 10, '#fff6cc'), shape('M82 32Q124 0 163 20T240 7V42H82Z', '#9bd0ae'),
+        shape('M124 34Q165 31 193 20T240 18V36Z', '#69b59b'),
+        shape('M27 24Q7 23 15 6Q29 8 27 24M29 23Q26 10 42 11Q41 24 29 23', '#31816a'),
+        bar(48, 12, 51, 4, '#357967'), bar(48, 20, 26, 2, '#64ac91'),
+        bar(0, 30, 240, 62, '#f6fdf9', 0), tabs(15, 36, 36, '#26946c', '#badccf'),
+        [52, 66, 80].map(y => h('g', { key: y }, dot(21, y, 4, '#77c7ae'), bar(32, y - 2, 57, 4, '#b4d7cd'), bar(114, y - 2, 18, 4, '#6db79f'))),
+        bar(147, 47, 80, 38, '#dbf2e8', 8), bar(157, 55, 32, 4, '#93c6b5'), bar(157, 67, 60, 10, '#388c79', 5))
+      if (theme === 'starlight') return sample(
+        bar(8, 7, 46, 78, '#363760', 6),
+        [16, 28, 40, 52, 64, 76].map(y => h('g', { key: y }, dot(17, y, 2.5, '#e3d3ff'), bar(24, y - 2, 22, 4, y === 16 ? '#f2d39c' : '#8688bf'))),
+        h('ellipse', { cx: 194, cy: 16, rx: 52, ry: 9, transform: 'rotate(-18 194 16)', fill: 'none', stroke: '#e2d2ff66' }),
+        shape('M189 3l2 8 7 2-7 2-2 8-2-8-7-2 7-2ZM215 17l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z', '#ffe7ab'),
+        bar(65, 10, 42, 5, '#e6daff'), tabs(65, 22, 17, '#f5c591', '#9891ed'),
+        [0, 1, 2, 3].map(i => h('g', { key: i, transform: `translate(${65 + i % 2 * 86} ${34 + Math.floor(i / 2) * 27})` },
+          bar(0, 0, 80, 23, '#494174', 5), dot(13, 11, 7, i % 3 ? '#a69bf6' : '#f2c491'), bar(26, 7, 39, 3, '#dbd4ff'), bar(26, 14, 24, 2, '#948acb'))))
+      return sample(tabs(12, 9, 37, '#2c68bc', '#94a6bb'),
+        bar(10, 19, 220, 16, '#fff'), bar(17, 25, 50, 4, '#455977'), bar(76, 25, 41, 4, '#c3cfde'), bar(183, 22, 42, 10, '#3269b9'),
+        [40, 52, 64, 76].map(y => h('g', { key: y }, bar(10, y, 220, 11, '#fff', 0), bar(17, y + 3, 5, 5, '#77a0ce'),
+          bar(29, y + 4, 48, 3, '#8496ac'), bar(92, y + 4, 23, 3, '#90c5bf'), bar(131, y + 4, 37, 3, '#c2cfdc'), bar(191, y + 4, 32, 3, '#a1b0c2'))))
+    }
+
+    function AppearanceDialog({ t, appearance, choose, close }) {
+      const ref = useRef(null)
+      React.useLayoutEffect(() => {
+        const dialog = ref.current
+        const trigger = document.activeElement
+        dialog.showModal()
+        dialog.querySelector('input:checked:enabled')?.focus()
+        return () => { dialog.close(); trigger?.focus() }
+      }, [])
+      const dismiss = event => { event.preventDefault(); event.stopPropagation(); close() }
+      const progress = appearance.feedback === 'saving' || appearance.feedback === 'saveOk'
+      return h('dialog', {
+        ref, className: 'mys-dialog mys-appearance', 'aria-modal': true, 'aria-label': t('pluginSettings'),
+        onCancel: dismiss, onKeyDown: event => {
+          if (event.key === 'Escape') return dismiss(event)
+          if (event.key !== 'Tab') return
+          const items = event.currentTarget.querySelectorAll('button:enabled,input:checked:enabled')
+          const first = items[0], last = items[items.length - 1]
+          if (event.target === (event.shiftKey ? first : last)) {
+            event.preventDefault()
+            const next = event.shiftKey ? last : first
+            next.focus()
+          }
+        },
+      },
+      h('div', { className: 'mys-appearance-head' },
+        h('h2', { className: 'mys-dialog-title' }, t('appearance'), ' · ', t('themeTitle')),
+        h('span', { className: 'mys-hint', role: 'status' }, progress ? t(appearance.feedback) : ''),
+        h(Button, { size: 'sm', 'aria-label': t('themeClose'), onClick: close }, '×')),
+      h('div', { className: 'mys-appearance-grid', role: 'radiogroup', 'aria-label': t('themeTitle') },
+        themeIds.map(theme => h('label', { key: theme, className: 'mys-theme-choice' },
+          h('input', { type: 'radio', name: 'mys-theme', value: theme, checked: theme === appearance.theme,
+            disabled: !appearance.canEdit, onChange: event => { event?.currentTarget?.focus(); return choose(theme) } }),
+          themeSample(theme),
+          h('strong', null, t(`theme_${theme}`)),
+          h('span', { className: 'mys-theme-mark', 'aria-hidden': true }),
+          h('span', { className: 'mys-hint' }, t(`theme_${theme}_desc`))))),
+      h('div', { className: 'mys-appearance-foot' },
+        h('div', { className: 'mys-hint', role: 'status' }, t(progress || !appearance.feedback ? 'themeHint' : appearance.feedback)),
+        h(Button, { size: 'sm', disabled: !appearance.canEdit, onClick: () => choose('furina') }, t('themeReset'))))
+    }
+
+    function journalMark(theme) {
+      const lines = {
+        furina: 'M17 11C13 17 9 20 9 24a8 8 0 0 0 16 0C25 20 21 17 17 11ZM12 18C0 8-2 25 9 27M22 18C34 8 36 25 25 27',
+        breeze: 'M5 30Q10 20 23 10M9 24C-1 9 15 8 29 4Q30 32 9 24Z',
+        starlight: 'M17 2Q20 14 32 17Q20 19 17 32Q14 19 2 17Q14 14 17 2ZM25 5l4 4M27 3v8',
+        compact: 'M6 4h22v26H6zM12 4v26M17 11h7M17 16h7',
+      }
+      return h('svg', { width: 32, height: 34, viewBox: '0 0 34 36', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinejoin: 'round', 'aria-hidden': true },
+        h('path', { d: lines[theme] }), theme === 'furina' && h('path', { fill: '#ffe5a3', stroke: 'none', d: 'M10 11 6 3 13 7 17 0 21 7 28 3 24 11Q17 8 10 11ZM17 17L21 24 17 30 13 24Z' }))
+    }
+
+    // A batch timestamp is not an individual game's check-in time. Never combine game and community days.
+    function recordedToday(record, zone) {
+      try {
+        const day = record?.date ?? record?.day ?? scopeTime(record?.at, zone)
+        return day === scopeTime(Date.now(), zone)
+      } catch { return false }
+    }
+
+    function projectRecord(t, record, zone, outcome, label) {
+      const when = record && recordTime(record, zone, record.date ?? record.day, t)
+      const clock = when?.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d)/)
+      const time = clock ? (recordedToday(record, zone) ? clock[2] : clock[1]) : when
+      return h('span', { className: 'mys-project-record', title: when ? `${t('batchTime')} · ${when}` : undefined },
+        h('span', { className: 'mys-status', 'data-outcome': outcome }, label || t('noBatch')),
+        h('span', { className: 'mys-project-time', 'aria-label': when ? `${t('batchTime')} · ${when}` : undefined }, time || '—'))
+    }
+
+    // Track a visible item rather than a pixel position: columns and card heights vary by skin.
+    function useJournalAnchor(theme, visit) {
+      const ref = useRef(null), anchor = useRef(null), visibleFocus = useRef(null)
+      function rememberFocus({ currentTarget: root }) {
+        const focused = document.activeElement
+        visibleFocus.current = null
+        if (!root.contains(focused) || focused.closest('.mys-dialog')) return
+        const edge = root.getBoundingClientRect(), box = focused.getBoundingClientRect()
+        if (box.bottom > edge.top && box.top < edge.bottom) visibleFocus.current = focused
+      }
+      function onScroll({ currentTarget: root }) {
+        rememberFocus({ currentTarget: root })
+        anchor.current = null
+        if (!root.scrollTop) return
+        const edge = root.getBoundingClientRect()
+        for (const item of root.querySelectorAll('.mys-choices label,.mys-window,.mys-record-head,.mys-game-table tr,.mys-disclosure summary,.mys-character,.mys-gs-block,.mys-wish-row,.mys-art-head')) {
+          const box = item.getBoundingClientRect()
+          if (box.bottom > edge.top && box.top < edge.bottom) {
+            anchor.current = { item, offset: box.top - edge.top }
+            break
+          }
+        }
+      }
+      React.useLayoutEffect(() => { anchor.current = null }, [visit])
+      React.useLayoutEffect(() => {
+        const root = ref.current, saved = anchor.current
+        if (!root) return
+        if (saved && root.contains(saved.item)) {
+          root.scrollTop += saved.item.getBoundingClientRect().top - root.getBoundingClientRect().top - saved.offset
+        }
+        const focused = document.activeElement
+        if (focused && focused === visibleFocus.current && root.contains(focused)) focused.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }, [theme])
+      return { ref, onScroll, onFocusCapture: rememberFocus }
+    }
+
+    // A remote poll can finish between pointerdown and click, even before a confirmation exists.
+    function usePendingPress() {
+      const [owner, setOwner] = useState(null)
+      React.useLayoutEffect(() => {
+        if (!owner) return
+        const release = event => {
+          // Capturing blur also sees the previously focused input lose focus on pointerdown.
+          if (event.type !== 'blur' || event.target === owner) setOwner(null)
+        }
+        const events = ['pointerup', 'pointercancel', 'blur']
+        for (const type of events) owner.addEventListener(type, release, true)
+        return () => { for (const type of events) owner.removeEventListener(type, release, true) }
+      }, [owner])
+      const onPointerDownCapture = event => {
+        if (event.button === 0 && event.target.closest('.mys-danger-text,.mys-launch')) setOwner(event.target.ownerDocument.defaultView)
+      }
+      return { pressing: !!owner, onPointerDownCapture }
     }
 
     function Section({ t, __status }) {
@@ -3036,16 +3895,32 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState({ verify: false, refresh: false })
       const [verifyInfo, setVerifyInfo] = useState(null)
       const [deleteRevision, setDeleteRevision] = useState(null)
-      const [showRoster, setShowRoster] = useState(false)
-      const [guestPage, setGuestPage] = useState('gsOverview')
+      // The visit changes only on explicit navigation, including a second click to exit a comparison.
+      const [visit, setVisit] = useState({ activePage: 'checkin' })
+      const { activePage } = visit
+      const changePage = activePage => setVisit({ activePage })
+      const showRoster = activePage !== 'checkin'
       const [cleanupWarnings, setCleanupWarnings] = useState([])
+      const [appearanceOpen, setAppearanceOpen] = useState(false)
       const settingsRef = useRef(null)
       const accountRef = useRef(null)
+      const resultsRef = useRef(null)
       const panel = useCheckinPanel(__status)
-      const { status, error, draft, runIssue, targets, runBlocked, canEdit, saveFeedback } = panel.view()
+      const { status, error, appearance, draft, runIssue, targets, runBlocked, canEdit, saveFeedback } = panel.view()
       const { refresh, patchDraft, runNow, accountConfirmed } = panel
       const deleteArmed = validRevision(deleteRevision) && status?.accountRevision === deleteRevision
       const loginFlow = useMysLogin({ t, accountConfirmed, onNotice: setNotice })
+      const [protections, setProtections] = useState(0)
+      const onProtectedChange = useCallback(active => setProtections(n => n + (active ? 1 : -1)), [])
+      const { pressing, onPointerDownCapture } = usePendingPress()
+      const protectedFlow = !!(pressing || loginFlow.session || deleteArmed || status?.community?.captcha || status?.community?.verificationChecking || protections)
+      const displayed = useRef(null)
+      const theme = protectedFlow && displayed.current ? displayed.current : appearance.theme
+      const anchor = useJournalAnchor(theme, visit)
+      React.useLayoutEffect(() => {
+        if (status) displayed.current = theme
+        if (protectedFlow) setAppearanceOpen(false)
+      }, [!!status, theme, protectedFlow])
 
       useEffect(() => {
         if (notice === null) return undefined
@@ -3054,7 +3929,7 @@ window.__ModuleLoader__.load({
       }, [notice])
 
       // A stray click on "delete" must not wipe the session: disarm after 6 s.
-      useEffect(() => {
+      useEffect(function disarmDelete() {
         if (!deleteArmed) return undefined
         const timer = setTimeout(() => setDeleteRevision(null), 6000)
         return () => clearTimeout(timer)
@@ -3114,13 +3989,10 @@ window.__ModuleLoader__.load({
       const gameResults = lastResult?.results ?? []
       const eligibleResults = gameResults.filter((item) => item.outcome !== 'no-role')
       const completedResults = eligibleResults.filter((item) => item.outcome === 'signed' || item.outcome === 'already').length
-
-      if (error === 'host-missing') {
-        return h('div', { className: 'mys-page' },
-          h('header', { className: 'mys-page-head' },
-            h('h1', { className: 'mys-page-title' }, t('taskPanelTitle'))),
-          h('div', { className: 'mys-banner', 'data-tone': 'error' }, t('hostMissing')))
-      }
+      const recent = lastResult && recordTime(lastResult, gameZone, lastResult.date, t)
+      const today = eligibleResults.length > 0 && recordedToday(lastResult, gameZone)
+      const gameLabel = outcome => t(outcome === 'already' && !today ? 'outcomeAlreadyRecorded' : OUTCOME_KEY[outcome] ?? 'outcomeError')
+      const community = communityRecord(t, status?.community)
 
       const banner = lastError === null ? null : (() => {
         const code = lastError.code
@@ -3164,31 +4036,68 @@ window.__ModuleLoader__.load({
               : targets.gameIds.length === 0 && !targets.dabieye ? t('scheduleNoTargets')
                 : targetText === null ? t('scheduleUnplanned') : `${t('nextRun')} ${targetText}（${t(reasonKey)}）`
       const viewTargets = () => h(Button, { size: 'sm', 'aria-controls': 'mys-settings', onClick: () => settingsRef.current?.focus() }, t('showTargets'))
-      const balanceText = coinSummary(t, status?.community ?? {})
+      const { balance, balanceError } = status?.community ?? {}
+      const coins = login.state !== 'anonymous' && h('div', { className: 'mys-overview' },
+        h('span', { className: 'mys-medal', 'aria-hidden': true }, 'M'),
+        h('div', { className: 'mys-coin-total' }, t('communityBalance'),
+          h('strong', null, Number.isFinite(balance?.totalPoints) ? balance.totalPoints : '—')),
+        h('div', { className: 'mys-coin-at' }, !Number.isFinite(balance?.totalPoints) ? t('communityNoBalance')
+          : !isCurrentCoinSnapshot(balance, balanceError) ? t('communityHistorical')
+            : `${t('communitySnapshotAt')} · ${recordTime(balance, COMMUNITY_ZONE, balance.day, t)}`))
 
-      return h('div', { className: 'mys-page' },
-        h('header', { className: 'mys-page-head' },
-          h('h1', { className: 'mys-page-title' }, h(GameIcon, { id: 'dabieye' }), t('taskPanelTitle')),
-          h('div', { className: 'mys-switcher' },
-            h(Button, { size: 'sm', 'aria-pressed': !showRoster, onClick: () => setShowRoster(false) }, t('checkinTab')),
-            h(Button, { size: 'sm', 'aria-pressed': showRoster, onClick: () => setShowRoster(true) }, t('rosterTab'))),
-          !showRoster && projectsText ? h('span', { className: 'mys-record-meta' }, projectsText) : null),
+      const unavailable = status === null || error === 'host-missing'
+      const gear = h(Button, {
+        size: 'sm', className: 'mys-gear', 'aria-label': t('pluginSettings'), 'aria-haspopup': 'dialog',
+        disabled: unavailable || protectedFlow,
+        onClick: event => { if (!unavailable && !protectedFlow) { event?.currentTarget?.focus(); setAppearanceOpen(true) } },
+      }, h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinejoin: 'round', 'aria-hidden': true },
+        h('circle', { cx: 12, cy: 12, r: 3.4 }),
+        h('path', { d: 'M10 2h4l.7 2.5 2.4 1.4 2.5-.7 2 3.5-1.9 1.9v2.8l1.9 1.9-2 3.5-2.5-.7-2.4 1.4L14 22h-4l-.7-2.5-2.4-1.4-2.5.7-2-3.5 1.9-1.9v-2.8L2.4 8.7l2-3.5 2.5.7 2.4-1.4Z' })),
+      t('pluginSettings'))
 
-        !showRoster && h('div', { className: 'mys-overview' },
-          h('div', { className: 'mys-account' },
-            h('span', { className: 'mys-avatar', 'aria-hidden': true },
-              login.accountName ? Array.from(login.accountName)[0] : h('svg', { viewBox: '0 0 24 24', width: 24, height: 24, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 },
-                h('circle', { cx: 12, cy: 8, r: 4 }), h('path', { d: 'M4 21a8 7 0 0 1 16 0' })),
-              login.avatar ? h('img', { src: login.avatar, alt: '', key: login.avatar, onError: (event) => { event.currentTarget.hidden = true } }) : null),
-            h('span', { className: 'mys-account-name' }, login.accountName || t('account')),
-            status === null ? null : h('span', {
-              className: 'mys-tag', 'data-tone': login.state === 'active' ? 'ok' : login.state === 'expired' ? 'error' : '',
-            }, loginLabel),
-            loginButton),
-          status !== null && login.state !== 'anonymous' ? h('div', { className: 'mys-coins' },
-            h('svg', { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, 'aria-hidden': true },
-              h('circle', { cx: 12, cy: 12, r: 9 }), h('path', { d: 'M12 7l4 5-4 5-4-5z' })),
-            balanceText ?? t('communityNoBalance')) : null),
+      if (unavailable) {
+        return h('div', { className: 'mys-page', 'aria-busy': error === null },
+          h('header', { className: 'mys-page-head' }, h('h1', { className: 'mys-page-title' }, t('taskPanelTitle')), gear),
+          error === null ? h('div', { className: 'mys-hint', role: 'status' }, t('themeLoading'))
+            : h('div', { className: 'mys-banner', 'data-tone': 'error' }, error === 'host-missing' ? t('hostMissing') : fill(t('loadFailed'), { message: error })))
+      }
+
+      const locale = t('dateLocale') === 'en-US' ? 'en-US' : 'zh-CN'
+      return h('div', { className: 'mys-page', 'data-mys-theme': theme, lang: locale, onPointerDownCapture, ...anchor },
+        appearanceOpen && !protectedFlow && h(AppearanceDialog, { t, appearance, choose: panel.chooseTheme, close: () => setAppearanceOpen(false) }),
+        h('div', { className: 'mys-journal' },
+        h('header', { className: 'mys-mast', 'data-short': showRoster },
+          journalArt[theme] && h('div', { className: 'mys-artwork' }, h('img', { className: 'mys-scene', alt: '', src: journalArt[theme] })),
+          h('div', { className: 'mys-page-head' },
+            h('div', { className: 'mys-brand' }, journalMark(theme), h('div', null,
+              h('h1', { className: 'mys-page-title' }, t('taskPanelTitle')),
+              theme === 'furina' && h('small', { 'aria-hidden': true }, 'FONTAINE'))), gear),
+          !showRoster && h('div', { className: 'mys-hero' },
+            h('div', { className: 'mys-hero-copy' },
+              h('div', { className: 'mys-date' }, formatHeaderDate(locale, gameZone)),
+              h('div', { className: 'mys-account' },
+                login.avatar && h('span', { className: 'mys-avatar', 'aria-hidden': true }, Array.from(login.accountName || '')[0],
+                  h('img', { src: login.avatar, alt: '', key: login.avatar, onError: event => { event.currentTarget.hidden = true } })),
+                h('strong', { className: 'mys-account-name', title: login.accountName }, login.accountName ? t('welcomeBack') + login.accountName : t('welcome'))),
+              h('div', { className: 'mys-hero-meta' }, h('span', { 'data-state': login.state }, loginLabel),
+                h('span', null, today ? `${t('gameToday')} · ${fill(t('gameRecordSummary'), { done: completedResults, total: eligibleResults.length })}` : projectsText)),
+              theme === 'starlight' && !!today && h('div', { className: 'mys-segments', role: 'progressbar', 'aria-label': t('gameToday'),
+                'aria-valuemin': 0, 'aria-valuemax': eligibleResults.length, 'aria-valuenow': completedResults },
+                eligibleResults.map((_, index) => h('i', { key: index, 'data-done': index < completedResults })))),
+            theme === 'compact' && coins,
+            theme === 'compact' && h('div', { className: 'mys-compact-schedule' }, t('planTitle'), h('strong', null, scheduleText)),
+            h('div', { className: 'mys-hero-actions' }, loginButton,
+              h(Button, { variant: 'primary', className: 'mys-launch', disabled: runBlocked !== null,
+                'aria-busy': runBlocked === 'runBusy',
+                'aria-describedby': saveFeedback !== null ? 'mys-save-status' : runBlocked !== null ? 'mys-run-hint' : undefined,
+                onClick: () => runNow(targets) }, runBlocked === 'runBusy' ? t('running') : t('runNow')),
+              h('div', { id: 'mys-run-hint', role: 'status', hidden: runBlocked === null || runBlocked === saveFeedback }, runBlocked === null || runBlocked === saveFeedback ? '' : t(runBlocked)),
+              runBlocked === 'noTargets' ? viewTargets() : null))),
+        h('div', { className: 'mys-body' },
+        journalNav(t, activePage, changePage),
+        h('div', { className: 'mys-content' },
+        !appearanceOpen && ['themeFailed', 'themeConflict', 'themeUnconfirmed', 'themeLocked'].includes(appearance.feedback)
+          ? h('div', { className: 'mys-banner', role: 'status', 'data-tone': 'warn' }, t(appearance.feedback)) : null,
 
         error !== null ? h('div', { className: 'mys-banner', 'data-tone': 'error' }, fill(t('loadFailed'), { message: error })) : null,
         !showRoster && banner,
@@ -3196,22 +4105,27 @@ window.__ModuleLoader__.load({
         cleanupWarnings.map(key => h('div', { key, className: 'mys-banner', 'data-tone': 'warn', role: 'alert' }, t(key))),
 
         showRoster && saveFeedback && saveFeedback !== 'saving' ? h('div', { className: 'mys-banner', role: 'status', 'data-tone': 'warn' },
-          t(saveFeedback), h(Button, { size: 'sm', onClick: () => setShowRoster(false) }, t('checkinTab'))) : null,
+          t(saveFeedback), h(Button, { size: 'sm', onClick: () => changePage('checkin') }, t('checkinTab'))) : null,
         showRoster && status?.community?.captcha ? h('div', { className: 'mys-banner', 'data-tone': 'warn', role: 'status' },
-          t('gsCommunity'), h(Button, { size: 'sm', onClick: () => setShowRoster(false) }, t('checkinTab'))) : null,
+          fill(t('gsCommunity'), { tab: t('checkinTab') }), h(Button, { size: 'sm', onClick: () => changePage('checkin') }, t('checkinTab'))) : null,
         login.state === 'active' && validRevision(status.accountRevision)
-          ? h(GenshinRoster, { key: status.accountRevision, accountRevision: status.accountRevision, visible: showRoster, running: status.running, t, refresh, startLogin: loginFlow.startLogin })
-          : showRoster && status ? h('div', { className: 'mys-page-section mys-gs' }, gameNav(t, guestPage, setGuestPage), t(guestPage), t('rosterLogin'), loginButton) : null,
+          ? h(GenshinRoster, { key: status.accountRevision, accountRevision: status.accountRevision, visible: showRoster, running: status.running, t, refresh, startLogin: loginFlow.startLogin,
+              page: activePage, changePage, visit, theme, onProtectedChange })
+          : showRoster && status ? h('div', { className: 'mys-page-section mys-gs' }, t(activePage), t('rosterLogin'), loginButton) : null,
         showRoster ? null : h(React.Fragment, null,
         needsStoken ? h('div', { className: 'mys-banner', 'data-tone': 'warn' }, `${t('noStoken')}${t('noStokenHint')}`) : null,
         communityRepair ? h('div', { className: 'mys-row' },
           h('div', { className: 'mys-row-desc mys-row-label' }, t(status.community.capability.reason === 'missing-mid' ? 'communityMissingMid' : 'communityNoToken')),
           loginAction === null ? h(Button, { size: 'sm', onClick: loginFlow.startLogin, disabled: loginFlow.busy }, t('relogin')) : null) : null,
 
+        h('div', { className: 'mys-dashboard' },
+        h('div', { className: 'mys-projects' },
         h('div', { className: 'mys-page-section', id: 'mys-settings', ref: settingsRef, tabIndex: -1 },
           h(SettingsGroup, { title: t('projects'), desc: t('projectsDesc'), id: 'mys-targets' },
             h('div', { className: 'mys-choices' },
-              games.map((game) => h('label', { className: 'mys-row', key: game.id },
+              games.map((game) => {
+                const result = gameResults.find(item => item.game === game.id)
+                return h('label', { className: 'mys-row', key: game.id },
                 h(GameIcon, { id: game.id }),
                 h('span', { className: 'mys-row-label' },
                   h('span', { className: 'mys-row-title' }, game.label),
@@ -3219,18 +4133,20 @@ window.__ModuleLoader__.load({
                     game.role == null ? t('notQueried')
                       : typeof game.role === 'object' ? `${game.role.nickname ?? ''} ${game.role.uid ?? ''} ${game.role.regionName ?? ''}`.trim()
                         : t('noRole'))),
+                projectRecord(t, result && lastResult, gameZone, result?.outcome, result && gameLabel(result.outcome)),
                 h('input', {
                   type: 'checkbox',
                   checked: config?.games?.[game.id] === true,
                   disabled: config === null,
                   'aria-label': game.label,
                   onChange: (event) => patchDraft((next) => { next.games[game.id] = event.target.checked; return next }),
-                }))),
+                })) }),
               h('label', { className: 'mys-row', 'data-community': true },
                 h(GameIcon, { id: 'dabieye' }),
                 h('span', { className: 'mys-row-label' },
                   h('span', { className: 'mys-row-title' }, t('dabieye')),
                   h('span', { className: 'mys-row-desc' }, t('dabieyeDesc'))),
+                projectRecord(t, community.record, COMMUNITY_ZONE, community.outcome, community.outcome === 'none' ? null : community.label),
                 h('input', {
                   type: 'checkbox',
                   checked: config?.community?.enabled === true,
@@ -3239,6 +4155,9 @@ window.__ModuleLoader__.load({
                   onChange: (event) => patchDraft((next) => { next.community.enabled = event.target.checked; return next }),
                 }))))),
 
+        h('div', { className: 'mys-history' }, h('span', null, recent ? `${t('lastBatch')} · ${fill(t('runGameSummary'), { summary: recent })}` : t('noResult')),
+          h(Button, { size: 'sm', 'aria-controls': 'mys-results-heading', onClick: () => resultsRef.current?.focus() }, t('viewRecord')))),
+        h('div', { className: 'mys-agenda' },
         h('section', { className: 'mys-page-section', 'aria-labelledby': 'mys-plan-title' },
           h('div', { className: 'mys-plan-head' },
             h('h2', { id: 'mys-plan-title' }, t('planTitle')),
@@ -3327,18 +4246,8 @@ window.__ModuleLoader__.load({
                 disabled: !canEdit,
                 onChange: (value) => patchDraft((next) => { next.runWhenMissed = value; return next }),
               }))),
-          h('div', { className: 'mys-plan-footer' },
-            h('div', { className: 'mys-list' },
-              scheduleText === null ? null : h('span', { className: 'mys-record-meta' }, scheduleText),
-              h('div', { id: 'mys-run-hint', role: 'status', className: 'mys-hint', hidden: runBlocked === null || runBlocked === saveFeedback }, runBlocked === null || runBlocked === saveFeedback ? '' : t(runBlocked)),
-              runBlocked === 'noTargets' ? h('div', { className: 'mys-actions' }, viewTargets()) : null),
-            h(Button, {
-              variant: 'primary',
-              disabled: runBlocked !== null,
-              'aria-busy': runBlocked === 'runBusy',
-              'aria-describedby': saveFeedback !== null ? 'mys-save-status' : runBlocked !== null ? 'mys-run-hint' : undefined,
-              onClick: () => runNow(targets),
-            }, runBlocked === 'runBusy' ? t('running') : t('runNow'))),
+          theme !== 'compact' && scheduleText && h('div', { className: 'mys-plan-footer' }, h('span', { className: 'mys-record-meta' }, scheduleText))),
+        theme !== 'compact' && coins)),
 
           h('div', { id: 'mys-save-status', role: 'status', 'aria-label': t('saveFeedback'), className: 'mys-banner', 'data-tone': saveFeedback === 'saving' ? undefined : 'warn', hidden: saveFeedback === null },
             saveFeedback === null ? '' : t(saveFeedback),
@@ -3348,12 +4257,12 @@ window.__ModuleLoader__.load({
             h('div', { role: 'status' }, t(runIssue)),
             runIssue === 'targetsChanged' || runIssue === 'staleTargets' ? h('div', { className: 'mys-banner-actions' }, viewTargets())
               : runIssue === 'accountChanged' ? h('div', { className: 'mys-banner-actions' },
-                  h(Button, { size: 'sm', 'aria-controls': 'mys-account-details', onClick: () => revealDisclosure(accountRef) }, t('showAccount'))) : null) : null),
+                   h(Button, { size: 'sm', 'aria-controls': 'mys-account-details', onClick: () => revealDisclosure(accountRef) }, t('showAccount'))) : null) : null,
 
         h('div', { className: 'mys-page-section' },
           status?.community?.captcha ? h(CommunityCaptcha, { key: status.community.captcha.challengeId, t, challenge: status.community.captcha, refresh }) : null,
           h('div', { className: 'mys-record-head' },
-            h('h2', { id: 'mys-results-heading' }, t('runTitle')),
+            h('h2', { id: 'mys-results-heading', tabIndex: -1, ref: resultsRef }, t('runTitle')),
             lastResult === null ? null : h('span', { className: 'mys-record-meta' },
               fill(t('runGameSummary'), { summary: [
                 eligibleResults.length === 0 ? null : fill(t('gameRecordSummary'), { done: completedResults, total: eligibleResults.length }),
@@ -3374,7 +4283,7 @@ window.__ModuleLoader__.load({
                         item.uid ? `UID ${item.uid}` : null,
                         typeof item.totalDays === 'number' ? `${t('colTotal')} ${item.totalDays}/25` : null,
                       ].filter(Boolean).join(' · ')) : null),
-                    h('td', null, h('span', { className: 'mys-status', 'data-outcome': item.outcome }, t(OUTCOME_KEY[item.outcome] ?? 'outcomeError'))),
+                    h('td', null, h('span', { className: 'mys-status', 'data-outcome': item.outcome }, gameLabel(item.outcome))),
                     h('td', null, awardsText(item.awards)))),
               h(CommunityResults, { t, community: status?.community }))),
           lastResult !== null && status?.community?.lastResult ? h('div', { className: 'mys-record-meta' }, t('recordNote')) : null),
@@ -3485,9 +4394,9 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'mys-log-time' }, shortTime(entry.at)),
                   h('span', { className: 'mys-log-text' }, entry.message))))),
             h(SettingsGroup, { title: t('riskTitle') },
-              h('div', { className: 'mys-hint' }, t('riskList')))))),
+              h('div', { className: 'mys-hint' }, t('riskList'))))))))),
 
-        loginFlow.session === null ? null : h(SmsDialog, { t, session: loginFlow.session, controller: loginFlow.controller }))
+        loginFlow.session === null ? null : h(SmsDialog, { t, theme, session: loginFlow.session, controller: loginFlow.controller }))
     }
 
     /** Sidebar rail icon for the task panel. */

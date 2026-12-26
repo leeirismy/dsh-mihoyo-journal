@@ -22,6 +22,9 @@
   "engines": {
     "node": ">=22"
   },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.20.1"
+  },
   "keywords": [
     "dsh",
     "dsh-plugin",
