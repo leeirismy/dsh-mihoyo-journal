@@ -19,6 +19,20 @@ const flow = (extra = {}) => ({ flowId: 'flow-one', status: 'code-sent', expires
 const challenge = { challengeId: 'host-one', version: 'gt4', expiresAt: 121000, config: { captchaId: 'site', userInfo: '{"session_id":"private"}' } }
 const proof = { captcha_id: 'site', lot_number: 'lot', pass_token: 'token', gen_time: '123', captcha_output: 'proof' }
 
+test('theme shell: the SMS dialog carries the display theme outside the unchanged verification frame', () => {
+  const { SmsDialog } = units()
+  const session = { flow: flow({ expiresAt: Date.now() + 100000 }), challenge }
+  for (const theme of ['furina', 'breeze', 'starlight', 'compact']) {
+    const modal = SmsDialog({ theme, t: key => key, session, controller: {} }).props.children[0]
+    assert.equal(modal.props['data-mys-theme'], theme)
+    const form = modal.props.children.find(n => n.type === 'form')
+    const frame = form.props.children.find(n => n?.type?.name === 'CaptchaFrame')
+    assert.equal(frame.props.key, challenge.challengeId)
+    assert.equal(frame.props.challenge, challenge)
+    assert.equal(frame.props.theme, undefined)
+  }
+})
+
 test('SMS dialog describes labeled native phone/code inputs, explicit actions and Enter submission without exposing raw errors', () => {
   const { SmsDialog } = units(), calls = []
   const controller = { cancel: () => calls.push('cancel'), send: () => calls.push('send'), submit: () => calls.push('submit'), setPhone() {}, setCode() {} }

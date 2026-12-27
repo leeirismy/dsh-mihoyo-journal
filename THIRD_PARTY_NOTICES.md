@@ -1,5 +1,25 @@
 # Third-party notices
 
+## Theme artwork
+
+The inline SVG theme decorations and layout previews in `client.js` are
+original to this project and covered by its [MIT license](LICENSE). The
+Furina design uses a water curtain, crown, droplets and ripples instead of
+the prototype's character illustration. Breeze and Starlight use landscape
+and night-sky motifs; Compact has no large illustration. No prototype
+artwork, HTML or scripts are distributed or fetched for theme switching.
+
+## Host configuration schema
+
+[`@deepseek-ai/schemastery` 3.20.1](https://www.npmjs.com/package/@deepseek-ai/schemastery/v/3.20.1)
+is an npm runtime dependency, not vendored in this plugin. Its package
+identifies `vendor/schemastery` in [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness)
+as its source. Its distributed `LICENSE` specifies:
+
+Copyright (c) 2021-present Shigma
+
+The MIT permission notice and disclaimer below apply to this dependency as well.
+
 ## Game and community icons
 
 The six game icons and the MiYouShe mark in `client.js` are reduced WebP
@@ -38,7 +58,7 @@ and [its response model](https://github.com/SnapHutaoRemasteringProject/Snap.Hut
 Equipment properties and batch sizes were checked against the same project's
 [record detail mapping](https://github.com/EagleClark/dsh-genshin-account/blob/2c3522966be3a6919e4e0e4685ca4b4d0b4b4da8/lib/sources/miyoushe.js#L733-L829).
 The local wish importer reads the Genshin section of [UIGF v4](https://uigf.org/zh/standards/uigf.html); no certification is claimed.
-No game data or character portraits are bundled. The portraits fetched at
+No character portraits are bundled. The portraits fetched at
 runtime belong to miHoYo and are not covered by this license.
 
 Copyright (c) 2026 dsh-genshin-account contributors
@@ -56,6 +76,45 @@ and CAPTCHA-solving behavior.
 MIT License
 
 Copyright (c) 2021-2022 Womsxd
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## genshin-db — offline character and weapon growth data
+
+`lib/panel-growth.js` contains selected numeric growth, weapon and artifact
+bonus data derived from [genshin-db 5.2.18](https://www.npmjs.com/package/genshin-db/v/5.2.18)
+([source](https://github.com/theBowja/genshin-db/tree/e6c893cb33a7bcdc827b4ac8aec499ba6292b08e)).
+Game names and content remain the property of their respective owners.
+
+Copyright (c) 2020 theBowja
+
+The MIT License text below applies to this data adaptation as well.
+
+## miao-plugin — Genshin artifact stat weights and character metadata
+
+The embedded weight table, character identifiers and selected weight adjustments
+are adapted from [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin/tree/aeeb694fc1d11971a51969d253c817b141aaa2c0/resources/meta-gs).
+The build choices, fit score and comparison logic are local to this project.
+
+MIT License
+
+Copyright (c) 2023 Yoimiya
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

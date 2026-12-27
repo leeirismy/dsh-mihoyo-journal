@@ -389,7 +389,8 @@ test('roster: rely on explicit server acceptance, not whether the returned chall
   assert.equal(calls.length, 9)
 })
 
-const equip = id => ({ base: { id, weapon_type: 1 }, skills: [{ skill_type: 2, level: 8 }],
+const equip = id => ({ base: { id, weapon_type: 1 }, skills: [
+  { skill_type: 1, level: 6 }, { skill_type: 1, level: 8 }, { skill_type: 1, level: 13 }, { skill_type: 2, level: 1 }],
   weapon: { id: 321, name: '试作斩岩', level: 90, affix_level: 2, rarity: 4, icon, other: 'private' },
   relics: [{ pos: 2, set: { name: '角斗士' }, name: '羽毛', level: 20, rarity: 5,
     main_property: { property_type: 1, value: '311' }, sub_property_list: [{ property_type: 1, value: '5.8%' }] }] })
@@ -397,6 +398,243 @@ const detailRows = ids => jsonResponse({ retcode: 0, data: { list: ids.map(equip
 
 const rosterFile = service => path.join(service.store.directory, 'roster-900000.json')
 const rosterRows = ids => jsonResponse({ retcode: 0, data: { list: ids.map(id => ({ ...avatar, id })) } })
+
+test('journal stats: numbered totals, localized labels and bonuses survive save, with no bonus key injection', async t => {
+  const { service, sync, mock, details, finish, snapshots } = rosterSetup(t)
+  mock.record = () => rosterRows([1])
+  const list = await sync(), row = equip(1)
+  row.base_properties = [{ property_type: 2000, base: '14,450', final: ' 32,680 ' },
+    { property_type: '2001', base: 786, final: 1245 }, { property_type: 2002, base: '548', final: '612' }]
+  row.extra_properties = [{ property_type: 28, final: '0' }, { property_type: 20, final: '78.2％' },
+    { property_type: '22', final: '242.6%' }, { property_type: 23, final: '168.4 %' }]
+  row.element_properties = [{ property_type: 42, final: '46.6%' }, { property_type: 30, final: '0%' },
+    { property_type: 52, final: '15%' }, { property_type: 26, final: '0%' }, { property_type: 999999, final: '240' }]
+  row.selected_properties = [{ name: 'CRIT Rate', final: '78.20%' }, { name: '护盾强效', final: '35%' }]
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row], property_map: { 2001: { name: 'ATK' }, 28: { filter_name: '元素精通' } } } })
+  const batch = await details(list), panel = batch.details[0].panel
+  assert.deepEqual(panel, { hp: 32680, baseHp: 14450, atk: 1245, baseAtk: 786, def: 612, baseDef: 548,
+    em: 0, cr: 78.2, cd: 242.6, er: 168.4, level: null, constellation: null, element: null,
+    bonuses: { Hydro: 46.6, physical: 0, HydroRes: 15, heal: 0, stamina: 240, shield: 35 } })
+  assert.equal((await finish(batch)).unsaved, undefined)
+  assert.deepEqual((await snapshots()).snapshots[0].details[0].panel, panel)
+  const file = rosterFile(service), saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+  for (const bonuses of [{ Hydro: 20000 }, { healing: 1 }, [], { Hydro: '50%' }, { secret: 'temp' }, { stamina: -1 }]) {
+    saved.snapshots[0].details[0].panel.bonuses = bonuses
+    fs.writeFileSync(file, JSON.stringify(saved))
+    assert.throws(() => service.rosterArchive.read('900000'), /invalid roster archive/)
+  }
+})
+
+test('journal stats: never count equipment IDs, inconsistent names, units or duplicate conflicts as final stats', async t => {
+  const { sync, mock, details } = rosterSetup(t)
+  mock.record = () => rosterRows([1, 2])
+  const list = await sync(), row = equip(1)
+  row.base_properties = [{ property_type: 2, name: '生命值', final: '4780' }, { property_type: 5, name: '攻击力', final: '311' },
+    { property_type: 2002, name: '生命值', final: '500' }, { property_type: 2000, final: '25,00' }]
+  row.extra_properties = [{ property_type: 22, final: 0.5 }, { property_type: 20, final: '-95%' },
+    { property_type: 23, final: '127%' }, { property_type: 28, final: '12%' }, { property_type: 42, final: '30%' }]
+  row.selected_properties = [{ property_type: 42, final: '12%' }, { property_type: 23, final: '128%' }]
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row, { base: { id: 2 }, extra_properties: [{ name: 'Energy Recharge', final: '105%' }] }] } })
+  const result = await details(list)
+  assert.equal(result.ok, true)
+  const panel = result.details[0].panel
+  assert.equal(panel.cr, -95)
+  for (const key of ['hp', 'atk', 'def', 'er', 'cd', 'em']) assert.equal(panel[key], null, key)
+  assert.equal(panel.bonuses?.Hydro, undefined)
+  assert.equal(result.details[1].panel.er, 105)
+})
+
+test('journal stats: panel-only refresh cannot erase previously synced gear and talents', async t => {
+  const { sync, mock, details, finish, snapshots } = rosterSetup(t)
+  const load = async row => {
+    mock.record = () => rosterRows([1])
+    const list = await sync()
+    mock.record = () => jsonResponse({ retcode: 0, data: { list: [row] } })
+    return finish(await details(list))
+  }
+  const stats = { base: { id: 1 }, extra_properties: [{ property_type: 23, final: '105%' }] }
+  assert.equal((await load(stats)).snapshot.details[0].panel.er, 105)
+  const saved = await load(equip(1)), partial = await load(stats)
+  assert.equal(partial.retained, true)
+  assert.deepEqual(partial.snapshot.details, saved.snapshot.details)
+  assert.equal(partial.snapshot.previous, true)
+  const empty = await load({ ...stats, relics: [] })
+  assert.equal(empty.retained, true)
+  assert.deepEqual((await snapshots()).snapshots[0].details, saved.snapshot.details)
+  const unequipped = await load({ ...equip(1), relics: [] })
+  assert.equal(unequipped.retained, false)
+  assert.deepEqual(unequipped.snapshot.details[0].artifacts, [])
+})
+
+test('journal stats: reject flat/percent mismatches and conflicting artifact labels before scoring', async t => {
+  const { sync, mock, details, finish, snapshots } = rosterSetup(t)
+  mock.record = () => rosterRows([10000060])
+  const list = await sync(), row = equip(10000060)
+  const prop = (property_type, value, name) => ({ property_type, value, name })
+  row.relics = [prop(6, '10'), prop(5, '10%'), prop(3, '10%', '防御力'), prop(9, '10%'), prop(20, '3.9%')]
+    .map((last, i) => ({ pos: i + 1, rarity: 5, level: i === 0 ? 0 : 20, set: { name: '绝缘之旗印' },
+      main_property: [prop(2, '4780'), prop(5, '311'), prop(3, '46.6%'), prop(42, '46.6%'), prop(22, '62.2%')][i],
+      sub_property_list: [prop(28, '19'), prop(23, '5.2%'), prop(8, '16'), last] }))
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row], property_map: { 9: { name: '攻击力' } } } })
+  const batch = await details(list), artifacts = batch.details[0].artifacts
+  assert.deepEqual(artifacts.map(piece => piece.subs.at(-1)?.unverified), [true, true, true, true, undefined])
+  assert.deepEqual(artifacts[0].subs[3], { name: '攻击力', value: '10', unverified: true })
+  assert.deepEqual(artifacts[4].subs.at(-1), { name: '暴击率', value: '3.9%' })
+  await finish(batch)
+  assert.deepEqual((await snapshots()).snapshots[0].details[0].artifacts, artifacts)
+})
+
+test('journal stats: panel totals never become flat rolls; malformed substats stay missing after restore', async t => {
+  const { service, sync, mock, details, finish, snapshots } = rosterSetup(t)
+  mock.record = () => rosterRows([1])
+  const list = await sync(), row = equip(1)
+  row.relics = [2000, 2001, 2002].map((property_type, i) => ({ pos: i + 1, level: 0, rarity: 5,
+    main_property: { property_type, name: ['生命值', '攻击力', '防御力'][i], final: ['717', '311', '10%'][i] },
+    sub_property_list: [{ property_type: 23, value: '5.2%' }, { property_type: 22, value: '7%' },
+      { property_type: 20, value: '3.5%' }, { property_type: 6, value: 'not-a-number' }] }))
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row], property_map: { 23: { filter_name: '充能效率' } } } })
+  const batch = await details(list)
+  for (const piece of batch.details[0].artifacts) {
+    assert.equal(piece.main.unverified, true)
+    assert.deepEqual(piece.subs[0], { name: '元素充能效率', value: '5.2%' })
+    assert.equal(piece.subs[3], null)
+  }
+  assert.equal((await finish(batch)).unsaved, undefined)
+  assert.deepEqual((await snapshots()).snapshots[0].details, batch.details)
+  const file = rosterFile(service), saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+  saved.snapshots[0].details[0].artifacts[0].main.unverified = false
+  fs.writeFileSync(file, JSON.stringify(saved))
+  assert.throws(() => service.rosterArchive.read('900000'), /invalid roster archive/)
+})
+
+test('journal stats: Yelan + Aqua + Emblem basis is offline, same-batch and never persisted as actual stats', async t => {
+  const { service, sync, mock, details, finish, snapshots } = rosterSetup(t)
+  const id = 10000060
+  const roster = level => jsonResponse({ retcode: 0, data: { list: [{ ...avatar, id, element: 'Hydro', level }] } })
+  mock.record = () => roster(90)
+  const list = await sync(), row = equip(id)
+  row.base = { id, weapon_type: 12, element: 'Hydro', level: 90 }
+  row.weapon = { id: 15508, name: '若水', level: 90, rarity: 5, affix_level: 1 }
+  row.relics = [1, 2, 3, 4].map(pos => ({ pos, set: { name: '绝缘之旗印' }, main_property: { property_type: 42, value: '46.6%' } }))
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row] } })
+  const result = await finish(await details(list)), view = result.snapshot.details[0]
+  assert.equal(view.panel.hp, null)
+  assert.equal(view.artifacts[3].main?.name, '水元素伤害加成')
+  assert.ok(view.basis)
+  const b = view.basis
+  assert.deepEqual([Math.round(b.baseHp), Math.round(b.baseAtk), Math.round(b.baseDef)], [14450, 786, 548])
+  assert.deepEqual([b.hp, b.cr, Math.round(b.cd * 10), b.er], [16, 24.2, 1382, 120])
+  assert.deepEqual((await snapshots()).snapshots[0].details[0], view)
+  assert.doesNotMatch(fs.readFileSync(rosterFile(service), 'utf8'), /"basis"|14450/)
+  mock.record = () => roster(95)
+  assert.deepEqual((await sync()).details[0].basis, b)
+  const file = rosterFile(service), saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+  delete saved.snapshots[0].details[0].panel
+  fs.writeFileSync(file, JSON.stringify(saved))
+  const legacy = (await snapshots()).snapshots[0].details[0]
+  assert.equal(legacy.basis, undefined, 'never borrow a later roster level for a same-batch estimate')
+  assert.equal(legacy.panel, undefined)
+  assert.ok(legacy.previewBasis?.baseHp > 14450, 'only a separate preview can use the updated level')
+  assert.equal(legacy.previewBasis.element, 'Hydro')
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), saved)
+  assert.deepEqual((await sync()).details[0], legacy, 'list refresh and disk restore must show the same preview')
+  saved.snapshots[0].previous = false
+  fs.writeFileSync(file, JSON.stringify(saved))
+  const current = (await snapshots()).snapshots[0].details[0]
+  assert.equal(current.previewBasis, undefined)
+  assert.deepEqual(current.basis, legacy.previewBasis)
+})
+
+test('journal stats: previous gear preview matches by ID and never assigns a later Traveler element', async () => {
+  const { displayDetails } = await import('../lib/panel-basis.js')
+  const id = '10000005', detail = { id, weapon: { name: '试作斩岩', level: 90, refinement: 1 }, artifacts: [] }
+  const hero = { id, level: 90, element: 'Geo' }
+  const view = (...characters) => displayDetails([detail], characters, true)[0]
+  assert.equal(view({ ...hero, id: '10000007' }).previewBasis, undefined)
+  assert.equal(view({ ...hero, level: null }).previewBasis, undefined)
+  assert.equal(view(hero).previewBasis?.element, null)
+  assert.equal(view(hero).basis, undefined)
+  assert.equal(detail.previewBasis, undefined)
+})
+
+test('journal stats: stat curves honor ascension boundaries, high levels, unconditional effects and unknown weapons', async t => {
+  const { sync, mock, details, finish } = rosterSetup(t)
+  const syncAndReadBasis = async (id, level, weapon, type, set) => {
+    mock.record = () => rosterRows([id])
+    const list = await sync(), row = equip(id)
+    row.base = { id, level, weapon_type: type }
+    row.weapon = { name: weapon, level: 90, affix_level: 5 }
+    row.relics = [1, 2].map(pos => ({ pos, set: { name: set } }))
+    mock.record = () => jsonResponse({ retcode: 0, data: { list: [row] } })
+    return (await finish(await details(list))).snapshot.details[0].basis
+  }
+  const capped = await syncAndReadBasis(10000060, 80, '若水', 12, '沉沦之心')
+  assert.equal(capped?.beforeAscension, true)
+  assert.deepEqual([Math.round(capped.baseHp), capped.hp, capped.Hydro], [12749, 32, 15])
+  const max = await syncAndReadBasis(10000060, 100, '若水', 12, '千岩牢固')
+  assert.deepEqual([Math.round(max.baseHp), Math.round(max.baseAtk), max.hp], [15477, 841, 52])
+  const healer = await syncAndReadBasis(10000054, 90, '试作金珀', 10, '海染砗磲')
+  assert.deepEqual([healer.cr, healer.heal, healer.Hydro], [-95, 40, 28.8])
+  for (const weapon of ['未知武器', 'toString', '试作金珀']) assert.equal(await syncAndReadBasis(10000060, 90, weapon, 12, '绝缘之旗印'), undefined)
+})
+
+test('panel: preserve base, total, zero and same-batch context across a partial refresh and reject hidden fields', async t => {
+  const { service, sync, mock, details, finish, snapshots } = rosterSetup(t)
+  mock.record = () => rosterRows([1, 2])
+  const list = await sync()
+  const row = equip(1)
+  Object.assign(row.base, { level: 90, element: 'Cryo', actived_constellation_num: 0 })
+  row.base_properties = [{ property_type: 2001, base: '900', add: '1200', final: '2100', secret: 'private' },
+    { name: '生命值上限', base: '11000', final: '18000' }, { name: '防御力', base: '600', final: '800' }]
+  row.extra_properties = [{ name: '元素精通', final: '0' }, { name: '暴击率', final: '72.5%' },
+    { name: '暴击伤害', final: '152.9%' }, { name: '元素充能效率', final: '123.4%' }]
+  row.selected_properties = [{ name: '暴击率', final: '72.50%' }]
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row, equip(2)], property_map: { 1: { name: '攻击力' }, 2001: { name: '攻击力' } } } })
+  const batch = await details(list)
+  const panel = batch.details[0].panel
+  assert.deepEqual(panel, { baseHp: 11000, hp: 18000, baseAtk: 900, atk: 2100, baseDef: 600, def: 800,
+    em: 0, cr: 72.5, cd: 152.9, er: 123.4, level: 90, element: 'Cryo', constellation: 0 })
+  assert.equal('panel' in batch.details[1], false)
+  assert.equal((await finish(batch)).ok, true)
+  mock.record = () => rosterRows([1, 2])
+  const refreshed = await sync()
+  mock.record = () => detailRows([1])
+  assert.equal((await finish(await details(refreshed))).retained, true)
+  assert.deepEqual((await snapshots()).snapshots[0].details, batch.details)
+  const file = rosterFile(service), saved = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const stored = saved.snapshots[0].details[0]
+  for (const fields of [{ cr: '50%' }, { er: -1 }, { element: 'Invalid' }, { secret: 'private' }]) {
+    stored.panel = { ...panel, ...fields }
+    fs.writeFileSync(file, JSON.stringify(saved))
+    assert.throws(() => service.rosterArchive.read('900000'), /invalid roster archive/)
+  }
+})
+
+test('panel: retain verified detail context for profile selection even if no totals were returned', async t => {
+  const { sync, mock, details, finish, snapshots } = rosterSetup(t)
+  mock.record = () => rosterRows([10000133])
+  const list = await sync(), row = equip(10000133)
+  Object.assign(row.base, { actived_constellation_num: 2, level: 90, element: 'Cryo' })
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row] } })
+  const batch = await details(list)
+  assert.equal(batch.details[0].panel?.constellation, 2)
+  assert.equal(batch.details[0].panel.atk, null)
+  assert.equal((await finish(batch)).ok, true)
+  assert.deepEqual((await snapshots()).snapshots[0].details, batch.details)
+})
+
+test('panel: conflicting values, unknown units and malformed totals do not replace missing fields', async t => {
+  const { sync, mock, details } = rosterSetup(t)
+  mock.record = () => rosterRows([1])
+  const list = await sync(), row = equip(1)
+  row.base_properties = [{ name: '攻击力', add: '1000', final: '2100' }, { name: '生命值', base: '300%', final: '99e3' }]
+  row.extra_properties = [{ name: '暴击率', final: '50' }, { name: '元素精通', final: '100' }, { name: '暴击伤害', final: '140%' }]
+  row.element_properties = [{ name: '元素精通', final: '300' }, { name: '元素充能效率', final: '100%' }]
+  row.selected_properties = [null, { name: '元素精通', final: '100' }]
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [row] } })
+  assert.deepEqual((await details(list)).details[0].panel, { baseAtk: null, atk: 2100, baseHp: null, hp: null, baseDef: null, def: null,
+    cr: null, em: null, cd: 140, er: 100, level: null, element: null, constellation: null })
+})
 
 test('snapshots: logout cleans only owner temp files and continues after a removal fails', async t => {
   const { service, sync } = rosterSetup(t)
@@ -709,6 +947,34 @@ test('snapshots: verified list and details save only normalized results, not the
   assert.equal((await snapshots()).snapshots[0].details[0].id, '9')
   assert.doesNotMatch(fs.readFileSync(rosterFile(service), 'utf8'), /server-only|widget-id|user-validation|user-code|challenge/)
 })
+
+test('details: normal, skill and burst survive passive entries and snapshot reload', async t => {
+  const { sync, mock, details, finish, snapshots } = rosterSetup(t)
+  mock.record = () => rosterRows([10000003, 10000004, 10000005])
+  const list = await sync()
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [equip(10000003),
+    { ...equip(10000004), skills: [{ skill_type: '1', level: '1' }, { skill_type: 2, level: 1 },
+      { skill_type: 1, level: 0 }, { skill_type: 1, level: 10 }] },
+    { ...equip(10000005), skills: [{ skill_type: 2, level: 1 }] }] } })
+  const batch = await details(list)
+  const expected = [[6, 8, 13], [1, null, 10], [null, null, null]]
+  assert.deepEqual(batch.details.map(d => d.talents), expected)
+  assert.equal((await finish(batch)).ok, true)
+  assert.deepEqual((await snapshots()).snapshots[0].details.map(d => d.talents), expected)
+})
+
+test('details: alternate sprints never take the burst slot for Ayaka and Mona', async t => {
+  const { sync, mock, details } = rosterSetup(t)
+  mock.record = () => rosterRows([10000002, 10000041])
+  const list = await sync()
+  const active = (skill_id, level) => ({ skill_type: 1, skill_id, level })
+  mock.record = () => jsonResponse({ retcode: 0, data: { list: [
+    { ...equip(10000002), skills: [active(10024, 9), active(10018, 10), active(99999, 1), active(10019, 13)] },
+    { ...equip(10000041), skills: [active(10411, 1), active(10412, 7), active(10413, 1), active('10415', 8)] },
+  ] } })
+  assert.deepEqual((await details(list)).details.map(d => d.talents), [[9, 10, 13], [1, 7, 8]])
+})
+
 test('details: bounded batches are bound to the roster and cannot be replayed or redirected', async t => {
   const { calls, sync, mock, details, post, service } = rosterSetup(t)
   const ids = Array.from({ length: 21 }, (_, i) => i + 1)
@@ -722,7 +988,7 @@ test('details: bounded batches are bound to the roster and cannot be replayed or
   assert.equal(first.details.length, 20)
   assert.match(calls[2].url, /character\/detail$/)
   assert.deepEqual(JSON.parse(calls[2].body), { role_id: 100000001, server: 'cn_gf01', character_ids: ids.slice(0, 20) })
-  assert.deepEqual(first.details[0].talents, [null, 8, null])
+  assert.deepEqual(first.details[0].talents, [6, 8, 13])
   assert.equal(first.details[0].weapon.refinement, 2)
   assert.equal(first.details[0].artifacts[0].main.value, '311')
   assert.deepEqual(first.details[0].artifacts[0].subs, [{ name: '攻击力', value: '5.8%' }])
@@ -965,6 +1231,30 @@ test('wishes: a normalized timestamp must be readable, file is private, and clea
   assert.doesNotMatch(JSON.stringify(result), /private path/)
 })
 
+test('theme pages: wish intervals use complete grouped pools before pagination or star filtering, and stop at unknown stars', async t => {
+  const { sync, post, calls } = rosterSetup(t)
+  const { rosterId } = await sync()
+  const read = options => post('wishes', { action: 'read', ...wishTarget, ...options })
+  assert.deepEqual((await read()).fiveIntervals, [])
+  const row = (id, type, rank_type) => ({ ...draw, id: String(id), gacha_type: type, uigf_gacha_type: type === '400' ? '301' : type, rank_type })
+  const { previewId } = await post('wishes', archive(rosterId, [
+    row(48, '301', '5'), row(47, '302', '5'), row(46, '400', '3'), row(45, '302'), row(44, '400', '5'),
+    row(43, '302', '5'), row(42, '302', '5'), row(41, '200', '5'),
+    ...Array.from({ length: 26 }, (_, i) => row(40 - i, '200', '4')), row(14, '200', '5')
+  ]))
+  assert.equal((await post('wishes', { action: 'import', rosterId, previewId })).ok, true)
+  const view = await read({ pool: '301', star: '3' })
+  assert.deepEqual(view.rows.map(r => r.id), ['46'])
+  assert.deepEqual(view.fiveIntervals.map(x => x.draws), [2, null])
+  assert.deepEqual((await read({ pool: '302' })).fiveIntervals.map(x => x.draws), [null, 1, null])
+  const second = await read({ page: 1 })
+  assert.equal(second.page, 1)
+  assert.deepEqual(second.fiveIntervals.map(x => [x.row.id, x.pool, x.draws]), [
+    ['48', '301', 2], ['47', '302', null], ['44', '301', null], ['43', '302', 1], ['42', '302', null], ['41', '200', 27]
+  ])
+  assert.equal(calls.length, 2)
+})
+
 test('wishes: supported v4 files paginate without rounding record IDs or leaking other regions', async t => {
   const { sync, post } = rosterSetup(t)
   const { rosterId } = await sync()
@@ -978,6 +1268,43 @@ test('wishes: supported v4 files paginate without rounding record IDs or leaking
   assert.equal((await post('wishes', { action: 'read', ...wishTarget, region: tree.region })).stats.total, 0)
 })
 
+test('appearance: owner POST and live status stay independent of check-in and account state', async t => {
+  freshHome()
+  const ctx = createCtx()
+  let current = { theme: 'starlight', community: { enabled: true } }
+  const editor = { async edit(entry, change) { current = change(current, {}) } }
+  ctx.get = key => key === 'configEditor' ? editor : undefined
+  ctx.fiber = { entry: {} }
+  const service = new MysService(ctx, { ...current, theme: { get: () => current.theme } })
+  t.after(() => service.dispose())
+  assert.deepEqual(service.store.entryConfig, { community: { enabled: true } })
+  const status = await service.routeStatus()
+  assert.equal(status.config.community.enabled, true)
+  assert.deepEqual(status.appearance, { theme: 'starlight', canEdit: true })
+
+  const before = [service.accountRevision, service.configRevision, structuredClone(service.config)]
+  const refresh = t.mock.method(service.scheduler, 'refresh')
+  const invalidate = t.mock.method(service.communityCaptcha, 'invalidate')
+  const commit = t.mock.method(service.store, 'commit')
+  const path = '/api/mys/config/appearance'
+  const route = ctx.routes.get(path)
+  assert.deepEqual(route.methods, ['POST'])
+  const post = body => new Request(`http://x${path}`, { method: 'POST', body })
+  for (const body of ['{', `${' '.repeat(65536)}{"theme":"compact","expectedTheme":"starlight"}`]) {
+    const result = await service.routeAppearance(post(body))
+    assert.equal(result.error.code, 'bad-request')
+    assert.deepEqual(result.appearance, status.appearance)
+  }
+  const response = await route.fetch(post(JSON.stringify({ theme: 'breeze', expectedTheme: 'starlight' })))
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await response.json(), { ok: true, appearance: { theme: 'breeze', canEdit: true } })
+  assert.deepEqual((await service.routeStatus()).appearance, { theme: 'breeze', canEdit: true })
+  current.theme = 'compact' // A native config edit while the service stays mounted.
+  assert.deepEqual((await service.routeStatus()).appearance, { theme: 'compact', canEdit: true })
+  assert.deepEqual([service.accountRevision, service.configRevision, service.config], before)
+  assert.deepEqual([refresh, invalidate, commit].map(fn => fn.mock.callCount()), [0, 0, 0])
+})
+
 test('service wiring: routes, login, status', async (t) => {
   freshHome()
   const network = installFakeNetwork()
@@ -989,6 +1316,7 @@ test('service wiring: routes, login, status', async (t) => {
 
   assert.deepEqual([...ctx.routes.keys()].sort(), [
     '/api/mys/community/captcha',
+    '/api/mys/config/appearance',
     '/api/mys/config/checkin',
     '/api/mys/genshin/captcha',
     '/api/mys/genshin/characters',
@@ -1012,6 +1340,7 @@ test('service wiring: routes, login, status', async (t) => {
   const status = await service.routeStatus()
   assert.equal(status.ok, true)
   assert.equal(status.login.state, 'anonymous')
+  assert.deepEqual(status.appearance, { theme: 'furina', canEdit: false })
   assert.equal(status.games.length, 6)
   assert.equal(status.config.windows[0].start, '18:00')
 
