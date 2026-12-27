@@ -939,6 +939,121 @@ const settle = () => new Promise(resolve => setImmediate(resolve))
 const pageThemes = ['furina', 'breeze', 'starlight', 'compact']
 const part = (tree, name) => nodes(tree).find(n => n.props.className?.split(' ').includes(name))
 
+async function openStats(extra, theme = 'furina', locale = 'zh', previous = false) {
+  const hero = { id: '10000060', name: '夜兰', element: 'Hydro', level: 90, rarity: 5 }
+  const detail = { ...gsDetail(hero.id), weapon: { name: '若水', type: 12, level: 90, refinement: 1, rarity: 5 }, ...extra }
+  const snapshot = { ...savedRoster, characters: [hero], details: [detail], previous }
+  const view = gameView(() => ({ ...loadSaved, snapshots: [snapshot] }), { ...fixture(), appearance: editable(theme) }, locale)
+  view.render(); view.h.restore(); await settle()
+  view.click(view.h.t('gsCharacters'))
+  part(view.render(), 'mys-character').props.onClick()
+  return { ...view, stats: text(part(view.render(), 'mys-gs-panel')) }
+}
+
+test('journal stats: every theme shows measured bonuses, preserves zero and negative CRIT, and marks unknowns', async () => {
+  for (const theme of pageThemes) {
+    const { stats, h } = await openStats({ panel: { level: 90, element: 'Hydro', hp: 32680, baseHp: 14450, em: 0, cr: -23.4,
+      bonuses: { Hydro: 46.6, physical: 0, heal: 15, HydroRes: 12, stamina: 240 } } }, theme)
+    assert.match(stats, /米游社.*生命值\s+32680.*14450.*防御力\s+—.*元素精通\s+0.*暴击率\s+-23.4%/)
+    assert.match(stats, /水元素伤害加成\s+46.6%/)
+    assert.match(stats, /水元素抗性\s+12%/)
+    assert.match(stats, /体力上限\s+240(?!%)/)
+    assert.match(stats, /治疗加成\s+15%/)
+    assert.deepEqual(h.requests.map(r => r.path), ['/api/mys/genshin/snapshots'])
+  }
+})
+
+test('journal stats: a refreshed roster preserves zero fixed-element damage and the old level, not a new Traveler element', async () => {
+  const { displayDetails } = await import('../lib/panel-basis.js')
+  const previous = (id, name, element) => displayDetails([{ id, panel: { level: 80 }, artifacts: [],
+    weapon: { name, level: 90, refinement: 1 } }], [{ id, element, level: 90 }], true)[0]
+  const yelan = previous('10000060', '若水', 'Hydro')
+  assert.equal(Math.round(yelan.basis.baseHp), 12749)
+  const { stats } = await openStats(yelan, 'compact', 'zh', true)
+  assert.match(stats, /水元素伤害加成\s+≈\s*0%/)
+  assert.match(stats, /上次详情 · Lv\. 80/)
+  assert.match((await openStats(yelan, 'furina', 'en', true)).stats, /Previous details · Lv\. 80/)
+  assert.equal(previous('10000005', '试作斩岩', 'Geo').basis.element, null)
+})
+
+test('journal stats: accepted legacy aliases keep estimates available for old equipment', async () => {
+  const previewBasis = { baseHp: 10000, baseAtk: 500, baseDef: 400, er: 100, element: 'Hydro' }
+  for (const name of ['Max HP', '生命值上限']) {
+    const item = { ...flower(3.5, 19), main: prop(name, '4780') }
+    item.subs[3] = prop('充能效率', '5.2%')
+    const { stats } = await openStats({ previewBasis, artifacts: [item] }, 'starlight', 'zh', true)
+    assert.match(stats, /旧装备估算.*生命值\s+≈\s*14780.*充能效率\s+≈\s*105.2%/)
+  }
+})
+
+test('journal stats: previous gear preview works offline, explains its source and stays out of training', async () => {
+  const previewBasis = { baseHp: 14450, baseAtk: 786, baseDef: 548, hp: 16, cr: 24.2, cd: 138.2, er: 100, element: 'Hydro' }
+  const detail = { previewBasis, artifacts: [flower(3.5, 21)] }
+  const { h, stats, click, render } = await openStats(detail, 'furina', 'zh', true)
+  assert.match(stats, /旧装备估算.*生命值\s+≈\s*21542.*攻击力\s+≈\s*805.*暴击率\s+≈\s*27.7%.*水元素伤害加成\s+≈\s*0%/)
+  assert.match(stats, /当前等级.*上次.*装备.*新详情/)
+  assert.doesNotMatch(stats, /—|米游社|更新详情/)
+  click('替换推荐：夜兰 · 生之花')
+  assert.match(text(part(render(), 'mys-art')), /缺少面板/)
+  assert.deepEqual(h.requests.map(r => r.path), ['/api/mys/genshin/snapshots'])
+  const partial = await openStats({ ...detail, panel: { baseHp: 10000, em: 0 } }, 'compact', 'en', true)
+  assert.match(partial.stats, /Miyoushe.*Previous gear.*HP\s+≈\s*21542.*Base ≈ 14450.*Elemental Mastery\s+0/)
+  assert.doesNotMatch(partial.stats, /10000/)
+  const invalid = await openStats({ previewBasis }, 'starlight', 'zh', true)
+  assert.match(invalid.stats, /生命值\s+—.*上次详情.*缺少等级/)
+  assert.doesNotMatch(invalid.stats, /旧装备估算|≈/)
+})
+
+test('journal stats: new details replace a preview only after finish, not on list refresh', async () => {
+  const id = '10000060', hero = { id, name: '夜兰', level: 90, element: 'Hydro' }
+  const previewBasis = { baseHp: 14450, baseAtk: 786, baseDef: 548, cr: 24.2, cd: 138.2, er: 100, element: 'Hydro' }
+  const previous = { ...gsList, characters: [hero], previous: true, detailTime: 77, details: [{ ...gsDetail(id), artifacts: [], previewBasis }] }
+  const fresh = { ...gsDetail(id), panel: { level: 90, hp: 32680, em: 0, atk: 1245, def: 612, cr: 38, cd: 125, er: 150, bonuses: { Hydro: 0 } } }
+  const replies = [previous, { ...batch(id, true), details: [fresh] }, { ...finished, snapshot: { ...savedRoster, characters: [hero], details: [fresh] } }]
+  const { render, click } = gameView(() => replies.shift())
+  await click('同步角色'); click('角色'); part(render(), 'mys-character').props.onClick()
+  const stats = () => text(part(render(), 'mys-gs-panel'))
+  assert.match(stats(), /旧装备估算.*≈\s*14450/)
+  click('更新'); await click('更新详情')
+  assert.match(stats(), /米游社.*生命值\s+32680/)
+  assert.doesNotMatch(stats(), /上次|估算|≈|—/)
+})
+
+test('journal stats: distinguish reported base HP from an estimated bonus and other estimated bases', async () => {
+  const basis = { baseHp: 12749, baseAtk: 757, baseDef: 483, hp: 16, cr: 19.4, cd: 138.2, er: 100, em: 0, beforeAscension: true }
+  const { stats } = await openStats({ basis, artifacts: [], panel: { level: 80, baseHp: 13504 } })
+  assert.match(stats, /米游社.*本地估算.*生命值\s+≈\s*15665\s+基础 13504\s+\+\s*≈\s*2161/)
+  assert.match(stats, /攻击力\s+≈\s*757\s+基础 ≈\s*757/)
+  assert.match(stats, /突破前/)
+})
+
+test('journal stats: static sources, rounded after all rolls, cannot leak into training or replace measured values', async () => {
+  const basis = { baseHp: 14450.1749, baseAtk: 785.7917, baseDef: 547.9793, hp: 16, cr: 24.2, cd: 138.2048, er: 120, element: 'Hydro' }
+  const artifacts = [prop('生命值', '4780'), prop('攻击力', '311'), prop('生命值', '46.6%'), prop('水元素伤害加成', '46.6%'), prop('暴击率', '31.1%')]
+    .map((main, index) => ({ ...flower(3, 19), main, pos: index + 1,
+      subs: [prop('元素充能效率', '6.5%'), prop('暴击伤害', '14.8%'), prop('元素精通', '19'),
+        index === 0 ? prop('生命值', '5.8%') : index === 1 ? prop('攻击力', '5.3%') : prop('防御力', '16')] }))
+  const inputs = { artifacts, basis, panel: { level: 90, element: 'Hydro', constellation: 0 } }
+  const before = structuredClone(inputs)
+  const { h, stats, click, render } = await openStats(inputs)
+  assert.match(stats, /本地估算.*生命值\s+≈\s*29114.*攻击力\s+≈\s*1138.*防御力\s+≈\s*596.*元素精通\s+≈\s*95/)
+  assert.match(stats, /暴击率\s+≈\s*55.3%.*暴击伤害\s+≈\s*212.2%.*充能效率\s+≈\s*152.5%.*水元素伤害加成\s+≈\s*46.6%/)
+  click('替换推荐：夜兰 · 生之花')
+  assert.match(text(part(render(), 'mys-art')), /缺少面板/)
+  assert.deepEqual(inputs, before)
+  assert.equal(h.requests.length, 1)
+  const mixed = await openStats({ ...inputs, panel: { hp: 35000, em: 0, er: 189.35, bonuses: { Hydro: 0 } } }, 'compact', 'en')
+  assert.match(mixed.stats, /HP\s+35000.*ATK\s+≈\s*1138.*Elemental Mastery\s+0.*Energy Recharge\s+189.35%.*Hydro DMG Bonus\s+0%/)
+  assert.doesNotMatch(mixed.stats, /29114|152.5%|46.6%/)
+  artifacts[0].subs.pop()
+  const missing = await openStats(inputs)
+  assert.match(missing.stats, /生命值\s+—.*暴击率\s+—/)
+  assert.doesNotMatch(missing.stats, /≈/)
+  const legacy = await openStats({ artifacts: null }, 'compact', 'zh', true)
+  assert.doesNotMatch(legacy.stats, /水元素伤害加成/)
+  assert.match(legacy.stats, /更新详情.*自动.*角色/)
+})
+
 test('journal catalog: one account and sync header, with page-specific filters outside it', async () => {
   const view = gameView(({ path }) => path.endsWith('/snapshots') ? bothServers :
     { ok: true, stats: { total: 47, pools: { 301: 47 }, five: 1, four: 4 }, rows: [], page: 0, pages: 1 })
@@ -1015,7 +1130,7 @@ test('journal profile: single identity and update controls', async () => {
   delayed.resolve(batch('1', true)); await loading
   assert.match(text(render()), /已停止/)
   click('更新')
-  assert.equal(find('更新详情').props.disabled, true)
+  assert.equal(find('更新详情').props.disabled, false)
   assert.deepEqual(h.requests.map(r => r.path), ['/api/mys/genshin/characters', '/api/mys/genshin/details'])
 })
 
@@ -1116,7 +1231,7 @@ test('snapshots: restore once per account, browse both servers offline without r
   assert.match(text(render()), /冒险等级 59.*更新角色.*更新详情.*本地/)
   assert.equal(text(render()).split('旅人').length - 1, 1)
   assert.equal(text(render()).split(gsProfile.uid).length - 1, 1)
-  assert.equal(find('更新详情').props.disabled, true)
+  assert.equal(find('更新详情').props.disabled, false)
   click('武器')
   assert.match(text(render()), /试作斩岩/)
   click('圣遗物')
@@ -1128,6 +1243,144 @@ test('snapshots: restore once per account, browse both servers offline without r
   h.restore(); await settle()
   assert.deepEqual(h.requests.map(r => r.path), ['/api/mys/genshin/snapshots'])
   assert.deepEqual(h.requests[0].body, { action: 'read', accountRevision: rev1 })
+})
+
+const syncSteps = h => h.requests.map(r => r.body?.action ?? r.path.split('/').at(-1))
+
+test('update details: restore, switch servers and update the selected one with one click and one finish', async () => {
+  const saved = bothServers.snapshots[1]
+  const replies = [bothServers, { ...gsList, ...saved, profiles: bothServers.profiles }, batch('3', true),
+    { ...finished, snapshot: { ...saved, detailTime: 456, details: [gsDetail('3')] } }]
+  const { h, click, change, render, find } = gameView(() => replies.shift())
+  render(); h.restore(); await settle(); click('更新')
+  const oldClick = find('更新详情').props.onClick
+  change('原神区服', otherServer.uid); render(); await oldClick()
+  assert.deepEqual(syncSteps(h), ['read'])
+  click('更新'); assert.equal(find('更新详情').props.disabled, false)
+  const update = find('更新详情').props.onClick
+  await Promise.all([update(), update()])
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details', 'finish'])
+  assert.deepEqual(h.requests[1].body, { accountRevision: rev1, uid: otherServer.uid, region: otherServer.region })
+  assert.deepEqual(h.requests[2].body, { accountRevision: rev1, rosterId: rev2, cursor: rev3 })
+  click('武器'); assert.match(text(render()), /装备者：可莉/)
+  await update(); assert.equal(h.requests.length, 4, 'a stale click cannot restart the saved round')
+})
+
+test('update details: first visit can load gear directly, but never chooses a server for the user', async () => {
+  const replies = [gsList, batch('1', true), finished]
+  const first = gameView(() => replies.shift())
+  assert.equal(first.find('更新详情')?.props.disabled, false)
+  await first.click('更新详情')
+  assert.deepEqual(syncSteps(first.h), ['characters', 'details', 'finish'])
+  assert.deepEqual(first.h.requests[0].body, { accountRevision: rev1 })
+  assert.match(text(first.render()), /详情 2 \/ 2/)
+  const multiple = gameView(() => ({ ...gsList, profiles: bothServers.profiles, profile: null }))
+  await multiple.click('更新详情')
+  assert.deepEqual(syncSteps(multiple.h), ['characters'])
+  assert.equal(multiple.find('更新详情').props.disabled, true)
+  assert.match(text(multiple.render()), /请选择区服/)
+})
+
+test('update details: wishes has an explicit first-sync action without triggering an import', async () => {
+  const replies = [{ ...emptyRoster, profiles: [gsProfile] }, gsList, batch('1', true), finished]
+  const { h, click, render, find } = gameView(() => replies.shift())
+  render(); h.restore(); await settle(); click('祈愿')
+  assert.deepEqual(syncSteps(h), ['read'])
+  assert.equal(find('更新详情')?.props.disabled, false)
+  await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details', 'finish'])
+})
+
+test('update details: a second verification never reopens the widget after a list or details proof', async () => {
+  const prompt = { ...gsList, challenge: { version: 'gt3', challengeId: rev3, expiresAt: Date.now() + 60000 } }
+  for (const list of [true, false]) {
+    const replies = list ? [prompt, prompt] : [gsList, prompt, prompt]
+    const { h, click, render } = gameView(() => replies.shift())
+    await click('更新详情')
+    const frame = () => nodes(render()).find(n => n.type?.name === 'CaptchaFrame')
+    await frame().props.onResult(rev3, {})
+    assert.equal(frame(), undefined)
+    assert.deepEqual(syncSteps(h), list ? ['characters', 'solve'] : ['characters', 'details', 'solve'])
+  }
+})
+
+test('update details: a stale grant restarts once with fresh handles, never for network or storage failures', async () => {
+  const stale = { ok: false, error: { code: 'roster-stale' } }
+  const fresh = { ...gsList, rosterId: rev3, cursor: rev2 }
+  const replies = [gsList, stale, fresh, { ...batch('1', true), rosterId: rev3 }, finished]
+  const { h, click } = gameView(() => replies.shift())
+  await click('同步角色'); click('更新'); await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['characters', 'details', 'characters', 'details', 'finish'])
+  assert.deepEqual(h.requests[3].body, { accountRevision: rev1, rosterId: rev3, cursor: rev2 })
+  assert.deepEqual(h.requests[4].body, { accountRevision: rev1, action: 'finish', rosterId: rev3, cursor: rev1 })
+  for (const code of ['roster-stale', 'network', 'roster-storage', 'busy', 'login']) {
+    const queue = [gsList, { ok: false, error: { code } }, fresh, stale]
+    const view = gameView(() => queue.shift())
+    await view.click('同步角色'); view.click('更新'); await view.click('更新详情')
+    assert.deepEqual(syncSteps(view.h), code === 'roster-stale' ? ['characters', 'details', 'characters', 'details'] : ['characters', 'details'])
+  }
+})
+
+test('update details: first visit discards an expired new grant before the next explicit attempt', async () => {
+  const replies = [gsList, { ok: false, error: { code: 'roster-stale' } }, gsList, batch('1', true), finished]
+  const { h, click, render } = gameView(() => replies.shift())
+  await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['characters', 'details'])
+  assert.match(text(render()), /过期.*本轮未保存/)
+  click('更新'); await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['characters', 'details', 'characters', 'details', 'finish'])
+})
+
+test('update details: renewal cannot continue after an account unmount, even on a valid list reply', async () => {
+  const deferredList = deferred()
+  const { h, render, click } = gameView(r => r.body.action === 'read' ? loadSaved : deferredList.promise)
+  render(); h.restore(); await settle(); click('更新')
+  const run = click('更新详情')
+  h.unmount(rev1); deferredList.resolve(gsList); await run
+  assert.deepEqual(syncSteps(h), ['read', 'characters'])
+})
+
+test('update details: a stopped list renewal cannot start details or leave a live challenge', async () => {
+  const delayed = deferred(), replies = [loadSaved, delayed.promise, { ok: true, cancelled: true }, gsList, batch('1', true), finished]
+  const { h, render, click, find } = gameView(() => replies.shift())
+  render(); h.restore(); await settle(); click('更新')
+  const run = click('更新详情')
+  assert.match(text(render()), /正在更新角色.*详情/)
+  click('停止')
+  delayed.resolve({ ...gsList, challenge: { version: 'gt3', expiresAt: Date.now() + 60000, challengeId: rev3 } }); await run
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'cancel'])
+  assert.match(text(render()), /已停止/)
+  click('更新'); assert.equal(find('更新详情').props.disabled, false); await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'cancel', 'characters', 'details', 'finish'])
+})
+
+test('update details: list verification resumes the intended action once, without forwarding proof to details', async () => {
+  const challenge = { version: 'gt3', expiresAt: Date.now() + 60000, challengeId: rev3 }
+  for (const cancel of [false, true]) {
+    const replies = [loadSaved, { ...gsList, challenge }, cancel ? { ok: true, cancelled: true } : gsList,
+      batch('1', false), batch('2', true), finished]
+    const { h, render, click } = gameView(() => replies.shift())
+    render(); h.restore(); await settle(); click('更新'); await click('更新详情')
+    const frame = nodes(render()).find(n => n.type?.name === 'CaptchaFrame')
+    assert.ok(frame)
+    assert.deepEqual(syncSteps(h), ['read', 'characters'])
+    if (cancel) await click(h.t('communityVerifyCancel'))
+    await Promise.all([frame.props.onResult(rev3, {}), frame.props.onResult(rev3, {})])
+    assert.deepEqual(syncSteps(h), cancel ? ['read', 'characters', 'cancel'] : ['read', 'characters', 'solve', 'details', 'details', 'finish'])
+    if (!cancel) assert.deepEqual(h.requests[3].body, { accountRevision: rev1, rosterId: rev2, cursor: rev3 })
+  }
+})
+
+test('update details: stop on empty list, wrong server, invalid handles or failed renewal', async () => {
+  for (const result of [{ ...gsList, characters: [], cursor: null }, { ...gsList, profile: otherServer },
+    { ...gsList, profile: { ...gsProfile, region: otherServer.region } }, { ...gsList, cursor: null },
+    { ...gsList, rosterId: null }, { ok: false, error: { code: 'network' } }]) {
+    const replies = [loadSaved, result]
+    const { h, render, click } = gameView(() => replies.shift())
+    render(); h.restore(); await settle(); click('更新'); await click('更新详情')
+    assert.deepEqual(syncSteps(h), ['read', 'characters'])
+    if (result.characters?.length !== 0) { click('武器'); assert.match(text(render()), /试作斩岩/) }
+  }
 })
 
 test('snapshots: restore blocks early sync and leaves both servers available after a failed update', async () => {
@@ -1254,6 +1507,24 @@ test('artifact rating: unknown level or rarity never validates a partial set of 
   }
 })
 
+test('artifact rating: a conflicting fourth roll on a +0 artifact is not a valid three-roll piece', async () => {
+  const { rateArtifact, artifactChoices } = harness(), heroes = [{ id: '1' }, { id: '2' }]
+  const piece = { ...flower(7, 19), level: 0 }
+  piece.subs[3] = { ...prop('攻击力', '10'), unverified: true }
+  assert.ok(rateArtifact({ ...piece, subs: piece.subs.slice(0, 3) }, 'burst').score > 0)
+  const rating = rateArtifact(piece, 'burst')
+  assert.equal(rating.score, null)
+  assert.equal(rating.cv, null)
+  const details = new Map([['1', { artifacts: [flower(3.5, 19)] }], ['2', { artifacts: [piece] }]])
+  const [candidate] = artifactChoices(heroes, details, heroes[0], 1, 'burst', false).choices
+  assert.equal(candidate.recommend, false)
+  for (const item of [piece, { ...flower(7, 19), main: { ...piece.main, unverified: true } }]) {
+    const { stats, render } = await openStats({ artifacts: [item], basis: { baseHp: 10000, baseAtk: 500, baseDef: 400 } })
+    assert.doesNotMatch(stats, /≈/)
+    assert.match(text(render()), /(?:攻击力 10|生命值 4780)\s*\?/)
+  }
+})
+
 test('artifact rating: missing, duplicate, malformed or incomplete stats cannot earn a grade', () => {
   const { rateArtifact } = harness(), piece = flower(7, 19)
   assert.equal(typeof rateArtifact, 'function')
@@ -1364,11 +1635,11 @@ for (const locale of ['zh', 'en']) test(`journal training: ${locale} guidance fo
     for (const page of ['gsWeapons', 'gsArtifacts']) {
       click(t(page))
       assert.ok(text(render()).split(hint).length >= 3, `${page}: guidance outside collapsed profile record`)
-      if (i !== 1) assert.doesNotMatch(text(render()), /「更新详情」|“Update details”/)
+      if (i === 2) assert.doesNotMatch(text(render()), /「更新详情」|“Update details”/)
     }
     click(t('gsUpdates'))
     assert.equal(find(t(action)).props.disabled, false)
-    if (i === 0) assert.equal(find(t('gsUpdateDetails')).props.disabled, true)
+    if (i === 0) assert.equal(find(t('gsUpdateDetails')).props.disabled, false)
     if (i === 2) assert.equal(find(t('gsUpdateDetails')), undefined)
     if (i < 2) await click(t(action))
   }
@@ -1509,7 +1780,7 @@ test('artifact panel: list opens a comparison beyond filters, changes play style
   click('替换推荐：雷电将军 · 生之花')
   assert.match(text(render()), /上次详情.*自动推荐.*爆发输出.*评级说明/)
   assert.match(text(render()), /当前.*雷电将军.*候选.*香菱.*双暴分.*\+14\.0.*评分建议/)
-  assert.match(text(part(render(), 'mys-art')), /缺少面板.*要更新详情，请先在「更新」菜单选择「更新角色」/)
+  assert.match(text(part(render(), 'mys-art')), /缺少面板.*「更新详情」.*自动.*角色/)
   assert.match(text(render()), /梦中的铁花/)
   click('超绽放')
   assert.match(text(render()), /候选.*久岐忍.*元素精通.*\+63.*拆掉.*4 件套/)
@@ -2007,6 +2278,23 @@ test('theme pages: a cold wish visit waits for roster restoration, including a c
     assert.equal(h.requests.at(-1).body.uid, result === loadSaved ? gsProfile.uid : otherServer.uid)
     assert.match(text(wishView(view)), /总抽数.*5/)
   }
+})
+
+test('update details: expired wish imports still ask for the list only, without starting a gear update', async () => {
+  const view = gameView(({ path, body }) => {
+    if (path.endsWith('/snapshots')) return emptyRoster
+    if (body.action === 'read') return { ok: true, stats: { total: 0, pools: {} }, rows: [] }
+    if (body.action === 'preview') return { ok: false, error: { code: 'roster-stale' } }
+    return gsList
+  })
+  const { h, click } = view
+  view.render(); h.restore(); await settle()
+  await click('同步角色'); click('祈愿'); wishView(view); h.loadWishes(); await settle()
+  const file = { info: { version: 'v4.2' }, hk4e: [{ uid: gsProfile.uid, timezone: 8, list: [{ id: '95' }] }] }
+  await nodes(wishView(view)).find(n => n.props.type === 'file').props.onChange({ target: { files: [{ size: 100, text: async () => JSON.stringify(file) }] } })
+  assert.match(text(wishView(view)), /更新角色.*重新选择文件/)
+  assert.doesNotMatch(text(wishView(view)), /更新详情|本轮未保存/)
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'read', 'preview'])
 })
 
 test('theme pages: wish layouts preserve the pool, page and exact preview until the Host rejects it as expired', async () => {

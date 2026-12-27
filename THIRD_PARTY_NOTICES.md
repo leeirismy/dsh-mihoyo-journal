@@ -58,7 +58,7 @@ and [its response model](https://github.com/SnapHutaoRemasteringProject/Snap.Hut
 Equipment properties and batch sizes were checked against the same project's
 [record detail mapping](https://github.com/EagleClark/dsh-genshin-account/blob/2c3522966be3a6919e4e0e4685ca4b4d0b4b4da8/lib/sources/miyoushe.js#L733-L829).
 The local wish importer reads the Genshin section of [UIGF v4](https://uigf.org/zh/standards/uigf.html); no certification is claimed.
-No game data or character portraits are bundled. The portraits fetched at
+No character portraits are bundled. The portraits fetched at
 runtime belong to miHoYo and are not covered by this license.
 
 Copyright (c) 2026 dsh-genshin-account contributors
@@ -94,6 +94,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## genshin-db — offline character and weapon growth data
+
+`lib/panel-growth.js` contains selected numeric growth, weapon and artifact
+bonus data derived from [genshin-db 5.2.18](https://www.npmjs.com/package/genshin-db/v/5.2.18)
+([source](https://github.com/theBowja/genshin-db/tree/e6c893cb33a7bcdc827b4ac8aec499ba6292b08e)).
+Game names and content remain the property of their respective owners.
+
+Copyright (c) 2020 theBowja
+
+The MIT License text below applies to this data adaptation as well.
 
 ## miao-plugin — Genshin artifact stat weights and character metadata
 

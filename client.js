@@ -376,9 +376,17 @@ window.__ModuleLoader__.load({
 .mys-page .mys-equipped{align-items:stretch;grid-template-columns:repeat(auto-fit,minmax(min(100%,184px),1fr));gap:8px}
 .mys-page :is(.mys-loadout>.mys-gs-detail,.mys-gs-panel,.mys-slot-empty){background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line);border-radius:var(--mys-radius);padding:clamp(10px,1.6cqi,18px)}
 .mys-page .mys-slot-empty{font-size:12px;border-style:dashed;color:var(--dsw-alias-label-secondary)}
-.mys-page .mys-gs-panel dl{margin:10px 0;font-size:13px}
-.mys-page .mys-gs-panel dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:10px 0;border-bottom:1px solid var(--mys-line)}
-.mys-page .mys-gs-panel dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.mys-page .mys-stat-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.mys-page .mys-stat-head .mys-tag{background:var(--mys-soft);color:var(--mys-brand);font-size:12px;padding:3px 8px;border-radius:12px}
+.mys-page .mys-gs-panel dl{margin:6px 0 0;font-size:13px;line-height:1.55}
+.mys-page .mys-gs-panel dl div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--mys-line)}
+.mys-page .mys-gs-panel dt{min-width:0;overflow-wrap:anywhere}
+.mys-page .mys-gs-panel dd{margin:0;min-width:0;text-align:right;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mys-page .mys-gs-panel dd small{display:block;font-size:11px;font-weight:450;color:var(--dsw-alias-label-secondary)}
+.mys-page .mys-gs-panel dd em{font-style:normal;color:var(--mys-brand)}
+.mys-page .mys-gs-panel .mys-card-desc{display:block;margin-top:10px;line-height:1.6}
+.mys-page .mys-gs-panel summary{cursor:pointer;font-size:13px;line-height:1.6;padding-top:10px;color:var(--mys-brand)}
+.mys-page[data-mys-theme=compact] .mys-gs-panel dl div{padding:6px 0}
 .mys-page .mys-gs-grid{align-items:stretch}
 .mys-page .mys-gear-card{display:flex;flex-direction:column;gap:10px;border-radius:var(--mys-radius);padding:14px}
 .mys-page .mys-gear-card>.mys-plan-head{margin-top:auto}
@@ -432,6 +440,7 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=compact] :is(.mys-gs-summary,.mys-gs-stats) strong{font-size:15px}
 @container mys (width > 715px){
   .mys-page .mys-loadout{grid-template-columns:minmax(0,1.8fr) minmax(210px,1fr)}
+  .mys-page .mys-loadout>.mys-gs-panel{grid-column:2;grid-row:1}
   .mys-page[data-mys-theme=compact] :is(.mys-gs-grid,.mys-roster-grid,.mys-roster-preview){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container mys (max-width:560px){
@@ -1263,19 +1272,28 @@ window.__ModuleLoader__.load({
       gsPreview: '角色一览', gsShowAll: '全部角色', gsTotal: '角色总数', gsElementCount: '{n} 种元素', gsElementName: '{name}元素', gsTrainLink: '前往培养',
       gsTrainees: '选择角色', gsTrainee: '选择角色：{name}', gsSwitchHero: '切换角色', gsClosePicker: '关闭选人', gsOptimize: '圣遗物优化', gsCompare: '属性对比',
       gsUnsaved: '本次更新未保存，刷新或重启后将丢失。请检查本地档案、磁盘空间和目录权限。',
-      gsRefreshHint: '查看无需重新同步。要更新详情，请先在「更新」菜单选择「更新角色」。', gsStorage: '无法读写本地角色记录，请检查文件和目录权限。',
+      gsRefreshHint: '在「更新」菜单选择「更新详情」，需要时会自动先更新角色。', gsStorage: '无法读写本地角色记录，请检查文件和目录权限。',
+      gsRenewing: '正在更新角色，完成后将自动读取详情…',
       gsRound: '本轮已读取 {n} / {total}，尚未保存', gsSaving: '正在保存详情…', gsRetained: '本轮详情不完整，已保留上次保存的装备。',
       gsRemaining: '已退出登录，但本地角色和装备记录清理失败。请检查目录权限。',
       gsOverview: '概览', gsCharacters: '角色', gsWeapons: '武器', gsArtifacts: '圣遗物', gsTraining: '培养', gsWishes: '祈愿',
       gsCharactersTitle: '角色图鉴', gsWeaponsTitle: '武器一览', gsArtifactsTitle: '圣遗物一览', gsWishesTitle: '祈愿手记', gearCount: '{n} 件装备',
       gsKnownWeapons: '已知武器', gsKnownArtifacts: '已知圣遗物', gsPanel: '角色面板', gsNormal: '普通攻击', gsSkill: '元素战技', gsBurst: '元素爆发',
+      gsReported: '米游社', gsEstimated: '本地估算', gsMoreStats: '更多属性', gsBaseStat: '基础 {n}',
+      gsStatDamage: '{name}元素伤害加成', gsStatRes: '{name}元素抗性', gsStat_physical: '物理伤害加成', gsStat_physicalRes: '物理抗性',
+      gsStat_heal: '治疗加成', gsStat_incoming: '受治疗加成', gsStat_shield: '护盾强效', gsStat_cooldown: '冷却缩减', gsStat_stamina: '体力上限',
+      gsStatNote: '≈ 按等级和已穿装备估算，仅供查看。计入部分常驻效果，不含队伍与战斗增益。',
+      gsStatCap: '突破状态未知，按突破前估算。', gsStatMissing: '— 表示未取得可靠数值。',
+      gsStatPreview: '旧装备估算', gsStatPreviewNote: '≈ 按当前等级和上次保存的装备估算，不含队伍与战斗增益。新详情保存后会自动替换。',
+      gsStatLegacy: '上次详情缺少等级，现有资料也不足以估算。',
+      gsStatResume: '可在「更新」中选择「{action}」。',
       gsAdventure: '冒险等级 {level}', gsElements: '元素分布', gsLevels: '等级分布', gsOwned: '已拥有角色', gsFive: '五星角色', gsFour: '四星角色',
       gsRarity: '按星级筛选', gsAllStars: '全部星级', gsLevel: '按等级筛选', gsAllLevels: '全部等级', gsSort: '角色排序',
-      gsOrder: '默认顺序', gsByLevel: '等级优先', gsByStar: '星级优先', gsByFriend: '好感优先', gsStep: '首次同步角色后，在「更新」菜单选择「更新详情」读取天赋和装备。保存后重启可直接查看。',
+      gsOrder: '默认顺序', gsByLevel: '等级优先', gsByStar: '星级优先', gsByFriend: '好感优先', gsStep: '「同步角色」只读取角色列表。「更新详情」会一起读取角色、天赋和装备。',
       gsCommunity: '大别野签到等待人工验证，请切回「{tab}」。',
       gsNoMatch: '没有匹配的记录，请调整筛选条件。', gsUnreported: '接口未提供 {n} 名角色的相关数据。', gsNoGear: '未装备',
       gsVerifyTitle: '原神详情同步需要人工验证', gsVerifyDetail: '请亲自完成验证。通过后仅恢复本批详情；后续批次需点击「继续同步」。',
-      gsContinue: '继续同步', gsStop: '停止', gsStopped: '已停止。若要重新读取详情，请先同步角色。', gsStale: '列表已更新或过期，请先重新同步角色。',
+      gsContinue: '继续同步', gsStop: '停止', gsStopped: '已停止。可点「更新详情」重新开始。', gsStale: '列表已更新或过期，本轮未保存。请重新选择「更新详情」。',
       gsProgress: '详情 {n} / {total}', gsPrevious: '上次详情', gsPartial: '详情不完整，仅展示已读到的装备。', gsEditing: '正在同步详情…', gsMissing: '接口未提供',
       gsGearHint: '仅统计已同步角色的已装备物品，不含背包。', gsGearEmpty: '已读取的详情中没有这类装备。', gsDetailHint: '在「更新」菜单点击「{action}」读取天赋和已装备物品。',
       gsBack: '返回列表', gsTalent: '天赋 · 普攻 / 战技 / 爆发', gsOwner: '装备者：{name}', gsRefine: '精炼 {n}', gsType: '武器类型', gsWeaponQuery: '搜索武器',
@@ -1306,6 +1324,7 @@ window.__ModuleLoader__.load({
       gsType1: '单手剑', gsType10: '法器', gsType11: '双手剑', gsType12: '弓', gsType13: '长柄武器',
       wishLocal: '本地祈愿档案', wishFile: '选择 UIGF v4.0–4.2 文件', wishHelp: '仅导入当前 UID，最多 10 MiB。记录保存在本机，退出登录会清除。',
       wishChoose: '选择本地档案', wishFirst: '可直接查看本地档案。首次导入或更新前，请先同步对应区服的角色。', wishEmpty: '此区服暂无导入记录。',
+      wishRosterStale: '角色列表已更新或过期。请点「更新角色」，再重新选择文件。',
       wishInvalid: '请检查 UIGF 版本、记录格式及当前 UID。', wishSize: '文件不能超过 10 MiB。', wishLimit: '本机祈愿归档超过 32 MiB，未保存。',
       wishPreview: '新增 {added} · 重复 {duplicates} · 冲突 {conflicts}。冲突保留原记录。', wishConfirm: '确认导入', wishCancel: '取消', wishSaved: '祈愿记录已保存。',
       wishStorage: '无法读写本地祈愿档案，请检查文件权限与空间。', wishExpired: '预览已失效，请重新选择文件。', wishClear: '清除此区服', wishSure: '确认清除', wishErased: '已清除此区服的祈愿记录。',
@@ -1608,19 +1627,28 @@ window.__ModuleLoader__.load({
       gsPreview: 'Roster preview', gsShowAll: 'All characters', gsTotal: 'Characters', gsElementCount: 'Elements: {n}', gsElementName: '{name}', gsTrainLink: 'Go to training',
       gsTrainees: 'Choose character', gsTrainee: 'Choose character: {name}', gsSwitchHero: 'Switch character', gsClosePicker: 'Close character picker', gsOptimize: 'Artifact optimization', gsCompare: 'Stat comparison',
       gsUnsaved: 'Update not saved. Refreshing or restarting will discard it. Check the archive, disk space and folder permissions.',
-      gsRefreshHint: 'Browse saved data anytime. Select “Update characters” in the Update menu before updating details.', gsStorage: 'Cannot read or save characters. Check the archive and folder permissions.',
+      gsRefreshHint: 'Select “Update details” in the Update menu. The character list refreshes first if needed.', gsStorage: 'Cannot read or save characters. Check the archive and folder permissions.',
+      gsRenewing: 'Updating characters before loading details…',
       gsRound: 'Current update: {n} / {total} read, not saved yet', gsSaving: 'Saving details…', gsRetained: 'Incomplete update. Previous equipment was kept.',
       gsRemaining: 'Signed out, but saved characters and equipment could not be deleted. Check folder permissions.',
       gsOverview: 'Overview', gsCharacters: 'Characters', gsWeapons: 'Weapons', gsArtifacts: 'Artifacts', gsTraining: 'Training', gsWishes: 'Wishes',
       gsCharactersTitle: 'Character gallery', gsWeaponsTitle: 'Weapons', gsArtifactsTitle: 'Artifacts', gsWishesTitle: 'Wish journal', gearCount: 'Equipped: {n}',
       gsKnownWeapons: 'Known weapons', gsKnownArtifacts: 'Known artifacts', gsPanel: 'Character stats', gsNormal: 'Normal Attack', gsSkill: 'Elemental Skill', gsBurst: 'Elemental Burst',
+      gsReported: 'Miyoushe', gsEstimated: 'Local estimate', gsMoreStats: 'More stats', gsBaseStat: 'Base {n}',
+      gsStatDamage: '{name} DMG Bonus', gsStatRes: '{name} RES', gsStat_physical: 'Physical DMG Bonus', gsStat_physicalRes: 'Physical RES',
+      gsStat_heal: 'Healing Bonus', gsStat_incoming: 'Incoming Healing Bonus', gsStat_shield: 'Shield Strength', gsStat_cooldown: 'CD Reduction', gsStat_stamina: 'Max Stamina',
+      gsStatNote: '≈ Estimated from level and gear for display only. Includes some permanent effects, not team or combat buffs.',
+      gsStatCap: 'Unknown ascension assumed to be pre-ascension.', gsStatMissing: '— No reliable value.',
+      gsStatPreview: 'Previous gear estimate', gsStatPreviewNote: '≈ Current level with previously saved gear, excluding team and combat buffs. New details replace this preview when saved.',
+      gsStatLegacy: 'The previous details lack a level and there is not enough data for an estimate.',
+      gsStatResume: 'Choose “{action}” in Update.',
       gsAdventure: 'Adventure Rank {level}', gsElements: 'Elements', gsLevels: 'Levels', gsOwned: 'Characters owned', gsFive: '5-star characters', gsFour: '4-star characters',
       gsRarity: 'Filter by rarity', gsAllStars: 'All rarities', gsLevel: 'Filter by level', gsAllLevels: 'All levels', gsSort: 'Sort characters',
-      gsOrder: 'Default order', gsByLevel: 'Highest level', gsByStar: 'Highest rarity', gsByFriend: 'Highest friendship', gsStep: 'Sync characters, then select “Update details” in the Update menu to save talents and equipment for your next visit.',
+      gsOrder: 'Default order', gsByLevel: 'Highest level', gsByStar: 'Highest rarity', gsByFriend: 'Highest friendship', gsStep: '“Sync characters” loads only the list. “Update details” also loads talents and equipment.',
       gsCommunity: 'Dabieye needs manual verification. Return to {tab}.',
       gsNoMatch: 'No matching records. Try another filter.', gsUnreported: 'Data not reported for {n} character(s).', gsNoGear: 'Not equipped',
       gsVerifyTitle: 'Verify to sync Genshin details', gsVerifyDetail: 'Complete verification yourself to resume this batch only. Select “Continue sync” for later batches.',
-      gsContinue: 'Continue sync', gsStop: 'Stop', gsStopped: 'Stopped. Sync characters again before reading details.', gsStale: 'The list changed or expired. Sync characters again.',
+      gsContinue: 'Continue sync', gsStop: 'Stop', gsStopped: 'Stopped. Select “Update details” to start again.', gsStale: 'The list changed or expired. Details were not saved. Select “Update details” to try again.',
       gsProgress: 'Details {n} / {total}', gsPrevious: 'Previous details', gsPartial: 'Partial data. Only known equipment is shown.', gsEditing: 'Syncing details…', gsMissing: 'Not reported',
       gsGearHint: 'Only equipped items from synced characters, not your inventory.', gsGearEmpty: 'No such items in the loaded details.', gsDetailHint: 'Select “{action}” in the Update menu to read talents and equipped items.',
       gsBack: 'Back to list', gsTalent: 'Talents · Normal / Skill / Burst', gsOwner: 'Equipped by {name}', gsRefine: 'Refinement {n}', gsType: 'Weapon type', gsWeaponQuery: 'Search weapons',
@@ -1651,6 +1679,7 @@ window.__ModuleLoader__.load({
       gsType1: 'Sword', gsType10: 'Catalyst', gsType11: 'Claymore', gsType12: 'Bow', gsType13: 'Polearm',
       wishLocal: 'Local wish archive', wishFile: 'Select a UIGF v4.0–4.2 file', wishHelp: 'Only the selected UID is imported. Max 10 MiB. Stored locally until sign-out.',
       wishChoose: 'Choose local archive', wishFirst: 'Saved wishes are available offline. Sync characters for this server before importing.', wishEmpty: 'No wishes imported on this server.',
+      wishRosterStale: 'The character list changed or expired. Select “Update characters”, then choose the file again.',
       wishInvalid: 'Check the UIGF version, records and selected UID.', wishSize: 'Files must be 10 MiB or smaller.', wishLimit: 'Local archive would exceed 32 MiB. Not saved.',
       wishPreview: '{added} new · {duplicates} duplicates · {conflicts} conflicts. Existing records are kept.', wishConfirm: 'Confirm import', wishCancel: 'Cancel', wishSaved: 'Wishes saved.',
       wishStorage: 'Cannot access the local archive. Check disk space and permissions.', wishExpired: 'Preview expired. Choose the file again.', wishClear: 'Clear server', wishSure: 'Confirm deletion', wishErased: 'Wishes cleared for this server.',
@@ -2837,11 +2866,11 @@ window.__ModuleLoader__.load({
     const detailAction = snapshot => snapshot.more ? 'gsContinue' : 'gsUpdateDetails'
 
     function updateControls(t, menu, snapshot, disabled, busy, sync, loadDetails, stopDetails) {
-      if (busy === 'details') return h(Button, { onClick: stopDetails }, t('gsStop'))
+      if (busy === 'details' || busy === 'renew') return h(Button, { onClick: stopDetails }, t('gsStop'))
       if (!snapshot || busy === 'sync') return h(Button, { variant: 'primary', onClick: sync, disabled }, t(busy === 'sync' ? 'rosterBusy' : 'rosterSync'))
       const { openAt, setOpenAt, trigger, picker, close, menuKey } = menu
-      const open = last => setOpenAt(last && snapshot.cursor ? '[role=menuitem]:last-child' : '[role=menuitem]:first-child')
-      const action = (key, run, unavailable) => h(Button, { role: 'menuitem', disabled: unavailable, onClick: () => { close(); return run() } }, t(key))
+      const open = last => setOpenAt(last ? '[role=menuitem]:last-child' : '[role=menuitem]:first-child')
+      const action = (key, run) => h(Button, { role: 'menuitem', disabled, onClick: () => { close(); return run() } }, t(key))
       return h('div', { className: 'mys-update', ref: picker },
         h('button', { type: 'button', className: 'mys-update-trigger', ref: trigger, disabled, 'aria-label': t('gsUpdates'),
           'aria-haspopup': 'menu', 'aria-expanded': Boolean(openAt), onClick: () => openAt ? close() : open(false),
@@ -2850,7 +2879,7 @@ window.__ModuleLoader__.load({
             e.preventDefault(); open(e.key === 'ArrowUp')
           } }, navIcon('refresh', 16), t('gsUpdates'), navIcon('down', 15)),
         openAt && h('div', { className: 'mys-update-menu', role: 'menu', 'aria-label': t('gsUpdates'), onKeyDown: menuKey },
-          action('gsUpdate', sync, disabled), action(detailAction(snapshot), loadDetails, disabled || !snapshot.cursor)))
+          action('gsUpdate', sync), action(detailAction(snapshot), loadDetails)))
     }
 
     function profileStats(t, { characters, details, pending }, drill) {
@@ -2925,7 +2954,7 @@ window.__ModuleLoader__.load({
 
     const weaponTypes = [1, 10, 11, 12, 13]
     const positions = [1, 2, 3, 4, 5]
-    const statLabel = stat => stat && `${stat.name} ${stat.value}`
+    const statLabel = stat => stat && `${stat.name} ${stat.value}${stat.unverified ? ' ?' : ''}`
     const mainLabel = item => item.main && item.main.name + (item.main.value.endsWith('%') ? ' %' : '')
 
     // Keep play styles separate from characters. A candidate always uses the target's weights.
@@ -3213,18 +3242,23 @@ window.__ModuleLoader__.load({
 
     const rollSize = { cr: 3.3, cd: 6.6, atk: 4.96, hp: 4.96, def: 6.2, er: 5.5, em: 19.8 }
     const statKeys = new Map([
-      ['暴击率', 'cr'], ['暴击伤害', 'cd'], ['元素充能效率', 'er'], ['元素精通', 'em'],
-      ['生命值', 'hp'], ['攻击力', 'atk'], ['防御力', 'def'],
+      ['暴击率', 'cr'], ['暴击伤害', 'cd'], ['元素充能效率', 'er'], ['充能效率', 'er'], ['元素精通', 'em'],
+      ['生命值', 'hp'], ['生命值上限', 'hp'], ['max hp', 'hp'], ['攻击力', 'atk'], ['防御力', 'def'],
       ['crit rate', 'cr'], ['crit dmg', 'cd'], ['energy recharge', 'er'], ['elemental mastery', 'em'],
       ['hp', 'hp'], ['atk', 'atk'], ['def', 'def'],
     ])
+    const gobletStats = new Map([['物理伤害加成', 'physical'], ['physical dmg bonus', 'physical']])
+    gsElements.forEach((element, i) => {
+      gobletStats.set(`${'火水风雷草冰岩'[i]}元素伤害加成`, element)
+      gobletStats.set(`${element.toLowerCase()} dmg bonus`, element)
+    })
     // Remove floating-point noise at half-tenths (e.g. 44.949999999999996).
     const tenth = n => Math.round(Number((n * 10).toFixed(10))) / 10
     function artifactStat(stat, mainPos = null) {
-      if (!stat?.name || !/^\+?\d+(?:\.\d+)?%?$/.test(stat.value)) return null
+      if (!stat?.name || stat.unverified || !/^\+?\d+(?:\.\d+)?%?$/.test(stat.value)) return null
       const name = stat.name.trim().toLowerCase(), percent = stat.value.endsWith('%')
       let key = statKeys.get(name)
-      if (!key && mainPos === 4 && percent && /^(?:[水火冰雷草风岩]元素伤害加成|物理伤害加成|(?:pyro|hydro|cryo|electro|dendro|anemo|geo|physical) dmg bonus)$/.test(name)) key = name
+      if (!key && mainPos === 4 && percent) key = gobletStats.get(name)
       if (!key && mainPos === 5 && percent && ['治疗加成', 'healing bonus'].includes(name)) key = 'heal'
       if (!key) return null
       if (['hp', 'atk', 'def'].includes(key)) {
@@ -3246,7 +3280,7 @@ window.__ModuleLoader__.load({
       const unavailable = { score: null, grade: null, cv: null, main, subs: null }
       const minimum = item?.rarity == null || item.level == null ? 4
         : Math.min(4, Math.max(0, item.rarity - 2) + Math.floor(item.level / 4))
-      if (!item?.subs?.length || item.subs.length < minimum) return unavailable
+      if (item?.main?.unverified || !item?.subs?.length || item.subs.length < minimum) return unavailable
       for (const raw of item.subs) {
         const s = artifactStat(raw)
         if (!s || s.key === main?.key || subs.has(s.key)) return unavailable
@@ -3649,8 +3683,72 @@ window.__ModuleLoader__.load({
           h(Button, { size: 'sm', onClick: () => jump(owner.id) }, fill(t('gsOwner'), { name: owner.name }))) : null)
     }
 
-    function characterDetail(t, hero, data, back, compare, theme, hint) {
-      const panel = data?.panel, fields = panelStats.filter(k => panel?.[k] != null)
+    // Display only: never merge estimates into the panel consumed by training.
+    function staticStats({ basis, panel, artifacts }) {
+      if (!basis || !artifacts) return null
+      const totals = { ...basis }
+      for (const item of artifacts) {
+        const { main, subs } = rateArtifact(item)
+        if (!main || !subs) return null
+        for (const { key, value } of [main, ...subs.values()]) {
+          totals[key] = (totals[key] ?? 0) + value
+        }
+      }
+      for (const [key, base] of Object.entries(panelBases)) {
+        const white = panel?.[base] ?? basis[base]
+        totals[key] = Math.round(white * (1 + (totals[key] ?? 0) / 100) + (totals[`${key}Flat`] ?? 0))
+      }
+      totals.em = Math.round(totals.em ?? 0)
+      for (const element of gsElements) totals[element] = (totals[element] ?? 0) + (basis.all ?? 0)
+      return totals
+    }
+
+    function characterStats(t, hero, data, action) {
+      const { panel, artifacts } = data, bonuses = panel?.bonuses
+      const preview = data.previous && !data.basis ? data.previewBasis : null
+      const basis = data.basis ?? preview
+      // Old base values belong to an unknown level, not to the preview level.
+      const estimate = staticStats({ basis, artifacts, panel: preview ? null : panel })
+      const element = panel?.element ?? (data.previous ? basis?.element : hero.element)
+      const primary = [...panelStats, ...(element ? [element] : [])]
+      const reported = key => panelStats.includes(key) ? panel?.[key] : bonuses?.[key]
+      const more = [...gsElements, 'physical', 'heal', 'incoming', 'shield', 'cooldown', 'stamina', 'physicalRes', ...gsElements.map(e => `${e}Res`)]
+        .filter(key => key !== element && (reported(key) != null || estimate?.[key]))
+      const keys = [...primary, ...more]
+      const local = keys.some(key => reported(key) == null && estimate?.[key] != null)
+      const missing = primary.some(key => reported(key) == null && estimate?.[key] == null)
+      const measuredBase = key => preview && estimate && reported(key) == null ? null : panel?.[panelBases[key]]
+      const measured = keys.some(key => reported(key) != null || measuredBase(key) != null)
+      const sources = [measured && t('gsReported'), local && t(preview ? 'gsStatPreview' : 'gsEstimated')].filter(Boolean)
+      function statName(key) {
+        if (panelStats.includes(key)) return t(panelBases[key] ? `artTotal_${key}` : `art_${key}`)
+        const name = key.replace(/Res$/, '')
+        return gsElements.includes(name) ? fill(t(name === key ? 'gsStatDamage' : 'gsStatRes'), { name: t(`roster${name}`) }) : t(`gsStat_${key}`)
+      }
+      function row(key) {
+        const actual = reported(key), value = actual ?? estimate?.[key]
+        const predicted = actual == null && value != null
+        const percent = !panelBases[key] && key !== 'em' && key !== 'stamina'
+        const base = panelBases[key], white = base && (measuredBase(key) ?? (predicted ? Math.round(basis[base]) : null))
+        const delta = white != null && value != null ? Math.round(value - white) : null
+        return h('div', { key }, h('dt', null, statName(key)), h('dd', null,
+          value == null ? '—' : `${predicted ? '≈ ' : ''}${predicted && percent ? tenth(value) : value}${percent ? '%' : ''}`,
+          white != null && h('small', null, fill(t('gsBaseStat'), { n: measuredBase(key) != null ? white : `≈ ${white}` }),
+            delta != null && h('em', null, ` ${delta < 0 ? '−' : '+'} ${predicted ? '≈ ' : ''}${Math.abs(delta)}`))))
+      }
+      return h('section', { className: 'mys-gs-panel', 'aria-label': t('gsPanel') },
+        h('div', { className: 'mys-stat-head' }, h('h2', null, t('gsPanel')),
+          sources.length > 0 && h('span', { className: 'mys-tag' }, sources.join(' · '))),
+        data.previous && panel?.level != null && panel.level !== hero.level &&
+          h('span', { className: 'mys-card-desc' }, `${t('gsPrevious')} · Lv. ${panel.level}`),
+        h('dl', null, primary.map(row)),
+        more.length > 0 && h('details', { key: hero.id }, h('summary', null, t('gsMoreStats')), h('dl', null, more.map(row))),
+        local && h('span', { className: 'mys-card-desc' }, t(preview ? 'gsStatPreviewNote' : 'gsStatNote'), basis.beforeAscension && ` ${t('gsStatCap')}`),
+        missing && h('span', { className: 'mys-card-desc' }, t(data.previous && !panel?.level ? 'gsStatLegacy' : 'gsStatMissing'), ' ',
+          action ? fill(t('gsStatResume'), { action }) : t('gsRefreshHint')))
+    }
+
+    function characterDetail(t, hero, data, back, compare, theme, hint, action) {
       const talents = ['gsNormal', 'gsSkill', 'gsBurst']
       return h('section', { className: 'mys-gs-detail', 'aria-label': hero.name },
         h('div', null, h(Button, { size: 'sm', onClick: back }, t('gsBack'))),
@@ -3664,17 +3762,13 @@ window.__ModuleLoader__.load({
             h('div', { className: 'mys-talent-band', role: 'group', 'aria-label': t('gsTalent') }, talents.map((key, i) =>
               h('div', { key }, t(key), h('strong', null, data.talents?.[i] ?? '—')))),
           h('div', { className: 'mys-loadout' },
+            characterStats(t, hero, data, action),
             h('div', { className: 'mys-gs-detail' },
               h('h2', null, t('gsWeapons')), data.weapon ? gearCard(t, data.weapon, hero, null, null, data, theme) : t('gsMissing'),
               h('h2', null, t('gsArtifacts')), h('div', { className: 'mys-equipped' }, positions.map(pos => {
                 const piece = data.artifacts?.find(a => a.pos === pos)
                 return piece ? gearCard(t, piece, hero, null, compare, data, theme) : h('div', { key: pos, className: 'mys-slot-empty' }, `${t(`gsPos${pos}`)} · ${t(data.artifacts ? 'gsNoGear' : 'gsMissing')}`)
-              }))),
-            h('section', { className: 'mys-gs-panel' }, h('h2', null, t('gsPanel')),
-              fields.length ? h('dl', null, fields.map(k => h('div', { key: k },
-                h('dt', null, t(panelBases[k] ? `artTotal_${k}` : `art_${k}`)),
-                h('dd', null, `${panel[k]}${['cr', 'cd', 'er'].includes(k) ? '%' : ''}`)))) : null,
-              fields.length < panelStats.length && h('span', { className: 'mys-card-desc' }, t(fields.length ? 'artPartial' : 'artNoPanel'), ' · ', hint)))))
+              }))))))
     }
 
     function catalogCount(t, key, shown, total) {
@@ -3711,7 +3805,7 @@ window.__ModuleLoader__.load({
     }
 
     const wishPools = ['100', '200', '301', '302', '500']
-    const wishErrors = { 'wish-storage': 'wishStorage', 'wish-expired': 'wishExpired', 'wish-limit': 'wishLimit', 'wish-invalid': 'wishInvalid' }
+    const wishErrors = { 'wish-storage': 'wishStorage', 'wish-expired': 'wishExpired', 'wish-limit': 'wishLimit', 'wish-invalid': 'wishInvalid', 'roster-stale': 'wishRosterStale' }
 
     // Independent leases: a verification may arrive while the wish confirmation is still open.
     function useThemeProtection(active, onProtectedChange) {
@@ -3883,7 +3977,9 @@ window.__ModuleLoader__.load({
 
     function GenshinRoster({ t, visible, accountRevision, refresh, running, startLogin, page, changePage, visit, theme, onProtectedChange }) {
       const [profiles, setProfiles] = useState([])
-      const [uid, setUid] = useState('')
+      const [uid, showUid] = useState('')
+      const activeUid = useRef('')
+      function setUid(next) { activeUid.current = next; showUid(next) }
       const [snapshot, setSnapshot] = useState(null)
       const snapshots = useRef(new Map())
       const [rarity, setRarity] = useState('')
@@ -3933,8 +4029,6 @@ window.__ModuleLoader__.load({
         popup.querySelector('input')?.focus()
         return () => { popup.close(); button?.focus() }
       }, [choosing])
-      const detailRun = useRef(null)
-      useEffect(() => () => { detailRun.current = null }, [])
       const [busy, setBusy] = useState(false)
       const [issue, showIssue] = useState(null)
       function setIssue(key, retcode) { showIssue(key ? { key, retcode } : null) }
@@ -3945,8 +4039,8 @@ window.__ModuleLoader__.load({
       const updates = usePopupMenu()
       React.useLayoutEffect(() => { updates.setOpenAt(null) }, [visible, visit, uid, running, busy, challenge])
       const [widgetFailed, setWidgetFailed] = useState(false)
-      const activeId = useRef(null)
-      const submitting = useRef(false)
+      const activeId = useRef(null), syncRun = useRef(null)
+      React.useLayoutEffect(() => () => { syncRun.current = null; activeId.current = null }, [])
       const restoreState = useRef('idle')
       // Before the first layout effect the bound UID is still unknown. Mounting
       // WishPanel then would query another archive before the final key exists.
@@ -4018,11 +4112,11 @@ window.__ModuleLoader__.load({
         resetFilters()
       }
 
-      async function sync() {
-        const selected = profiles.find(p => p.uid === uid)
-        if (restoreState.current === 'loading' || submitting.current || activeId.current || busy || challenge || running || (profiles.length && !selected)) return
-        return submit('genshin/characters', selected ? { uid: selected.uid, region: selected.region } : {})
-      }
+      const selected = profiles.find(p => p.uid === uid)
+      const locked = Boolean(restoring || busy || challenge)
+      const updateDisabled = Boolean(locked || running || (profiles.length && !selected))
+      const sync = () => syncRoster('sync')
+      const loadDetails = () => syncRoster(snapshot?.rosterId && snapshot.cursor ? 'details' : 'renew')
 
       function answer(id, action, result) {
         if (!challenge || id !== challenge.challengeId || activeId.current !== id) return
@@ -4030,15 +4124,15 @@ window.__ModuleLoader__.load({
         activeId.current = null
         setChallenge(null)
         const body = { challengeId: id, action, ...(action === 'solve' && { result }) }
-        return challenge.forDetails && action === 'solve' ? loadDetails(body) : submit('genshin/captcha', body)
+        return syncRoster(challenge.phase, body)
       }
 
-      function acceptChallenge(next, forDetails = false) {
+      function acceptChallenge(next, phase) {
         if (!validRevision(next.challengeId) || next.version !== 'gt3' || !Number.isFinite(next.expiresAt)) throw new Error()
         if (next.expiresAt <= Date.now()) return setIssue('rosterTimeout')
         activeId.current = next.challengeId
         setWidgetFailed(false)
-        setChallenge({ ...next, forDetails })
+        setChallenge({ ...next, phase })
       }
 
       function remember(next) {
@@ -4048,7 +4142,8 @@ window.__ModuleLoader__.load({
       }
 
       function discardRound(stale = false) {
-        const current = snapshots.current.get(uid)
+        // On first sync the list can select a UID after this handler was bound.
+        const current = snapshots.current.get(activeUid.current)
         if (current) remember({ ...current, cursor: null, more: false, pending: null, ...(stale && { rosterId: null }) })
       }
 
@@ -4072,43 +4167,95 @@ window.__ModuleLoader__.load({
       }
 
       function stopDetails() {
-        if (!detailRun.current) return
-        detailRun.current = null
-        submitting.current = false
+        if (!syncRun.current) return
+        syncRun.current = null
         setBusy(false)
         // The in-flight cursor may have been consumed. Never replay it.
         discardRound()
         setIssue('gsStopped')
       }
 
-      async function loadDetails(proof) {
-        if (!snapshot?.cursor || submitting.current || activeId.current || (!proof && running)) return
+      function acceptRoster(result, phase) {
+        if (!Array.isArray(result.profiles)) throw new Error()
+        if (phase === 'renew' && result.profile) {
+          const { uid, region } = result.profile
+          if ((selected && (selected.uid !== uid || selected.region !== region)) ||
+              !result.profiles.some(p => p.uid === uid && p.region === region)) throw Object.assign(new Error(), { code: 'unbound' })
+          if (!result.challenge && result.characters?.length && (!validRevision(result.rosterId) || !validRevision(result.cursor))) throw new Error()
+        }
+        setProfiles(result.profiles)
+        for (const [id, old] of snapshots.current) {
+          if (!result.profiles.some(p => p.uid === id && p.region === old.profile.region)) snapshots.current.delete(id)
+        }
+        if (result.profile === null) { choose(''); return }
+        setUid(result.profile.uid)
+        if (result.challenge) return acceptChallenge(result.challenge, phase)
+        if (!Array.isArray(result.characters)) throw new Error()
+        const next = { ...savedRoster(result), rosterId: result.rosterId, cursor: result.cursor, unsaved: result.unsaved }
+        remember(next)
+        return next
+      }
+
+      // One click owns the list refresh, detail pages and final acknowledgement.
+      // Only a stale ordinary detail read can restart the round, at most once.
+      async function syncRoster(phase, proof) {
+        if (syncRun.current || activeId.current || restoreState.current === 'loading') return
+        if (!proof && (updateDisabled || activeUid.current !== uid || (snapshots.current.get(uid) ?? null) !== snapshot)) return
         const run = {}
-        detailRun.current = run
-        submitting.current = true
-        setBusy(proof ? 'solve' : 'details')
+        syncRun.current = run
+        setBusy(proof?.action ?? phase)
         setIssue(null)
         let current = snapshot
+        let canRenew = phase === 'details' && !proof
         try {
-          while (detailRun.current === run) {
-            const result = proof ? await postJson('genshin/captcha', { accountRevision, ...proof })
-              : await postJson('genshin/details', { accountRevision, rosterId: current.rosterId, cursor: current.cursor })
-            if (detailRun.current !== run) {
+          while (syncRun.current === run) {
+            let result
+            if (proof) result = await postJson('genshin/captcha', { accountRevision, ...proof })
+            else if (phase !== 'details') {
+              result = await postJson('genshin/characters', { accountRevision, ...(selected && { uid: selected.uid, region: selected.region }) })
+            } else {
+              try {
+                result = await postJson('genshin/details', { accountRevision, rosterId: current.rosterId, cursor: current.cursor })
+              } catch (error) {
+                if (!canRenew || error?.code !== 'roster-stale' || syncRun.current !== run) throw error
+                discardRound(true)
+                canRenew = false
+                phase = 'renew'
+                setBusy(phase)
+                continue
+              }
+            }
+            if (syncRun.current !== run) {
               if (result?.challenge) void postJson('genshin/captcha', { accountRevision, action: 'cancel', challengeId: result.challenge.challengeId }).catch(() => {})
               return
             }
-            if (result?.ok !== true || result.accountRevision !== accountRevision || result.rosterId !== current.rosterId) throw new Error()
-            if (result.challenge) {
-              if (proof) throw new Error()
-              return acceptChallenge(result.challenge, true)
+            if (proof?.action === 'cancel') {
+              if (result?.cancelled !== true) throw new Error()
+              return setIssue('rosterCancelled')
             }
+            if (result?.ok !== true) throw new Error()
+            if (result.accountRevision !== accountRevision) throw Object.assign(new Error(), { code: 'account-changed' })
+            if (proof && result.challenge) throw new Error()
+            if (phase !== 'details') {
+              current = acceptRoster(result, phase)
+              if (phase === 'sync' || !current?.characters.length) return
+              if (running) return setIssue('rosterWait')
+              // Consume the list proof once; the next request uses only fresh handles.
+              proof = null
+              phase = 'details'
+              setBusy(phase)
+              continue
+            }
+            if (result.rosterId !== current.rosterId) throw new Error()
+            if (result.challenge) return acceptChallenge(result.challenge, phase)
             if (!Array.isArray(result.details) || !validRevision(result.cursor) || typeof result.done !== 'boolean') throw new Error()
+            if (!result.done && result.cursor === current.cursor) throw new Error()
             if (result.done) {
               setBusy('finish')
               const { rosterId } = current, { cursor } = result
               const saved = await postJson('genshin/snapshots', { accountRevision, action: 'finish', rosterId, cursor })
-              if (detailRun.current !== run) return
-              if (saved?.ok !== true || saved.accountRevision !== accountRevision || saved.snapshot?.profile.uid !== uid
+              if (syncRun.current !== run) return
+              if (saved?.ok !== true || saved.accountRevision !== accountRevision || saved.snapshot?.profile.uid !== current.profile.uid
                 || saved.snapshot.profile.region !== current.profile.region) throw new Error()
               remember({ ...savedRoster(saved.snapshot), rosterId, cursor, unsaved: saved.unsaved })
               if (saved.retained) setIssue('gsRetained')
@@ -4121,43 +4268,13 @@ window.__ModuleLoader__.load({
             if (proof || result.partial) return
           }
         } catch (error) {
-          if (detailRun.current === run) {
+          if (syncRun.current === run) {
             if (error?.code === 'roster-storage') discardRound()
             failed(error)
           }
         } finally {
-          if (detailRun.current === run) { detailRun.current = null; submitting.current = false; setBusy(false) }
+          if (syncRun.current === run) { syncRun.current = null; setBusy(false) }
         }
-      }
-
-      async function submit(path, body) {
-        submitting.current = true
-        setBusy(body.action ?? 'sync')
-        setIssue(null)
-        try {
-          const result = await postJson(path, { accountRevision, ...body })
-          if (body.action === 'cancel') {
-            if (result?.cancelled !== true) throw new Error()
-            setIssue('rosterCancelled')
-            return
-          }
-          if (result?.ok !== true || !Array.isArray(result.profiles)) throw new Error()
-          if (result.accountRevision !== accountRevision) throw Object.assign(new Error(), { code: 'account-changed' })
-          setProfiles(result.profiles)
-          for (const [id, old] of snapshots.current) {
-            if (!result.profiles.some(p => p.uid === id && p.region === old.profile.region)) snapshots.current.delete(id)
-          }
-          if (result.profile === null) { choose(''); return }
-          setUid(result.profile.uid)
-          if (result.challenge) {
-            if (body.action) throw new Error()
-            return acceptChallenge(result.challenge)
-          }
-          if (!Array.isArray(result.characters)) throw new Error()
-          remember({ ...savedRoster(result), rosterId: result.rosterId, cursor: result.cursor, unsaved: result.unsaved })
-        } catch (error) {
-          failed(error)
-        } finally { submitting.current = false; setBusy(false) }
       }
 
       const characters = snapshot?.characters ?? []
@@ -4165,7 +4282,6 @@ window.__ModuleLoader__.load({
       const shown = characters.filter(c => (!element || c.element === element) && c.name.toLowerCase().includes(query)
         && (!rarity || c.rarity === Number(rarity)) && (!level || levelGroup(c.level) === level))
       if (sort) shown.sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1))
-      const locked = Boolean(restoring || busy || challenge)
       const hero = shown.find(c => c.id === focus?.id)
       const details = snapshot?.details ?? snapshot?.pending
       const hint = snapshot?.cursor ? fill(t('gsDetailHint'), { action: t(detailAction(snapshot)) }) : t('gsRefreshHint')
@@ -4221,7 +4337,7 @@ window.__ModuleLoader__.load({
         catalog ? h('div', { className: 'mys-catalog-title' }, h('h2', null, t(`${page}Title`)),
           page === 'gsCharacters' && snapshot && !hero ? catalogCount(t, 'rosterCount', shown.length, characters.length) : equipment?.count) : identity,
         training && snapshot && profileRecord(t, snapshot, hint),
-        updateControls(t, updates, snapshot, locked || running || (profiles.length > 1 && !uid), busy, sync, loadDetails, stopDetails))
+        updateControls(t, updates, snapshot, updateDisabled, busy, sync, loadDetails, stopDetails))
       const header = h('div', { className: catalog ? 'mys-catalog-head' : 'mys-inline-head' },
         overview ? h('div', { className: 'mys-profile' },
           journalArt[theme] && h('div', { className: 'mys-artwork' }, h('img', { alt: '', src: journalArt[theme] })), head,
@@ -4229,12 +4345,12 @@ window.__ModuleLoader__.load({
         restoring ? h('div', { role: 'status', className: 'mys-card-desc' }, t('gsRestore')) : null,
         busy === 'finish' ? h('div', { role: 'status' }, t('gsSaving')) : null,
         snapshot?.pending ? h('div', { role: 'status', className: 'mys-card-desc' }, fill(t('gsRound'), { n: snapshot.pending.size, total: characters.length })) : null,
-        busy === 'details' ? h('div', { role: 'status' }, t('gsEditing')) : null,
+        busy === 'renew' || busy === 'details' ? h('div', { role: 'status' }, t(busy === 'renew' ? 'gsRenewing' : 'gsEditing')) : null,
         running && !locked ? h('div', { role: 'status', className: 'mys-card-desc' }, t('rosterWait')) : null,
         busy === 'solve' ? h('div', { role: 'status', className: 'mys-card-desc' }, t('rosterChecking')) : null,
         challenge ? h('section', { className: 'mys-banner', 'data-tone': 'warn', 'aria-labelledby': 'mys-roster-verify' },
-          h('strong', { id: 'mys-roster-verify' }, t(challenge.forDetails ? 'gsVerifyTitle' : 'rosterVerifyTitle')),
-          h('div', { role: 'status' }, t(widgetFailed ? 'communityVerifyWidgetFailed' : challenge.forDetails ? 'gsVerifyDetail' : 'rosterVerifyHint')),
+          h('strong', { id: 'mys-roster-verify' }, t(challenge.phase === 'details' ? 'gsVerifyTitle' : 'rosterVerifyTitle')),
+          h('div', { role: 'status' }, t(widgetFailed ? 'communityVerifyWidgetFailed' : challenge.phase === 'details' ? 'gsVerifyDetail' : 'rosterVerifyHint')),
           widgetFailed ? null : h(CaptchaFrame, { key: challenge.challengeId, t, challenge,
             onResult: (id, result) => answer(id, 'solve', result),
             onError: () => Date.now() >= challenge.expiresAt ? expire(challenge.challengeId) : setWidgetFailed(true) }),
@@ -4250,13 +4366,16 @@ window.__ModuleLoader__.load({
         'data-overview': overview, 'data-training': training, 'data-catalog': catalog ? page : undefined },
         header,
         details && details.size < characters.length ? h('div', { className: 'mys-card-desc' }, t('gsPartial')) : null,
+        !snapshot && h('div', { className: 'mys-gs-block' }, t('gsStep'),
+          h('div', { className: 'mys-banner-actions' }, h(Button, { disabled: updateDisabled, onClick: loadDetails }, t('gsUpdateDetails')))),
         restorePhase === 'ready' && h(WishPanel, { key: snapshot?.rosterId ?? uid, visible: page === 'gsWishes', accountRevision, snapshot,
           bound: profiles.find(p => p.uid === uid), t, locked, onProtectedChange, theme }),
-        page === 'gsWishes' ? null : !snapshot ? h('div', { className: 'mys-gs-block' }, t('gsStep')) : !characters.length ? t('rosterEmpty') :
+        page === 'gsWishes' || !snapshot ? null : !characters.length ? t('rosterEmpty') :
         overview ? gameOverview(t, snapshot, drill, theme, () => changePage('gsTraining')) :
         training ? trainingWorkspace() :
         equipment ? equipment.content :
-        page !== 'gsCharacters' ? null : hero ? characterDetail(t, hero, details?.get(hero.id), closeHero, openTraining, theme, hint) : h(React.Fragment, null,
+        page !== 'gsCharacters' ? null : hero ? characterDetail(t, hero, details?.get(hero.id), closeHero, openTraining, theme, hint,
+          snapshot?.cursor && t(detailAction(snapshot))) : h(React.Fragment, null,
           h('div', { className: 'mys-roster-tools mys-catalog-filters' },
             h('input', { className: 'mys-input', type: 'search', 'aria-label': t('rosterSearch'), placeholder: t('rosterSearch'), value: search, onChange: e => setSearch(e.target.value) }),
             gameSelect(t('rosterFilter'), element, [['', t('rosterAll')], ...gsElements.map(k => [k, t(`roster${k}`)])], setElement),
