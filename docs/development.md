@@ -8,14 +8,23 @@
 
 ```sh
 npm install --ignore-scripts --no-package-lock
-node --test test/*.test.mjs
-node --check client.js
-node --check index.js
-node --check lib/appearance.js
-node --check lib/service.js
+for file in client.js index.js lib/appearance.js lib/service.js lib/game-record.js lib/starrail-record.js lib/zzz-record.js lib/game-archive.js lib/game-roster.js; do
+  node --check "$file" || exit 1
+done
+DSH_HOME="$(mktemp -d)" node --test test/*.test.mjs
 ```
 
 测试使用合成凭据、临时状态目录和假接口，不需要真实米游社账号。客户端单元测试检查组件描述与回调，不代表实际浏览器布局、官方极验或线上签到已验收。涉及 UI 与宿主接口的改动，另在现有 DSH 界面验证；渠道、登录和签到应分别说明是否经过实测。
+
+### 崩铁与绝区零：离线集成
+
+```sh
+DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:' test/client-community.test.mjs
+```
+
+`dualView` 驱动真实组件回调，经 `MysService` 注册的路由读取自制上游响应，落盘后重建宿主和客户端。核对重开只读本地、连结绳和 6 号盘的装备者、词条差与套装档位，且未触发祈愿或签到。绝区零第二人被拒时，第一人的新装备不能混入上一批，重开后仍能比较旧装备。模拟接口未匹配即报错，不接触真实账号。
+
+### 原神：圣遗物和面板
 
 圣遗物和面板专项可运行 `node --test --test-name-pattern='artifact |panel:|journal stats:' test/client-community.test.mjs test/service.test.mjs`。角色详情参考 [genshin.py 的公开结构](https://github.com/thesadru/genshin.py/blob/3ea001fa140216c873b4b426e965705e78b62c6d/genshin/models/genshin/chronicle/characters.py#L203-L272)及[战绩属性编号](https://github.com/BTMuli/TeyvatGuide/blob/ffaad5f11f3bb2c648e605952544f0d8e29a71f5/src/data/app/propMap.json)，未据此假定国服一定返回面板。版本 1 可选 `detail.panel`：基础/最终攻防血、精通、暴击率、暴击伤害、充能效率与同批等级、命座、元素。可选 `panel.bonuses` 仅含校验过的增伤、抗性、治疗、受治疗、冷却、护盾和体力字段；50% 存为 50。冲突值不采信，未知键拒读，旧形状不重写。变更玩法时同步维护[覆盖清单及手算例](artifact-presets.md)，不能把缺字段的评分建议标成单段收益。
 
@@ -42,6 +51,8 @@ node --check lib/service.js
 | [`lib/panel-basis.js`](../lib/panel-basis.js) / [`lib/panel-growth.js`](../lib/panel-growth.js) | 只读静态面板基准与离线数值表 |
 | [`lib/roster-archive.js`](../lib/roster-archive.js) | 按账号隔离的角色与装备快照、格式校验、原子写入与解绑清理 |
 | [`lib/wishes.js`](../lib/wishes.js) | 本机祈愿预览、合并、统计、分页与独立存储 |
+| [`lib/game-roster.js`](../lib/game-roster.js) / [`lib/game-archive.js`](../lib/game-archive.js) | 崩铁、绝区零的临时同步授权、逐游戏原子存档和整批保旧 |
+| [`lib/game-record.js`](../lib/game-record.js)、[`lib/starrail-record.js`](../lib/starrail-record.js)、[`lib/zzz-record.js`](../lib/zzz-record.js) | 两作只读请求与规范化字段白名单、各自的名录及详情解析 |
 
 ## 宿主接口
 
@@ -61,11 +72,38 @@ node --check lib/service.js
 | `POST /api/mys/genshin/captcha` | `{accountRevision,challengeId,action,result?}`，仅恢复原读请求一次，不重用服务端凭据 |
 | `POST /api/mys/genshin/wishes` | `{accountRevision,action,...}`；`list` 列出当前档案，`read/clear` 指定 `region,uid`，`read` 支持 `pool,star,page`（从 0 起）；`preview` 指定 `rosterId,version,entry`；`import` 仅凭本账号相同 `rosterId` 和五分钟一次性 `previewId` 确认 |
 
-角色列表和详情确认成功响应中的 `unsaved: true` 表示只在当前会话展示。仅验证成功的新列表签发 30 分钟授权，不因写盘失败延长。未保存列表的详情不会写入旧列表。读档损坏返回 `roster-storage`，不覆盖原文件。确认删除登录时清理该账号正式角色文件和匹配该账号 UUID v4 格式的临时副本。
+原神角色列表和详情确认成功响应中的 `unsaved: true` 表示只在当前会话展示。仅验证成功的新列表签发 30 分钟授权，不因写盘失败延长。未保存列表的详情不会写入旧列表。读档损坏返回 `roster-storage`，不覆盖原文件。确认删除登录时清理该账号正式角色文件和匹配该账号 UUID v4 格式的临时副本。
 
 「更新详情」复用有效游标；缺少授权或普通 `details` 返回 `roster-stale` 时，每次操作最多自动补读一次同区服列表，从新游标开始。宿主判定有效期。验证恢复、保存确认、网络错误和账号变更不自动重试。验证只随原请求提交一次；若验证的是自动补读的列表，后续详情使用新授权，不带验证结果。
 
 旧的配置及手动签到路由不提供回退。版本或目标冲突不自动重试。游戏与大别野共用一次运行的锁，但保留独立结果。只有大别野接口明确返回可处理的验证请求时，才等待人工极验；其它验证停止后续写入。验证码、验证结果和签到续跑凭证不持久化。
+
+### 崩铁与绝区零：手动同步
+
+战绩请求和位置映射见[第三方声明](../THIRD_PARTY_NOTICES.md)，均来自公开资料，不是本人国服战绩实测。`hkrpg_cn` 只接受 `prod_gf_cn`、`prod_qd_cn`，`nap_cn` 只接受 `prod_gf_cn`。崩铁从 `avatar/info` 分别按 `relics[].pos`（1–4）和 `ornaments[].pos`（5–6）取位，套装仅信任已核实的装备编号、位置与稀有度组合。绝区零从 `avatar/basic` 取得名录，再按单个 `id_list[]` 请求 `avatar/info`；取 `equip[].equipment_type`（1–6）和 `equip_suit.suit_id`。两作均不按数组下标定位，不用装备编号识别持有人。
+
+以下五条路由只接受已登录 Owner 的 JSON POST（同源检查、流式读取、上限 16 KiB）。表内请求**另加**当前 `accountRevision`，不接受额外字段；成功响应**另含** `{ok:true,game,accountRevision}`，客户端须同时核对游戏、账号版本和本地操作是否仍有效。`uid`、`region` 同时省略或同时提供，必须是字符串。所有授权和游标都是宿主生成的 UUID v4，不接收客户端提供的角色 ID、详情、地址或验证凭据。
+
+| 方法及路径 | 请求和成功返回 |
+| --- | --- |
+| `POST /api/mys/starrail/characters` | `{mode:'list'或'details',uid?,region?}` → `{profiles,profile,snapshot?,unsaved?}`。一次读名录和详情；`list` 丢弃本次详情、不给授权，`details` 另回 `{rosterId,cursor,done:true}`，等待确认。 |
+| `POST /api/mys/zzz/characters` | 同上。两种模式均只读名录；有角色时另回 `{rosterId,cursor,done:false}`。轻量更新到此停止。 |
+| `POST /api/mys/zzz/details` | `{rosterId,cursor}` → `{rosterId,cursor,offset,covered,total,done,partial}`。宿主依名录顺序每次读一人，`offset` 是本次的从零起索引，`covered` 和 `partial` 是累计结果。只用最新游标；`done:true` 时改发 `finish`。不返回暂存详情。 |
+| `POST /api/mys/starrail/snapshots` | `{action:'read'}` → `{profiles,snapshots}`，仅查磁盘。`{action:'finish',rosterId,cursor}` → `{snapshot,retained,unsaved?}`，只确认一次末游标。 |
+| `POST /api/mys/zzz/snapshots` | 与崩铁相同，只能使用本游戏授权。 |
+
+`characters` 不看签到开关或缓存，先查 `hkrpg_cn` / `nap_cn` 的完整绑定表。多档案未指定目标时返回 `{profiles,profile:null}`，不取战绩、不签发游标，先让用户选区服。仅确认完整绑定后，才撤销并清理本游戏已解绑目标。当前两作没有可靠的成功空名录协议，空名录按 `invalid` 停止，不覆盖旧档。绝区零空人、错人也按 `invalid` 停止。
+
+名录读取成功即单独保存。`snapshot` 含 `profile,characters,syncedAt,details,detailTime,previous,partial`，时间为毫秒时间戳，无详情时 `detailTime:null`。`previous:true` 表示名录上展示的仍是上批详情。停止时丢弃本地游标，不发下一批或 `finish`；已保存的名录不回滚。新一轮替换同游戏、同账号、同区服和 UID 的授权；换账号、卸载或从名录同步起满 30 分钟即失效，不因进度而续期。浏览和重开只读本地，不重建授权；原神祈愿不能用这两作的授权。
+
+`finish` 返回的 `snapshot` 是会话应展示的整批结果。仅有名录的空壳不计入覆盖；只有简版装备、没有有效面板、技能等级或可读词条时仍保留已知信息，标 `partial:true`。单个未知槽位或不足四行副词条本身不算请求失败。已有详情时，缺人或装备信息降级等可能令 `retained:true`，此时保留旧批次及其 `detailTime` 和 `partial`，不拼接新旧数据。`unsaved:true` 表示本次结果未持久化（多档案选择阶段表示本地清理失败），未保存的名录不能把后续详情写进旧盘档。删除登录时三作分别尝试清理，任一失败返回 `rosterWarning:true`，不阻塞其他游戏或退出。
+
+失败仅返回 `{ok:false,error:{code,message,bound?}}`。两作绑定、名录和详情只接受 HTTP 200 的成功响应。只有该次请求已完整确认绑定时，`error.bound` 才会给出仅含 `{uid,region}` 的数组；缺失不等于空数组，不可据此清空本地记录。
+
+- `bad-request` 格式或来源不合法；`login` 未登录或凭据失效；`account-changed` 会话已变更，立即清空旧视图和内存授权，丢弃迟到回包，不据此清盘；`busy` 已有同步、签到或原神验证，勿并发更新。
+- `no-role` 绑定接口报告未绑定（`-1002`、`1016`）或成功返回空表；只有 `bound:[]` 才确认空表。`unbound` 指定目标不在表中；`roster-storage` 本地读写或清理失败，不当作空档。
+- `roster-stale` 授权失效、串用、乱序或重放。只有普通绝区零 `details` 可在同一次用户操作中补读同目标列表至多一次；`finish` 不重试。
+- `private` 隐私限制；`verification` 停止并引导前往米游社人工处理，不启动原神验证；`rate-limit` 频率受限；`invalid` 数据不可信；`request` 请求失败。上述失败停止本轮，不继续旧游标，不自动重放。
 
 ## 外观配置与验收
 
@@ -75,15 +113,18 @@ Owner 路由通过 `configEditor.edit` 在编辑锁内比较有效值，仅改 `
 
 面板串行保存，连续选择只排队最后一项，丢弃写入前和写入期间发起的迟到读取。明确失败时停止队列、回退并提示；结果不明时暂禁选择，只通过现有状态轮询核对，不自动重写。其他窗口的变更也通过这条轮询同步；短信、验证与删除确认等受保护流程结束后再应用。
 
-- 离线：在 Node 22 和 24 分别运行上面的测试。用合成数据和模拟接口按下表检查四主题 × 中英文 × 宿主明暗 × 320、390、768、1100 px，遍历签到和原神六页，另抽查 890 px 附近的布局切换。通过可见控件操作，不直接写 React 状态。另测弹窗、缺图、空数据、长名、错误态和减少动态效果。
-- 获准后在目标 DSH 验收：核对原生枚举与齿轮互通、旧配置、跨窗口同步、重开保留。确认切换不重载插件、不清空输入和预览、不重复请求、不打断验证；离线测试不能代替这些检查。
+- 离线：用 Node 22 和 24 分别运行上面的语法检查与全套测试。核对退出码、通过数、失败数及跳过数；新增用例不得跳过。
+- 实际界面（另行获准后）：在目标 DSH 通过可见控件操作，不直接写 React 状态。按下表检查四主题 × 中英文 × 宿主明暗 × 320、390、768、1100 px，遍历签到、原神六页、崩铁和绝区零各五页，另抽查 785、840、890 px 附近。检查弹窗、缺图、空数据、长名、键盘焦点、错误态和减少动态效果。核对原生枚举与齿轮互通、旧配置、跨窗口同步、重开保留。确认换肤不重载插件、不清空输入和预览、不重复请求、不打断验证。
+- 本人国服战绩（单独授权）：两作分别核对本人绑定、权限、名录、装备部位和详情覆盖，不用离线样本或界面验收代替。报告分列离线、实际界面、本人战绩，未检查的项写「未验证」。
 - 美术：页头和缩略图使用客户端内的原创 SVG，不分发原型立绘、HTML 或脚本。沫芒水镜使用水幕、皇冠水滴与波纹，风色手记和星轨夜航分别保留风景与星空底纹，极简工作台不留插画位。见[第三方声明](../THIRD_PARTY_NOTICES.md)。
 
 | 检查路径 | 验收要点 |
 | --- | --- |
-| 签到 → 下拉选原神 → 概览、角色、武器、圣遗物、培养、祈愿 | 初始签到无二级导航，选原神默认概览。两个「即将开放」项禁用。方向键及 Home/End 只在六个页签内切页，游客可见登录提示。核对请求计数：允许本地读档，不因切页触发签到、战绩同步或导入。 |
-| 概览 → 区服与记录 → 更新 | 多区服身份不重复、UID 完整、未知数量不填零。展开记录核对时间。首次、读档后、手动停止后均能直接「更新详情」；有授权时不多读列表。验证恢复当前详情批次且还有后续时可「继续同步」。Esc 关菜单不发起同步；首次同步、进度、停止、验证、失败和未保存提示无需展开菜单。 |
-| 培养 → 选人、比较、换肤 | 宽屏用列表，窄屏用「切换角色」弹窗；检查搜索、元素筛选、无装备提示及 Esc 焦点。换肤保留角色、部位、玩法、候选、充能和四件套条件；换人重新匹配并清除旧条件。 |
+| 签到 → 下拉选游戏 → 概览 | 初始签到无二级导航；方向键及 Home/End 只在所选游戏的六个或五个页签内切页，游客可见登录提示。核对请求计数：允许本地读档，不因切页触发签到、战绩同步或导入。 |
+| 崩铁、绝区零 → 概览 → 更新 | 关闭对应签到项目仍可手动更新；多服先选，显示覆盖和时间。读取中锁定游戏与区服，停止后不再发下一批或确认；保存中不可撤销。核对错误保旧、未保存及到米游社处理验证的提示。 |
+| 角色或代理人详情、遗器或驱动盘列表 → 对比 → 培养 | 验证连结绳或 6 号盘的候选、增减方向、百分点和套装得失；光锥和音擎无比较入口。窄屏切人、Esc、返回后核对来源筛选与焦点，换肤保留选择，换游戏清空。 |
+| 原神 → 概览 → 区服与记录 → 更新 | 多区服身份不重复、UID 完整、未知数量不填零。展开记录核对时间。首次、读档后、手动停止后均能直接「更新详情」；有授权时不多读列表。验证恢复当前详情批次且还有后续时可「继续同步」。Esc 关菜单不发起同步；首次同步、进度、停止、验证、失败和未保存提示无需展开菜单。 |
+| 原神 → 培养 → 选人、比较、换肤 | 宽屏用列表，窄屏用「切换角色」弹窗；检查搜索、元素筛选、无装备提示及 Esc 焦点。换肤保留角色、部位、玩法、候选、充能和四件套条件；换人重新匹配并清除旧条件。 |
 | 角色详情或已筛选的圣遗物列表 → 替换推荐 → 换人 → 返回 | 核对进入时的角色与部位、返回后的原详情或筛选及按钮焦点。换账号、区服或快照后不能沿用旧培养选择或返回入口。 |
 | 祈愿与换肤 | 祈愿仅在本页读本地档案；核对换肤不丢筛选、分页和导入预览，不重复请求。主题单选唯一，Esc 后焦点回到齿轮。 |
 | 宽窄切换 | 整页不横滚（`root.scrollWidth <= root.clientWidth + 1`），窄屏页签两行。以容器而非视口为准：`mys-shell` ≥840 px 时星轨夜航用侧导航；`mys` <785 px 时培养改用选人弹窗。 |

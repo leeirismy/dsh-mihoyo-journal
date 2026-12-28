@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { MysService } from '../lib/service.js'
+import { starRailData, zzzDetailData, zzzListData } from './fixtures/game-record.mjs'
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-mys-test-'))
 const signOut = (service, accountRevision = service.accountRevision) => service.routeLogout(new Request('http://x/api/mys/logout', {
@@ -127,6 +128,555 @@ function genshinPost(ctx, service) {
     return (await route.fetch(new Request('http://x' + url, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ accountRevision: service.accountRevision, ...data }) }))).json()
   }
+}
+
+const dualRole = { game_uid: sky.game_uid, region: 'prod_gf_cn', region_name: '样例服', nickname: '访客', level: 55 }
+const dualTarget = { uid: dualRole.game_uid, region: dualRole.region }
+const ticket = ({ rosterId, cursor }) => ({ rosterId, cursor })
+const recordReply = data => jsonResponse({ retcode: 0, data })
+
+function dualSetup(t) {
+  freshHome()
+  const ctx = createCtx(), service = new MysService(ctx, { enabled: false, games: { starrail: false, zzz: false } })
+  t.after(() => service.dispose())
+  const calls = [], recordCalls = []
+  const mock = {
+    binding: biz => recordReply({ list: [{ ...dualRole, game_biz: biz }] }),
+    starrail: () => recordReply(starRailData()),
+    zzz: () => recordReply(zzzListData()),
+    agent: id => recordReply(zzzDetailData(id)),
+  }
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push({ url, ...options })
+    const { origin, pathname, searchParams } = new URL(url)
+    const biz = searchParams.get('game_biz')
+    if (origin === 'https://api-takumi.mihoyo.com' && pathname === '/binding/api/getUserGameRolesByCookie'
+      && ['nap_cn', 'hkrpg_cn'].includes(biz)) return mock.binding(biz)
+    if (origin === 'https://api-takumi-record.mihoyo.com') {
+      recordCalls.push(searchParams)
+      if (pathname === '/game_record/app/hkrpg/api/avatar/info') return mock.starrail()
+      if (pathname === '/event/game_record_zzz/api/zzz/avatar/basic') return mock.zzz()
+      if (pathname === '/event/game_record_zzz/api/zzz/avatar/info') return mock.agent(searchParams.get('id_list[]'))
+    }
+    throw new Error('unexpected game request')
+  })
+  service.store.setAuth({ aid: '900000', cookies: { ltuid_v2: '900000', ltoken_v2: 'test-login', stoken_v2: 'must-not-send' } })
+  const post = dualPost(ctx, service)
+  return { service, mock, calls, recordCalls, post, genshin: genshinPost(ctx, service),
+    sync: (game, params) => post(game, 'characters', { mode: 'details', ...params }),
+    read: game => post(game, 'snapshots', { action: 'read' }),
+    details: grant => post('zzz', 'details', ticket(grant)),
+    finish: (game, grant) => post(game, 'snapshots', { action: 'finish', ...ticket(grant) }) }
+}
+
+function dualPost(ctx, service) {
+  return async (game, action, body, options = {}) => {
+    const path = `/api/mys/${game}/${action}`, route = ctx.routes.get(path)
+    assert.ok(route, path)
+    assert.deepEqual(route.methods, ['POST'])
+    assert.equal(route.requestBody, 'streaming')
+    const response = await route.fetch(new Request('http://x' + path, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ accountRevision: service.accountRevision, ...body }), ...options }))
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    const result = await response.json()
+    if (result.ok) {
+      assert.equal(result.game, game)
+      assert.equal(result.accountRevision, service.accountRevision)
+    }
+    assert.doesNotMatch(JSON.stringify(result), /must-not-send|test-login|secret|untrusted|cookies|deviceId|signature|game_biz|avatar_list/)
+    return result
+  }
+}
+
+test('dual host: same uid, cross-game grants', async t => {
+  const { calls, recordCalls, service, sync, read, details, finish, genshin } = dualSetup(t)
+  const before = structuredClone(service.state)
+  const sr = await sync('starrail'), zzz = await sync('zzz', { mode: 'list' })
+  assert.deepEqual([sr.done, zzz.done], [true, false])
+  assert.deepEqual([sr.profile.uid, zzz.profile.uid], [sky.game_uid, sky.game_uid])
+  assert.deepEqual([sr.snapshot.details, zzz.snapshot.details], [[], []])
+  assert.deepEqual(calls.filter(c => c.url.includes('/binding/')).map(c => new URL(c.url).searchParams.get('game_biz')), ['hkrpg_cn', 'nap_cn'])
+  const callsBefore = calls.length
+  assert.equal(callsBefore, 4)
+  const cross = await details(sr)
+  assert.equal(cross.error.code, 'roster-stale')
+  assert.equal((await finish('zzz', sr)).error.code, 'roster-stale')
+  assert.equal((await finish('starrail', zzz)).error.code, 'roster-stale')
+  assert.equal((await finish('zzz', zzz)).error.code, 'roster-stale')
+  for (const grant of [sr, zzz]) assert.equal((await genshin('wishes', archive(grant.rosterId))).error.code, 'roster-stale')
+  assert.deepEqual(await read('starrail'), { ok: true, game: 'starrail', accountRevision: service.accountRevision,
+    profiles: sr.profiles, snapshots: [sr.snapshot] })
+  const saved = await finish('starrail', sr)
+  assert.equal(saved.retained, false)
+  assert.deepEqual(saved.snapshot.details.map(d => d.id), ['8001', '8003'])
+  const replay = await finish('starrail', sr)
+  assert.equal(replay.error.code, 'roster-stale')
+  const callsAfter = calls.length
+  assert.equal(callsAfter, callsBefore)
+  const one = await details(zzz)
+  assert.deepEqual([one.offset, one.covered, one.total, one.done, one.partial], [0, 1, 2, false, false])
+  assert.equal(one.details, undefined)
+  assert.equal((await details(zzz)).error.code, 'roster-stale')
+  assert.equal((await finish('zzz', one)).error.code, 'roster-stale')
+  const two = await details(one)
+  assert.deepEqual([two.offset, two.covered, two.total, two.done, two.partial], [1, 2, 2, true, false])
+  assert.equal((await details(two)).error.code, 'roster-stale')
+  assert.deepEqual((await read('zzz')).snapshots, [zzz.snapshot])
+  const agents = await finish('zzz', two)
+  assert.equal((await finish('zzz', two)).error.code, 'roster-stale')
+  assert.deepEqual(agents.snapshot.details.map(d => d.id), ['1001', '1002'])
+  assert.deepEqual((await read('zzz')).snapshots, [agents.snapshot])
+  assert.deepEqual((await read('starrail')).snapshots, [saved.snapshot])
+  assert.deepEqual(recordCalls.map(q => q.get('id_list[]')), [null, null, '1001', '1002'])
+  assert.equal(calls.length, 6)
+  for (const call of calls) {
+    assert.match(call.headers.Cookie, /ltoken_v2=test-login/)
+    assert.doesNotMatch(call.headers.Cookie, /must-not-send/)
+  }
+  assert.deepEqual(service.state, before)
+})
+
+test('dual host: enforce exact owner fields, 16 KiB limit and active current session', async t => {
+  const { service, post, calls, read, sync } = dualSetup(t)
+  const body = { accountRevision: service.accountRevision, mode: 'details' }
+  const reject = async (action, params, options) => {
+    assert.equal((await post('zzz', action, params, options)).error?.code, 'bad-request')
+  }
+  for (const bad of [{}, { mode: 'preview' }, { ...body, uid: sky.game_uid }, { ...body, region: dualRole.region },
+    { ...body, uid: 100000001, region: dualRole.region }, { ...body, uid: sky.game_uid, region: 'prod_qd_cn' },
+    { ...body, url: 'https://example.org' }, { ...body, accountRevision: 'x' }, { ...body, ...dualTarget, id: 3 }]) {
+    await reject('characters', bad)
+  }
+  for (const headers of [{ 'content-type': 'text/plain' }, { 'content-type': 'application/json', origin: 'https://example.org' },
+    { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' }]) await reject('characters', body, { headers })
+  await reject('characters', body, { method: 'PUT' })
+  for (const text of ['null', '[1]', '{', JSON.stringify(body).padEnd(16385)]) await reject('characters', body, { body: text })
+  const valid = { rosterId: body.accountRevision, cursor: body.accountRevision }
+  for (const bad of [{ ...valid, id: '1001' }, { ...valid, cursor: null }, { ...valid, rosterId: 'bad' }]) await reject('details', bad)
+  for (const bad of [{ action: 'read', ...dualTarget }, { action: 'write' }, { action: 'finish', ...valid, details: [] },
+    { action: 'finish', ...valid, cursor: -1 }, { ...valid, action: 'read' }]) await reject('snapshots', bad)
+  assert.equal((await sync('starrail', { accountRevision: '10000000-0000-4000-8000-000000000001' })).error.code, 'account-changed')
+  assert.equal(calls.length, 0)
+  assert.equal((await post('zzz', 'characters', body, { body: JSON.stringify(body).padEnd(16384) })).ok, true)
+  service.store.patchRuntime({ lastError: { code: 'LOGIN_EXPIRED' } })
+  assert.equal((await read('zzz')).error.code, 'login')
+  assert.equal((await sync('starrail')).error.code, 'login')
+  await signOut(service)
+  assert.equal((await sync('zzz')).error.code, 'login')
+  assert.equal(calls.length, 2)
+})
+
+test('dual host: the login used for record reads must still identify the archive owner', async t => {
+  const { service, sync, calls, read, finish } = dualSetup(t)
+  const current = service.state.auth
+  const pending = await sync('starrail')
+  service.store.setAuth({ ...current, cookies: { ...current.cookies, ltuid_v2: '900001' } })
+  assert.equal((await read('starrail')).error?.code, 'login')
+  assert.equal((await finish('starrail', pending)).error?.code, 'login')
+  service.store.setAuth({ ...current, cookies: { ...current.cookies, ltoken_v2: 'not;usable' } })
+  assert.equal((await sync('zzz')).error?.code, 'login')
+  service.store.setAuth(current)
+  assert.equal((await finish('starrail', pending)).error?.code, 'roster-stale')
+  assert.equal(calls.length, 2)
+})
+
+test('dual host: private, invalid binding, stale and logout', async t => {
+  const { service, sync, read, mock, finish, recordCalls } = dualSetup(t)
+  const other = { ...dualRole, region: 'prod_qd_cn' }, pick = { ...dualTarget, region: other.region }
+  mock.binding = () => recordReply({ list: [dualRole, other] })
+  const first = await sync('starrail')
+  assert.equal(first.profile, null)
+  assert.equal(recordCalls.length, 0)
+  assert.equal(first.profiles.length, 2)
+  const refused = await sync('starrail', { ...pick, uid: '999999999' })
+  assert.equal(refused.error.code, 'unbound')
+  assert.deepEqual(refused.error.bound, [dualTarget, pick])
+  assert.equal(recordCalls.length, 0)
+  const one = await sync('starrail', dualTarget), two = await sync('starrail', pick)
+  assert.deepEqual(recordCalls.map(q => q.get('server')), ['prod_gf_cn', 'prod_qd_cn'])
+  assert.equal((await finish('starrail', one)).ok, true, 'same UID in another region is independent')
+  const before = await read('starrail')
+  for (const [binding, issue] of [
+    [() => recordReply({ list: [dualRole, { ...other, level: 71 }] }), 'invalid'],
+    [() => recordReply({ list: [dualRole, { ...other, region: 'prod_gf_us' }] }), 'invalid'],
+    [() => recordReply({ list: [dualRole, { ...other, game_biz: 'nap_cn' }] }), 'invalid'],
+    [() => recordReply({ list: [dualRole, dualRole] }), 'invalid'],
+    [() => recordReply({ list: Array.from({ length: 33 }, (_, i) => ({ ...dualRole, game_uid: String(100000 + i) })) }), 'invalid'],
+    [() => recordReply({}), 'invalid'], [() => recordReply({ list: [], is_risk: true }), 'verification'],
+    [() => jsonResponse({ retcode: 10102, message: 'secret' }), 'private'],
+    [() => { throw new Error('secret') }, 'request'],
+  ]) {
+    mock.binding = binding
+    const failed = await sync('starrail', pick)
+    assert.equal(failed.error?.code, issue)
+    assert.equal(failed.error.bound, undefined)
+    const afterFailure = await read('starrail')
+    assert.deepEqual(afterFailure, before)
+  }
+  assert.equal(recordCalls.length, 2)
+  assert.equal((await finish('starrail', two)).error?.code, 'roster-stale')
+  mock.binding = () => recordReply({ list: [dualRole] })
+  const zzz = await sync('zzz')
+  mock.starrail = () => jsonResponse({ retcode: 10102, message: 'secret' })
+  const hidden = await sync('starrail')
+  assert.equal(hidden.error.code, 'private')
+  assert.deepEqual(hidden.error.bound, [dualTarget])
+  assert.deepEqual((await read('starrail')).snapshots, [before.snapshots.find(s => s.profile.region === dualRole.region)])
+  mock.binding = () => recordReply({ list: [] })
+  const empty = await sync('starrail')
+  assert.equal(empty.error.code, 'no-role')
+  assert.deepEqual(empty.error.bound, [])
+  assert.deepEqual((await read('starrail')).snapshots, [])
+  assert.deepEqual((await read('zzz')).snapshots, [zzz.snapshot])
+  assert.equal((await signOut(service)).ok, true)
+  assert.equal((await read('zzz')).error.code, 'login')
+})
+
+test('dual host: first partial is explicit; a stopped, list-only or incomplete refresh never mixes batches', async t => {
+  const { sync, finish, read, recordCalls, mock } = dualSetup(t)
+  const rows = starRailData().avatar_list
+  const second = { ...rows[1], skills: [{ point_id: '2', level: 0 }] }
+  mock.starrail = () => recordReply({ avatar_list: [rows[0], { id: second.id, name: second.name }] })
+  const first = await sync('starrail')
+  assert.equal(first.snapshot.detailTime, null)
+  const partial = await finish('starrail', first)
+  assert.deepEqual(partial.snapshot.details.map(d => d.id), ['8001'])
+  assert.deepEqual([partial.snapshot.partial, partial.snapshot.previous, partial.retained], [true, false, false])
+  mock.starrail = () => recordReply({ avatar_list: [rows[0], second] })
+  const full = await finish('starrail', await sync('starrail'))
+  assert.equal(full.snapshot.partial, false, 'known skills (even zero), missing positions and short rolls are legitimate')
+  assert.equal(full.snapshot.details[1].skills[0].level, 0)
+  const changed = { ...rows[0], equip: null }
+  mock.starrail = () => recordReply({ avatar_list: [changed, second] })
+  const stopped = await sync('starrail')
+  assert.deepEqual((await read('starrail')).snapshots[0].details, full.snapshot.details)
+  const list = await sync('starrail', { mode: 'list' })
+  assert.equal(list.cursor, undefined)
+  assert.equal(list.rosterId, undefined)
+  assert.equal(list.snapshot.previous, true)
+  assert.equal(list.snapshot.detailTime, full.snapshot.detailTime)
+  assert.equal((await finish('starrail', stopped)).error.code, 'roster-stale')
+  mock.starrail = () => recordReply({ avatar_list: [changed, rows[1]] })
+  const kept = await finish('starrail', await sync('starrail'))
+  assert.equal(kept.retained, true, 'second person now only has a basic piece, no skills, stats or rolls')
+  assert.deepEqual(kept.snapshot.details, full.snapshot.details)
+  assert.equal(kept.snapshot.detailTime, full.snapshot.detailTime)
+  assert.equal(recordCalls.length, 5)
+})
+
+test('dual host: failed agent or list reads end that round, never return a challenge, clear data or permit replay', async t => {
+  const { sync, read, details, finish, mock, calls } = dualSetup(t)
+  const original = await finish('zzz', await details(await details(await sync('zzz'))))
+  const ok = mock.agent, list = mock.zzz
+  for (const [agent, issue] of [
+    [() => recordReply({ avatar_list: [] }), 'invalid'], [() => recordReply(zzzDetailData(1001)), 'invalid'],
+    [() => recordReply({ avatar_list: [{ id: 1002 }] }), 'invalid'],
+    [() => jsonResponse({ retcode: 0, data: zzzDetailData(1002) }, [['x-rpc-aigis', 'secret']]), 'verification'],
+    [() => jsonResponse({ retcode: 10102, message: 'secret' }), 'private'],
+    [() => jsonResponse({ retcode: -100 }), 'login'], [() => jsonResponse({ retcode: 10101 }), 'rate-limit'],
+    [() => Response.json({ retcode: 0, data: zzzDetailData(1002) }, { status: 206 }), 'request'],
+    [() => { throw new Error('secret') }, 'request'],
+  ]) {
+    mock.agent = ok
+    const one = await details(await sync('zzz'))
+    const count = calls.length
+    mock.agent = agent
+    const failed = await details(one)
+    assert.equal(failed.error?.code, issue)
+    assert.deepEqual(Object.keys(failed.error).sort(), ['code', 'message'])
+    if (issue === 'verification') assert.match(failed.error.message, /米游社/)
+    assert.equal((await details(one)).error?.code, 'roster-stale')
+    assert.equal((await finish('zzz', one)).error.code, 'roster-stale')
+    const saved = (await read('zzz')).snapshots[0]
+    assert.equal(saved.previous, true)
+    assert.deepEqual(saved.details, original.snapshot.details)
+    assert.equal(calls.length, count + 1)
+  }
+  for (const [failedList, issue] of [[() => recordReply({ avatar_list: [] }), 'invalid'],
+    [() => recordReply({ is_risk: true }), 'verification'], [() => { throw new Error('secret') }, 'request']]) {
+    mock.zzz = list
+    const grant = await sync('zzz')
+    mock.zzz = failedList
+    const result = await sync('zzz')
+    assert.equal(result.error?.code, issue)
+    assert.deepEqual(result.error.bound, [dualTarget])
+    assert.equal((await details(grant)).error.code, 'roster-stale')
+    assert.deepEqual((await read('zzz')).snapshots, [grant.snapshot])
+  }
+})
+
+test('dual host: roster, check-in and pending verification share the sync lock but not local reads', async t => {
+  const { service, sync, details, read, finish, calls, mock, genshin } = dualSetup(t)
+  const sr = await sync('starrail'), zzz = await sync('zzz')
+  const blocked = async () => {
+    const count = calls.length
+    assert.equal((await sync('starrail')).error?.code, 'busy')
+    assert.equal((await details(zzz)).error?.code, 'busy')
+    assert.equal((await finish('starrail', sr)).error?.code, 'busy')
+    assert.deepEqual((await read('zzz')).snapshots, [zzz.snapshot])
+    assert.equal(calls.length, count)
+  }
+  service.runPromise = Promise.resolve()
+  await blocked()
+  service.runPromise = null
+  service.rosterChallenge = { challengeId: 'genshin-only' }
+  await blocked()
+  assert.equal(service.rosterChallenge.challengeId, 'genshin-only')
+  service.clearRosterChallenge()
+  const entered = Promise.withResolvers(), wait = Promise.withResolvers(), agent = mock.agent
+  mock.agent = () => { entered.resolve(); return wait.promise }
+  const pending = details(zzz)
+  await entered.promise
+  mock.agent = agent
+  await blocked()
+  assert.equal((await genshin('characters')).error.code, 'busy')
+  wait.resolve(recordReply(zzzDetailData(1001)))
+  assert.equal((await pending).covered, 1)
+  assert.equal((await finish('starrail', sr)).ok, true)
+  assert.equal((await details(zzz)).error.code, 'roster-stale')
+})
+
+test('dual host: the 30 minute grant expires mid-flight and cannot be extended by advancing a cursor', async t => {
+  const { sync, read, details, finish, calls, mock } = dualSetup(t)
+  const start = Date.now()
+  let now = start
+  t.mock.method(Date, 'now', () => now)
+  const sr = await sync('starrail'), zzz = await sync('zzz')
+  now += 30 * 60_000 - 1
+  const one = await details(zzz)
+  assert.equal(one.covered, 1)
+  const entered = Promise.withResolvers(), wait = Promise.withResolvers()
+  mock.agent = () => { entered.resolve(); return wait.promise }
+  const pending = details(one)
+  await entered.promise
+  now++
+  wait.resolve(recordReply(zzzDetailData(1002)))
+  const late = await pending
+  assert.equal(late.error?.code, 'roster-stale')
+  assert.equal((await details(one)).error.code, 'roster-stale')
+  assert.equal((await finish('starrail', sr)).error?.code, 'roster-stale')
+  now = start
+  assert.equal((await finish('starrail', sr)).error?.code, 'roster-stale', 'a clock correction cannot revive an expired grant')
+  assert.deepEqual((await read('zzz')).snapshots, [zzz.snapshot])
+  assert.deepEqual((await read('starrail')).snapshots, [sr.snapshot])
+  assert.equal(calls.length, 6)
+})
+
+const dualFile = (service, game) => path.join(service.store.directory, `roster-${game}-900000.json`)
+
+for (const game of ['starrail', 'zzz']) {
+  test(`dual host: ${game} HTTP 206 record list does not replace the saved roster`, async t => {
+    const { sync, mock, read, calls } = dualSetup(t)
+    const original = await sync(game), count = calls.length
+    const data = game === 'starrail' ? starRailData() : zzzListData()
+    mock[game] = () => Response.json({ retcode: 0, data }, { status: 206 })
+    assert.equal((await sync(game)).error?.code, 'request')
+    assert.deepEqual((await read(game)).snapshots, [original.snapshot])
+    assert.equal(calls.length, count + 2)
+  })
+
+  test(`dual host: ${game} HTTP 206 empty and subset bindings cannot prune profiles or revoke unrelated grants`, async t => {
+    const { sync, mock, service, calls, details, finish } = dualSetup(t)
+    const other = game === 'starrail' ? { ...dualRole, region: 'prod_qd_cn' } : { ...dualRole, game_uid: '999999999' }
+    mock.binding = () => recordReply({ list: [dualRole, other] })
+    await sync(game, dualTarget)
+    const grant = await sync(game, { region: other.region, uid: other.game_uid })
+    const file = dualFile(service, game), before = fs.readFileSync(file)
+    for (const list of [[], [dualRole]]) {
+      mock.binding = () => Response.json({ retcode: 0, data: { list } }, { status: 206 })
+      const count = calls.length
+      const result = await sync(game, list.length ? dualTarget : undefined)
+      assert.equal(result.error?.code, 'request')
+      assert.equal(result.error.bound, undefined)
+      assert.deepEqual(fs.readFileSync(file), before)
+      assert.equal(calls.length, count + 1)
+    }
+    assert.equal((game === 'starrail' ? await finish(game, grant) : await details(grant)).ok, true)
+  })
+
+  test(`dual host: ${game} binding challenges are never proof of unbinding`, async t => {
+    const { service, mock, sync, recordCalls } = dualSetup(t)
+    assert.equal((await sync(game)).ok, true)
+    const file = dualFile(service, game), before = fs.readFileSync(file)
+    for (const data of [{ list: [], gt_result: { challenge: 'pending' } }, { list: [], is_risk: 1 },
+      { list: [], risk_code: '1034' }, { list: [dualRole], gt_result: { verify_url: 'secret' } }]) {
+      mock.binding = () => recordReply(data)
+      const result = await sync(game)
+      assert.equal(result.error?.code, 'verification')
+      assert.equal(result.error.bound, undefined)
+      assert.deepEqual(fs.readFileSync(file), before)
+      assert.equal(recordCalls.length, 1)
+    }
+  })
+
+  test(`dual host: ${game} binding rate limits and no-role errors are not confirmed empty lists`, async t => {
+    const { mock, sync, read, calls, details, finish } = dualSetup(t)
+    const original = await sync(game), codes = []
+    for (const reply of [
+      new Response(null, { status: 429 }),
+      Response.json({ retcode: 0, data: { list: [] } }, { status: 429 }),
+      Response.json({ retcode: -1002, data: { list: [] } }), Response.json({ retcode: 1016 }),
+      Response.json({ retcode: 1034 }, { status: 429 }),
+      Response.json({ retcode: -1002, data: { is_risk: true } }),
+    ]) {
+      const count = calls.length
+      mock.binding = () => reply
+      const failed = await sync(game)
+      codes.push(failed.error.code)
+      assert.equal(failed.error.bound, undefined)
+      assert.equal(calls.length, count + 1)
+      assert.deepEqual((await read(game)).snapshots, [original.snapshot])
+    }
+    assert.deepEqual(codes, ['rate-limit', 'rate-limit', 'no-role', 'no-role', 'verification', 'verification'])
+    assert.equal((game === 'starrail' ? await finish(game, original) : await details(original)).ok, true)
+  })
+}
+
+test('dual host: a failed binding query revokes only an explicitly selected target', async t => {
+  const { sync, finish, mock, recordCalls } = dualSetup(t)
+  const second = { ...dualTarget, region: 'prod_qd_cn' }
+  for (const selection of [undefined, dualTarget]) {
+    mock.binding = () => recordReply({ list: [dualRole, { ...dualRole, region: second.region }] })
+    const a = await sync('starrail', dualTarget), b = await sync('starrail', second)
+    mock.binding = () => { throw new Error('secret') }
+    const failed = await sync('starrail', selection)
+    assert.equal(failed.error.code, 'request')
+    assert.equal(failed.error.bound, undefined)
+    const first = await finish('starrail', a), other = await finish('starrail', b)
+    assert.deepEqual([first.ok, other.ok], [!selection, true])
+    if (selection) assert.equal(first.error.code, 'roster-stale')
+  }
+  assert.equal(recordCalls.length, 4)
+})
+
+test('dual host: a changed revision, owner or active login discards delayed binding, list and agent replies', async t => {
+  const { sync, read, details, finish, service, mock, recordCalls } = dualSetup(t)
+  const sr = await sync('starrail'), bind = mock.binding
+  const delay = async (method, request, change, response) => {
+    const entered = Promise.withResolvers(), wait = Promise.withResolvers(), saved = mock[method]
+    mock[method] = () => { entered.resolve(); return wait.promise }
+    const pending = request()
+    await entered.promise
+    await change()
+    wait.resolve(response)
+    const late = await pending
+    assert.equal(late.error?.code, 'account-changed')
+    assert.deepEqual(Object.keys(late.error).sort(), ['code', 'message'])
+    mock[method] = saved
+  }
+  await delay('binding', () => sync('starrail'), () => { service.accountRevision = '10000000-0000-4000-8000-000000000001' }, bind('hkrpg_cn'))
+  assert.equal(recordCalls.length, 1, 'no dispatch on behalf of the former revision')
+  assert.equal((await finish('starrail', sr)).error.code, 'roster-stale')
+  await delay('binding', () => sync('starrail'), () => service.clearAccountRuntime(), bind('hkrpg_cn'))
+  assert.equal(recordCalls.length, 1, 'reset also cancels a sync before it has issued a grant')
+  await delay('starrail', () => sync('starrail'), () => service.store.patchRuntime({ lastError: { code: 'LOGIN_EXPIRED' } }), recordReply(starRailData()))
+  service.store.patchRuntime({ lastError: null })
+  assert.deepEqual((await read('starrail')).snapshots, [sr.snapshot])
+  const grant = await sync('zzz')
+  const previous = service.state.auth
+  await delay('agent', () => details(grant), () => service.store.setAuth({ aid: '900001', cookies: { ltoken_v2: 'test-login', ltuid_v2: '900001' } }), recordReply(zzzDetailData(1001)))
+  assert.deepEqual((await read('zzz')).snapshots, [])
+  service.store.setAuth(previous)
+  assert.equal((await details(grant)).error.code, 'roster-stale')
+  const resumed = await sync('zzz')
+  service.clearAccountRuntime()
+  assert.equal((await details(resumed)).error.code, 'roster-stale')
+  await delay('zzz', () => sync('zzz'), () => signOut(service), recordReply(zzzListData()))
+  assert.equal(fs.existsSync(dualFile(service, 'zzz')), false, 'late replies never recreate a deleted roster')
+  assert.equal(fs.existsSync(dualFile(service, 'starrail')), false)
+})
+
+test('dual host: disposal during a binding read prevents even confirmed unbinding from pruning the archive', async t => {
+  const { sync, service, mock, recordCalls } = dualSetup(t)
+  await sync('starrail')
+  const file = dualFile(service, 'starrail'), before = fs.readFileSync(file)
+  const entered = Promise.withResolvers(), wait = Promise.withResolvers()
+  mock.binding = () => { entered.resolve(); return wait.promise }
+  const pending = sync('starrail')
+  await entered.promise
+  service.dispose()
+  wait.resolve(recordReply({ list: [] }))
+  assert.equal((await pending).error?.code, 'account-changed')
+  assert.deepEqual(fs.readFileSync(file), before)
+  assert.equal(recordCalls.length, 1)
+})
+
+test('dual host: confirmed unbinding revokes only affected grants and a restart restores data but no permissions', async t => {
+  const { service, sync, mock, calls, finish, details } = dualSetup(t)
+  service.store.setAuth({ ...service.state.auth, accountName: '测试' })
+  const zzz = await sync('zzz')
+  mock.binding = () => recordReply({ list: [dualRole, { ...dualRole, region: 'prod_qd_cn' }] })
+  const sr = await sync('starrail', dualTarget), other = await sync('starrail', { ...dualTarget, region: 'prod_qd_cn' })
+  mock.binding = () => recordReply({ list: [dualRole] })
+  const changed = await sync('starrail', { ...dualTarget, region: 'prod_qd_cn' })
+  assert.equal(changed.error.code, 'unbound')
+  assert.equal((await finish('starrail', other)).error.code, 'roster-stale')
+  const saved = await finish('starrail', sr), one = await details(zzz)
+  assert.equal(saved.ok, true)
+  assert.equal(one.covered, 1)
+  const count = calls.length
+  service.dispose()
+  const ctx = createCtx(), restarted = new MysService(ctx, { enabled: false })
+  t.after(() => restarted.dispose())
+  const post = dualPost(ctx, restarted)
+  assert.deepEqual((await post('starrail', 'snapshots', { action: 'read' })).snapshots, [saved.snapshot])
+  assert.deepEqual((await post('zzz', 'snapshots', { action: 'read' })).snapshots, [zzz.snapshot])
+  assert.equal((await post('zzz', 'details', ticket(one))).error.code, 'roster-stale')
+  assert.equal(calls.length, count)
+})
+
+test('dual host: corruption and refused writes leave session-only results and never repair a damaged file', async t => {
+  const { sync, read, details, finish, mock, service } = dualSetup(t)
+  const file = dualFile(service, 'starrail')
+  fs.writeFileSync(file, 'broken')
+  assert.equal((await read('starrail')).error.code, 'roster-storage')
+  mock.binding = () => recordReply({ list: [dualRole, { ...dualRole, region: 'prod_qd_cn' }] })
+  const pick = await sync('starrail')
+  assert.equal(pick.profile, null)
+  assert.equal(pick.unsaved, true)
+  const sr = await sync('starrail', dualTarget)
+  assert.equal(sr.unsaved, true)
+  const memory = await finish('starrail', sr)
+  assert.equal(memory.unsaved, true)
+  assert.equal(memory.snapshot.details.length, 2)
+  assert.equal(fs.readFileSync(file, 'utf8'), 'broken')
+  assert.equal((await finish('starrail', sr)).error.code, 'roster-stale')
+  mock.binding = () => recordReply({ list: [dualRole] })
+  const zzz = await sync('zzz'), last = await details(await details(zzz))
+  const rename = t.mock.method(fs, 'renameSync', () => { throw new Error('secret') })
+  const failed = await finish('zzz', last)
+  rename.mock.restore()
+  assert.equal(failed.unsaved, true)
+  assert.equal(failed.snapshot.details.length, 2)
+  assert.deepEqual((await read('zzz')).snapshots, [zzz.snapshot])
+  assert.equal((await finish('zzz', last)).error.code, 'roster-stale')
+  mock.binding = () => recordReply({ list: [] })
+  const remove = t.mock.method(fs, 'rmSync', () => { throw new Error('secret') })
+  const pruning = await sync('zzz')
+  remove.mock.restore()
+  assert.equal(pruning.error.code, 'roster-storage')
+  assert.deepEqual(pruning.error.bound, [])
+})
+
+for (const blocked of ['genshin', 'starrail', 'zzz']) {
+  test(`dual host: logout continues all independent cleanup after ${blocked} fails`, async t => {
+    const { service, sync } = dualSetup(t)
+    await sync('starrail')
+    await sync('zzz')
+    const files = { genshin: rosterFile(service), starrail: dualFile(service, 'starrail'), zzz: dualFile(service, 'zzz') }
+    fs.writeFileSync(files.genshin, '{}')
+    const remove = fs.rmSync
+    t.mock.method(fs, 'rmSync', (file, ...args) => {
+      if (file === files[blocked]) throw new Error('secret')
+      return remove(file, ...args)
+    })
+    const logout = await signOut(service)
+    assert.equal(logout.ok, true)
+    assert.equal(logout.rosterWarning, true)
+    assert.equal(service.accountSummary().state, 'anonymous')
+    assert.doesNotMatch(JSON.stringify(logout), /secret/)
+    for (const [game, file] of Object.entries(files)) assert.equal(fs.existsSync(file), game === blocked, game)
+  })
 }
 
 function rosterSetup(t) {
@@ -1333,8 +1883,13 @@ test('service wiring: routes, login, status', async (t) => {
     '/api/mys/logout',
     '/api/mys/refresh',
     '/api/mys/run/checkin',
+    '/api/mys/starrail/characters',
+    '/api/mys/starrail/snapshots',
     '/api/mys/status',
     '/api/mys/verify',
+    '/api/mys/zzz/characters',
+    '/api/mys/zzz/details',
+    '/api/mys/zzz/snapshots',
   ])
 
   const status = await service.routeStatus()
