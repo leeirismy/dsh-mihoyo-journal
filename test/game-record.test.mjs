@@ -6,6 +6,7 @@ import { parseDisplayedStat, readGameRecord, recordFailureCode, validateRecord }
 import { normalizeLegacyRolls, parseStarRail, readStarRail } from '../lib/starrail-record.js'
 import { parseZzzDetail, parseZzzList, readZzzDetail, readZzzList } from '../lib/zzz-record.js'
 import { defaultConfig } from '../lib/config.js'
+import * as records from '../lib/game-record.js'
 
 const context = { config: defaultConfig(), auth: { cookies: { ltuid_v2: '111111', ltoken_v2: 'test-login',
   cookie_token_v2: 'secret', stoken: 'private', login_ticket: 'private', tracker: 'private' } } }
@@ -78,6 +79,129 @@ test('starrail: verification, privacy, malformed and transport failures stop onc
     })
     assert.equal(calls.length - before, 1)
   }
+})
+
+test('record verification: explicit false flags are harmless but a second risk signal still blocks', async t => {
+  let flags = { risk_code: '0', is_risk: 'false', gt_result: { is_risk: '0', use_v4: '0' } }
+  const calls = intercept(t, () => Response.json({ retcode: 0, data: { ...starRailData(), ...flags } }))
+  assert.equal((await readStarRail(context, 'device', srProfile)).characters.length, 2)
+  for (const signal of [{ risk_code: '1034' }, { is_risk: 'unknown' }, { gt_result: { risk_code: 2 } }, { challenge: 'next' }]) {
+    flags = { risk_code: '0', is_risk: 'false', ...signal }
+    await assert.rejects(readStarRail(context, 'device', srProfile), { issue: 'verification' })
+  }
+  assert.equal(calls.length, 5)
+})
+
+test('record verification: ordinary flags on a first 1034 can request the official widget; mixed challenges stop', async t => {
+  let data
+  const calls = intercept(t, () => Response.json({ retcode: 1034, data }))
+  for (data of [{ is_risk: true }, { risk_code: 1034 }, { is_risk: 'true', risk_code: '1034' },
+    { gt_result: { is_risk: 1, risk_code: '1034' } }, { gt: 'demo', challenge: 'untrusted' },
+    { gt: 'demo', challenge: 'untrusted', use_v4: '0' }, { gt: 'demo', challenge: 'untrusted', use_v4: 'false' }]) {
+    await assert.rejects(readStarRail(context, 'device', srProfile), { issue: 'verification', challengePath: recordURL })
+    await assert.rejects(readStarRail({ ...context, recordTicket: 'once' }, 'device', srProfile), e => !e.challengePath && e.issue === 'verification')
+  }
+  for (const extra of [{ risk_code: 5003 }, { is_risk: 'maybe' }, { gt_result: { verify_url: 'secret' } },
+    { challenge: 'other' }, { gt: 'demo', challenge: 'other', use_v4: true }, { captcha: {} }, { geetest: {} }, { verification: true }]) {
+    data = { is_risk: true, ...extra }
+    await assert.rejects(readStarRail(context, 'device', srProfile), e => !e.challengePath && e.issue === 'verification')
+  }
+  assert.equal(calls.length, 22)
+})
+
+test('record verification: a plain first 1034 identifies its fixed game endpoint for a manual check', async t => {
+  let reply = () => Response.json({ retcode: 1034 })
+  const calls = intercept(t, () => reply(), [recordURL, ...zzzEndpoints])
+  for (const [path, read] of [[recordURL, () => readStarRail(context, 'device', srProfile)],
+    [zzzEndpoints[0], () => readZzzList(context, 'device', zzzProfile)],
+    [zzzEndpoints[1], () => readZzzDetail(context, 'device', zzzProfile, '1001')]]) {
+    await assert.rejects(read(), { issue: 'verification', challengePath: path })
+  }
+  const terminal = error => error.issue === 'verification' && !error.challengePath
+  await assert.rejects(readStarRail({ ...context, recordTicket: 'once' }, 'device', srProfile), terminal)
+  assert.equal(calls.at(-1).init.headers['x-rpc-challenge'], 'once')
+  for (const [retcode, data, options] of [[1034, {}, { status: 429 }], [1034, {}, { headers: { 'x-rpc-aigis': 'blocked' } }],
+    [1034, { verify_url: 'blocked' }], [1034, { gt_result: { challenge: 'extra' } }], [-999, {}]]) {
+    reply = () => Response.json({ retcode, data }, options)
+    await assert.rejects(readStarRail(context, 'device', srProfile), terminal)
+  }
+  assert.equal(calls.length, 9)
+})
+
+test('record verification: 10035 and 5003 may prompt once, a 10041 access restriction must stop', async t => {
+  let retcode = 10035, data = {}
+  const calls = intercept(t, () => Response.json({ retcode, data }))
+  for (const code of [10035, 5003]) {
+    retcode = code
+    for (data of [{}, { is_risk: true }, { risk_code: code }, { gt_result: { is_risk: 1, risk_code: code } }]) {
+      await assert.rejects(readStarRail(context, 'device', srProfile), { issue: 'verification', challengePath: recordURL })
+      await assert.rejects(readStarRail({ ...context, recordTicket: 'once' }, 'device', srProfile),
+        e => !e.challengePath && e.issue === 'verification')
+    }
+  }
+  for (const [code, conflicting] of [[10035, { verify_url: 'blocked' }], [5003, { risk_code: 1034 }], [10041, {}],
+    [10041, { risk_code: 10041 }], [10035, { gt: 'legacy', challenge: 'other' }]]) {
+    retcode = code
+    data = conflicting
+    await assert.rejects(readStarRail(context, 'device', srProfile), e => !e.challengePath && e.issue === 'verification')
+  }
+  assert.equal(calls.length, 21)
+})
+
+test('record verification: preserve compound GT4 risk types from the official configuration', async t => {
+  // Synthetic segments match the length and separators, not a live widget value.
+  let riskType = `demo|${'a'.repeat(48)}|${'b'.repeat(32)}|${'c'.repeat(31)}.1`
+  assert.equal(riskType.length, 120)
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ retcode: 0, data: {
+    gt: '', challenge: '', success: 0, new_captcha: 0, gt_version: 'v4', v4: { captcha_id: 'demo-site', risk_type: riskType },
+  } }))
+  const create = () => records.gameVerification(context, 'device', 'starrail', recordURL, undefined, { version: 'gt4' })
+  assert.deepEqual(await create(), { captchaId: 'demo-site', riskType, language: 'zho' })
+  for (riskType of ['a||b', '.bad', 'bad|', 'a b', 'a\nb', 'https://example.invalid', 'x'.repeat(257), ['a']]) {
+    await assert.rejects(create(), { issue: 'verification', stage: 'create' })
+  }
+})
+
+test('record verification: the official GT3 exchange is game-scoped and never trusts a failed ticket', async t => {
+  const calls = [], proof = { geetest_challenge: 'answered', geetest_validate: 'validation', geetest_seccode: 'code' }
+  const widget = { gt: 'site', challenge: 'initial', new_captcha: 1, success: 1 }
+  let data
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push({ url, ...init })
+    return Response.json({ retcode: 0, data })
+  })
+  for (const [game, path, id] of [['starrail', recordURL, '6'], ['zzz', zzzEndpoints[0], '8'], ['zzz', zzzEndpoints[1], '8']]) {
+    data = { ...widget, private: 'secret' }
+    assert.deepEqual(await records.gameVerification(context, 'device', game, path), {
+      captchaId: 'site', challenge: 'initial', newCaptcha: true, offline: false, language: 'zho' })
+    data = { challenge: 'server-only' }
+    assert.equal(await records.gameVerification(context, 'device', game, path, proof), 'server-only')
+    const [start, finish] = calls.slice(-2)
+    assert.equal(start.url, 'https://api-takumi-record.mihoyo.com/game_record/app/card/wapi/createVerification?is_high=false')
+    assert.equal(finish.url, 'https://api-takumi-record.mihoyo.com/game_record/app/card/wapi/verifyVerification')
+    assert.deepEqual([start.method, finish.method], ['GET', 'POST'])
+    assert.deepEqual(JSON.parse(finish.body), proof)
+    for (const { headers } of [start, finish]) {
+      assert.equal(headers['x-rpc-challenge_game'], id)
+      assert.equal(headers['x-rpc-challenge_path'], new URL(path).pathname)
+      assert.equal(headers.Cookie, 'ltuid_v2=111111; ltoken_v2=test-login')
+      assert.equal(headers['x-rpc-challenge'], undefined)
+    }
+  }
+  const check = result => records.gameVerification(context, 'device', 'starrail', recordURL, result)
+  await assert.rejects(check({}), { issue: 'invalid-proof' })
+  await assert.rejects(records.gameVerification(context, 'device', 'zzz', recordURL), { issue: 'invalid' })
+  assert.equal(calls.length, 6)
+  data = { ...widget, use_v4: '0', new_captcha: 'false' }
+  assert.equal((await check()).newCaptcha, false)
+  for (data of [{ ...widget, use_v4: true }, { ...widget, new_captcha: 'unknown' }, { ...widget, verify_url: 'extra' }, { ...widget, challenge: '' }]) {
+    await assert.rejects(check(), { issue: 'verification' })
+  }
+  for (data of [{ challenge: 'ticket', success: false }, { challenge: 'ticket', gt: 'more' },
+    { challenge: 'ticket', gt_result: { is_risk: 1 } }, { challenge: 'unsafe\n' }, {}]) {
+    await assert.rejects(check(proof), { issue: 'verification' })
+  }
+  assert.equal(calls.length, 16)
 })
 
 test('starrail: combined, shuffled and simplified', () => {

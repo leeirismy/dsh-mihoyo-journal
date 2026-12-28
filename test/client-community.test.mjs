@@ -1200,7 +1200,23 @@ function dualIntegration(t, game, upstream) {
   const biz = game === 'starrail' ? 'hkrpg_cn' : 'nap_cn'
   const role = { game_biz: biz, game_uid: '123456789', region: 'prod_gf_cn', nickname: '样例', level: 60 }
   const outbound = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const card = 'https://api-takumi-record.mihoyo.com/game_record/app/card/wapi/'
+    const risk = 'https://api-takumi.mihoyo.com/event/toolcomsrv/risk/'
+    if (url === risk + 'verifyGeetest') {
+      assert.equal(init.method, 'POST')
+      assert.equal(JSON.parse(init.body).v4.pass_token, 'passed')
+      return Response.json({ retcode: 0, data: { challenge: 'server-only' } })
+    }
+    if (url.startsWith(risk + 'createGeetest?')) return Response.json({ retcode: 0, data: { v4: { captcha_id: 'test-site' } } })
+    if (url === card + 'verifyVerification') {
+      assert.equal(init.method, 'POST')
+      assert.deepEqual(JSON.parse(init.body), gt3Result)
+      return Response.json({ retcode: 0, data: { challenge: 'server-only' } })
+    }
     assert.equal(init.method, 'GET')
+    if (url === card + 'createVerification?is_high=false') {
+      return Response.json({ retcode: 0, data: { gt: 'test-site', challenge: 'widget-id' } })
+    }
     if (url === `https://api-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie?game_biz=${biz}`) {
       return Response.json({ retcode: 0, data: { list: [role] } })
     }
@@ -1241,6 +1257,147 @@ function dualIntegration(t, game, upstream) {
   }
   return { open, outbound }
 }
+
+const gameFrame = view => nodes(view.render()).find(n => n.type?.name === 'CaptchaFrame')
+for (const game of ['starrail', 'zzz']) for (const retcode of [1034, 10035]) {
+  test(`dual integration: ${game} ${retcode} manual verification continues once, no repeated list or skipped agent`, async t => {
+    const proof = retcode === 1034 ? gt3Result : { captcha_id: 'test-site', lot_number: 'lot', pass_token: 'passed', gen_time: '123', captcha_output: 'manual' }
+    const seen = []
+    const { open, outbound } = dualIntegration(t, game, (path, params) => {
+      const id = params.get('id_list[]')
+      seen.push(id)
+      if (seen.length === (game === 'zzz' ? 3 : 1)) return Response.json({ retcode,
+        data: game === 'zzz' ? { gt_result: { risk_code: String(retcode) } } : { is_risk: true } })
+      return Response.json({ retcode: 0, data: game === 'starrail' ? starRailData() : id ? zzzDetailData(id) : zzzListData() })
+    })
+    const view = await open(), action = view.click('更新详情')
+    await settle()
+    const frame = gameFrame(view)
+    assert.ok(frame)
+    assert.match(text(view.render()), /人工验证/)
+    assert.equal(gamePicker(view.h, view.main).trigger.props.disabled, true)
+    const id = frame.props.challenge.challengeId
+    assert.equal(frame.props.challenge.version, retcode === 1034 ? 'gt3' : 'gt4')
+    await frame.props.onResult(rev1, proof)
+    assert.ok(gameFrame(view))
+    await Promise.all([frame.props.onResult(id, proof), frame.props.onResult(id, proof), action])
+    assert.equal(gameFrame(view), undefined)
+    assert.deepEqual(seen, game === 'starrail' ? [null, null] : [null, '1001', '1002', '1002'])
+    assert.deepEqual(syncSteps(view.h), ['read', 'characters', ...game === 'zzz' ? ['details', 'details'] : [], 'solve', 'finish'])
+    assert.equal(outbound.calls.at(-1).arguments[1].headers['x-rpc-challenge'], 'server-only')
+    assert.equal(gamePicker(view.h, view.main).trigger.props.disabled, false)
+    assert.match(text(view.render()), /详情覆盖 2 \/ 2/)
+    assert.doesNotMatch(text(view.render()), /server-only|test-site|widget-id/)
+  })
+}
+
+const dualWidget = game => ({ ok: true, game, accountRevision: rev1, challenge: { challengeId: rev3,
+  version: 'gt3', config: { captchaId: 'site', challenge: 'widget-id' }, expiresAt: Date.now() + 120000 } })
+
+test('dual verification: stopping before a late widget or while checking it never saves', async () => {
+  for (const stage of ['waiting', 'solving', 'late', 'failed', 'unmount']) {
+    const late = deferred(), widget = dualWidget('zzz'), round = dualRound('zzz')
+    const view = await openDual('zzz', [dualRead('zzz'), round.granted, stage === 'late' ? late.promise : widget,
+      ...stage === 'solving' ? [late.promise] : [], { ...dualRead('zzz'), cancelled: true }])
+    const action = view.click('更新详情'); await settle()
+    const frame = gameFrame(view)
+    if (stage !== 'late') assert.ok(frame)
+    if (stage === 'solving') { void frame.props.onResult(rev3, gt3Result); await settle() }
+    if (stage === 'failed') frame.props.onError()
+    else if (stage === 'unmount') view.h.unmount(`zzz:${rev1}`)
+    else view.click(stage === 'waiting' ? '取消验证' : '停止')
+    late.resolve(stage === 'late' ? widget : round.first)
+    await action; await settle()
+    await frame?.props.onResult(rev3, gt3Result)
+    assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'details', ...stage === 'solving' ? ['solve'] : [], 'cancel'])
+    if (stage !== 'unmount') {
+      assert.equal(gameFrame(view), undefined)
+      assert.equal(gamePicker(view.h, view.main).trigger.props.disabled, false)
+      assert.match(text(view.render()), /已停止|已取消|未能打开/)
+    }
+  }
+})
+
+test('dual verification: shortened ZZZ deadline displays the actual local expiry to the second', async t => {
+  const expiresAt = new Date(2026, 11, 28, 14, 7, 9).getTime()
+  t.mock.method(Date, 'now', () => expiresAt - 1000)
+  const widget = dualWidget('zzz')
+  widget.challenge.expiresAt = expiresAt
+  const view = await openDual('zzz', [dualRead('zzz'), dualRound('zzz').granted, widget, { ...dualRead('zzz'), cancelled: true }])
+  const action = view.click('更新详情'); await settle()
+  const prompt = text(view.render())
+  view.click('取消验证'); await action
+  assert.match(prompt, /14:07:09/)
+  assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'details', 'cancel'])
+})
+
+test('dual verification: deadline dismisses the widget and late callbacks; binding has its own fallback', async t => {
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const view = await openDual('starrail', [dualRead('starrail'), dualWidget('starrail'), { ...dualRead('starrail'), cancelled: true }, gameFailure('binding-verification')])
+  const action = view.click('更新角色'); await settle()
+  const frame = gameFrame(view)
+  assert.ok(frame)
+  const deadline = [...view.h.timers.values()].find(timer => timer.delay === 120000)
+  assert.ok(deadline)
+  now += 120001
+  deadline.fn()
+  await action
+  await frame.props.onResult(rev3, gt3Result)
+  assert.match(text(view.render()), /已过期/)
+  await view.click('更新角色')
+  assert.match(text(view.render()), /绑定区服.*米游社/)
+  assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'cancel', 'characters'])
+})
+
+test('dual verification: confirmed bindings still prune a removed sibling when a player cancels', async () => {
+  const current = dualSnapshot('zzz'), removed = dualSnapshot('zzz', { ...zzzProfile, uid: '12345679' })
+  const view = await openDual('zzz', [dualRead('zzz', current, removed),
+    { ...dualWidget('zzz'), bound: [{ uid: zzzProfile.uid, region: zzzProfile.region }] }, { ...dualRead('zzz'), cancelled: true }])
+  view.change('游戏区服', 'prod_gf_cn:12345678'); view.click('更新')
+  const action = view.click('更新详情'); await settle()
+  view.click('取消验证'); await action
+  assert.match(text(view.render()), /详情覆盖 2 \/ 2/)
+  assert.equal(view.find('游戏区服')?.type, undefined)
+})
+
+test('dual verification: losing the solve request sends only a best-effort cancel, never a second proof', async () => {
+  const lost = deferred()
+  const view = await openDual('starrail', [dualRead('starrail'), dualWidget('starrail'), lost.promise, { ...dualRead('starrail'), cancelled: true }])
+  const action = view.click('更新详情'); await settle()
+  const submit = gameFrame(view).props.onResult(rev3, gt3Result)
+  lost.reject(new Error('network'))
+  await submit; await action
+  assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'solve', 'cancel'])
+  assert.match(text(view.render()), /请求失败/)
+  assert.deepEqual(view.h.requests.at(-1).body, { accountRevision: rev1, challengeId: rev3, action: 'cancel' })
+})
+
+test('dual verification: show only the known stage and a bounded numeric return code', async () => {
+  for (const [stage, retcode, expected] of [['record', 10041, /战绩.*访问受限.*10041/], ['record', 1034, /战绩.*其他验证.*1034/],
+    ['resume', 10041, /战绩.*访问受限.*10041/], ['create', -42, /申请.*验证.*-42/],
+    ['verify', -3102, /核验.*-3102/], ['resume', 1034, /验证后.*1034/], ['create', 'secret', /申请/],
+    ['create', 123456789, /申请/], ['secret', 9876, /安全验证/]]) {
+    const failure = { ok: false, error: { code: 'verification', stage, retcode, message: 'secret' } }
+    const solve = stage === 'verify' || stage === 'resume'
+    const view = await openDual('zzz', [dualRead('zzz'), ...solve ? [dualWidget('zzz')] : [], failure])
+    const action = view.click('更新角色')
+    if (solve) { await settle(); await gameFrame(view).props.onResult(rev3, gt3Result) }
+    await action
+    assert.match(text(view.render()), expected)
+    assert.doesNotMatch(text(view.render()), /secret|9876|123456789/)
+  }
+})
+
+test('dual verification: a stale reply to solve does not kick off list renewal', async () => {
+  const view = await openDual('zzz', [dualRead('zzz'), dualRound('zzz').granted, dualWidget('zzz'), gameFailure('roster-stale')], undefined, 'en')
+  const action = view.click('Update details'); await settle()
+  const frame = gameFrame(view)
+  assert.ok(frame)
+  await frame.props.onResult(rev3, gt3Result); await action
+  assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'details', 'solve'])
+  assert.match(text(view.render()), /expired/)
+})
 
 test('dual integration: sync, reopen, compare Star Rail link ropes', async t => {
   const { open, outbound } = dualIntegration(t, 'starrail', path => {

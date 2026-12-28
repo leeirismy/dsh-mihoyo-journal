@@ -135,6 +135,9 @@ const dualRole = { game_uid: sky.game_uid, region: 'prod_gf_cn', region_name: '�
 const dualTarget = { uid: dualRole.game_uid, region: dualRole.region }
 const ticket = ({ rosterId, cursor }) => ({ rosterId, cursor })
 const recordReply = data => jsonResponse({ retcode: 0, data })
+const riskApi = 'https://api-takumi.mihoyo.com/event/toolcomsrv/risk/'
+const v4Fields = { lot_number: 'lot', captcha_output: 'output', pass_token: 'pass', gen_time: '1234567890' }
+const v4Proof = { captcha_id: 'site-v4', ...v4Fields }
 
 function dualSetup(t) {
   freshHome()
@@ -146,11 +149,18 @@ function dualSetup(t) {
     starrail: () => recordReply(starRailData()),
     zzz: () => recordReply(zzzListData()),
     agent: id => recordReply(zzzDetailData(id)),
+    widget: () => recordReply({ gt: 'test-site', challenge: 'widget-id', success: 1 }),
+    widget4: () => recordReply({ v4: { captcha_id: 'site-v4', risk_type: 'slide', extra: 'secret' } }),
+    verify: () => recordReply({ challenge: 'server-only' }),
   }
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     calls.push({ url, ...options })
     const { origin, pathname, searchParams } = new URL(url)
     const biz = searchParams.get('game_biz')
+    if (url === cardApi + 'createVerification?is_high=false') return mock.widget()
+    if (url === cardApi + 'verifyVerification') return mock.verify()
+    if (url.startsWith(riskApi + 'createGeetest?')) return mock.widget4()
+    if (url === riskApi + 'verifyGeetest') return mock.verify()
     if (origin === 'https://api-takumi.mihoyo.com' && pathname === '/binding/api/getUserGameRolesByCookie'
       && ['nap_cn', 'hkrpg_cn'].includes(biz)) return mock.binding(biz)
     if (origin === 'https://api-takumi-record.mihoyo.com') {
@@ -164,6 +174,7 @@ function dualSetup(t) {
   service.store.setAuth({ aid: '900000', cookies: { ltuid_v2: '900000', ltoken_v2: 'test-login', stoken_v2: 'must-not-send' } })
   const post = dualPost(ctx, service)
   return { service, mock, calls, recordCalls, post, genshin: genshinPost(ctx, service),
+    answer: (game, { challengeId }, params = { action: 'solve', result: widgetResult }) => post(game, 'captcha', { challengeId, ...params }),
     sync: (game, params) => post(game, 'characters', { mode: 'details', ...params }),
     read: game => post(game, 'snapshots', { action: 'read' }),
     details: grant => post('zzz', 'details', ticket(grant)),
@@ -188,6 +199,352 @@ function dualPost(ctx, service) {
     return result
   }
 }
+
+for (const game of ['starrail', 'zzz']) {
+  test(`dual verification: ${game} 10035 binds GT4 to the original game, trace and request`, async t => {
+    const { sync, mock, calls, answer } = dualSetup(t)
+    const success = mock[game], sr = game === 'starrail'
+    const appKey = sr ? 'hkrpg_game_record' : 'game_record_zzz'
+    mock[game] = () => jsonResponse({ retcode: 10035, data: { is_risk: true, use_v4: 1 } }, [['x-trace-id', 'secret-trace-123']])
+    const { challenge } = await sync(game)
+    assert.equal(challenge?.version, 'gt4')
+    assert.deepEqual(challenge.config, { captchaId: 'site-v4', riskType: 'slide', language: 'zho' })
+    mock[game] = success
+    const result = await answer(game, challenge, { action: 'solve', result: { ...v4Proof, extra: 'ignored' } })
+    assert.equal(result.ok, true)
+    assert.equal(calls.length, 5)
+    const [, original, create, verify, resumed] = calls
+    assert.equal(create.url, `${riskApi}createGeetest?app_key=${appKey}&is_high=true`)
+    assert.equal(verify.url, riskApi + 'verifyGeetest')
+    assert.deepEqual([create.method, verify.method], ['GET', 'POST'])
+    assert.deepEqual(JSON.parse(verify.body), { gt_version: 'v4', app_key: appKey, v4: v4Fields })
+    for (const { headers } of [create, verify]) {
+      assert.equal(headers['x-rpc-gt_version'], 'v4')
+      assert.equal(headers['x-rpc-challenge_game'], sr ? '6' : '8')
+      assert.equal(headers['x-rpc-challenge_path'], original.url.split('?')[0])
+      assert.equal(headers['x-rpc-challenge_trace'], 'secret-trace-123')
+      assert.doesNotMatch(headers.Cookie, /must-not-send/)
+    }
+    assert.equal(resumed.url, original.url)
+    assert.equal(resumed.headers['x-rpc-challenge'], 'server-only')
+    assert.equal(resumed.headers['x-rpc-challenge_trace'], undefined)
+    assert.equal((await answer(game, challenge)).error.code, 'challenge-used')
+    assert.equal(calls.length, 5)
+  })
+
+  test(`dual verification: ${game} marked 1034 requires fresh official configuration and a human`, async t => {
+    const { sync, mock, calls, answer } = dualSetup(t)
+    mock[game] = () => jsonResponse({ retcode: 1034, data: { is_risk: true, risk_code: '1034', gt: 'untrusted', challenge: 'secret' } })
+    const { challenge } = await sync(game)
+    assert.equal(challenge?.config.captchaId, 'test-site')
+    assert.equal(calls.length, 3)
+    assert.equal(calls[2].url, cardApi + 'createVerification?is_high=false')
+    const { error } = await answer(game, challenge)
+    assert.deepEqual([error.code, error.stage, error.retcode], ['verification', 'resume', 1034])
+    assert.equal(calls.length, 5)
+  })
+
+  test(`dual verification: ${game} manual list resumes only the selected request, never crosses games`, async t => {
+    const { sync, service, answer, mock, calls, genshin, read } = dualSetup(t)
+    const success = mock[game], other = game === 'zzz' ? 'starrail' : 'zzz'
+    mock[game] = needWidget
+    const { challenge, bound } = await sync(game, { ...dualTarget, mode: 'list' })
+    assert.ok(challenge)
+    assert.deepEqual(bound, [dualTarget])
+    assert.equal(challenge.config.captchaId, 'test-site')
+    assert.equal(service.syncBusy, true)
+    assert.deepEqual((await read(game)).snapshots, [])
+    assert.doesNotMatch(JSON.stringify(service.statusPayload()), /test-site|widget-id/)
+    assert.equal((await answer(other, challenge)).error.code, 'challenge-stale')
+    assert.equal((await genshin('captcha', { challengeId: challenge.challengeId, action: 'cancel' })).error.code, 'challenge-stale')
+    assert.equal((await genshin('characters')).error.code, 'busy')
+    assert.equal((await sync(other)).error.code, 'busy')
+    assert.equal((await answer(game, challenge, { action: 'solve', result: widgetResult, uid: sky.game_uid })).error.code, 'bad-request')
+    assert.equal(calls.length, 3)
+    mock[game] = success
+    const result = await answer(game, challenge)
+    assert.equal(result.profile.uid, sky.game_uid)
+    assert.equal(result.done, game === 'zzz' ? false : undefined)
+    assert.doesNotMatch(JSON.stringify(result), /server-only|user-validation/)
+    assert.equal(service.syncBusy, false)
+    assert.equal((await answer(game, challenge)).error.code, 'challenge-used')
+    assert.equal(calls.length, 5)
+    assert.equal(calls[4].url, calls[1].url)
+    assert.equal(calls[4].headers['x-rpc-challenge'], 'server-only')
+    assert.deepEqual(JSON.parse(calls[3].body), widgetResult)
+  })
+}
+
+test('dual verification: GT4 does not downgrade, accept another site or reuse a refused ticket', async t => {
+  const { sync, mock, calls, answer } = dualSetup(t)
+  mock.starrail = () => jsonResponse({ retcode: 10035 }, [['x-trace-id', 'not a valid trace']])
+  for (const result of [widgetResult, { ...v4Proof, captcha_id: 'other' }, { ...v4Proof, pass_token: '' }]) {
+    const { challenge } = await sync('starrail')
+    assert.equal(challenge?.version, 'gt4')
+    const before = calls.length
+    assert.equal((await answer('starrail', challenge, { action: 'solve', result })).error.code, 'invalid-proof')
+    assert.equal(calls.length, before)
+  }
+  for (const reply of [{ retcode: -1, data: { challenge: 'secret' } }, { retcode: 0, data: { challenge: 'bad', v4: {} } },
+    { retcode: 0, data: { challenge: 'bad', success: false } }]) {
+    mock.verify = () => jsonResponse(reply)
+    const { challenge } = await sync('starrail')
+    const { error } = await answer('starrail', challenge, { action: 'solve', result: v4Proof })
+    assert.equal(error.stage, 'verify')
+    assert.equal(calls.at(-1).url, riskApi + 'verifyGeetest')
+    assert.equal(calls.at(-1).headers['x-rpc-challenge_trace'], undefined)
+  }
+  for (const data of [{ gt: 'site', challenge: 'legacy' }, { v4: { captcha_id: 'bad id' } },
+    { v4: { captcha_id: 'ok', risk_type: 'bad type' } }, { v4: { captcha_id: 'ok' }, verify_url: 'secret' }]) {
+    mock.widget4 = () => recordReply(data)
+    assert.equal((await sync('starrail')).error.stage, 'create')
+  }
+})
+
+for (const [retcode, version, result] of [[10035, 'v4', v4Proof], [1034, 'v3', widgetResult]]) {
+  test(`dual verification: resumed record respects ${version} and never saves a conflicting version`, async t => {
+    const { sync, mock, answer, calls, read } = dualSetup(t)
+    const v4 = version === 'v4'
+    for (const flags of [{ gt_version: v4 ? 'v3' : 'v4' }, { gt_result: { use_v4: !v4 } },
+      { gt_version: version, gt_result: { use_v4: v4 } }]) {
+      mock.starrail = () => jsonResponse({ retcode })
+      const { challenge } = await sync('starrail')
+      mock.starrail = () => recordReply({ ...starRailData(), ...flags })
+      const before = calls.length
+      const reply = await answer('starrail', challenge, { action: 'solve', result })
+      assert.equal(calls.length, before + 2)
+      if (flags.gt_version === version) assert.equal(reply.ok, true)
+      else {
+        assert.equal(reply.error?.stage, 'resume')
+        assert.deepEqual((await read('starrail')).snapshots, [])
+      }
+    }
+  })
+}
+
+test('dual verification: resumed record reports bounded failures without masking login, privacy or rate limits', async t => {
+  const { sync, mock, answer, calls } = dualSetup(t)
+  for (const [retcode, code] of [[-1, 'verification'], [-123456, 'verification'], [-100, 'login'], [10102, 'private'], [10101, 'rate-limit']]) {
+    mock.zzz = () => jsonResponse({ retcode: 10035 })
+    const { challenge } = await sync('zzz')
+    mock.zzz = () => jsonResponse({ retcode, data: null, message: 'secret' })
+    const before = calls.length
+    const { error } = await answer('zzz', challenge, { action: 'solve', result: v4Proof })
+    assert.equal(calls.length, before + 2)
+    assert.deepEqual([error.code, error.stage, error.retcode], [code, code === 'verification' ? 'resume' : undefined, retcode === -1 ? -1 : undefined])
+  }
+})
+
+test('dual verification: a conflicting gt_version stops before opening a widget', async t => {
+  const { sync, mock, calls } = dualSetup(t)
+  for (const [retcode, gt_version] of [[1034, 'v4'], [10035, 'v3'], [5003, 'unknown']]) {
+    for (const data of [{ gt_version }, { gt_result: { gt_version } }]) {
+      mock.zzz = () => jsonResponse({ retcode, data })
+      const before = calls.length
+      assert.equal((await sync('zzz')).error?.stage, 'record')
+      assert.equal(calls.length, before + 2)
+    }
+  }
+})
+
+test('dual verification: a conflicting gt_version invalidates the widget or the ticket', async t => {
+  const { sync, mock, calls, answer } = dualSetup(t)
+  mock.starrail = () => jsonResponse({ retcode: 10035, data: { gt_version: 'v4' } })
+  for (const flags of [{ gt_version: 'v3' }, { gt_result: { gt_version: 'v3' } }]) {
+    const { challenge } = await sync('starrail')
+    assert.equal(challenge?.version, 'gt4')
+    mock.verify = () => recordReply({ ...flags, challenge: 'bad' })
+    assert.equal((await answer('starrail', challenge, { action: 'solve', result: v4Proof })).error?.stage, 'verify')
+    assert.equal(calls.at(-1).url, riskApi + 'verifyGeetest')
+  }
+  mock.widget4 = () => recordReply({ gt_version: 'v3', v4: { captcha_id: 'site-v4' } })
+  assert.equal((await sync('starrail')).error?.stage, 'create')
+})
+
+for (const flag of [true, false]) {
+  test(`dual verification: GT4 checks use_v4=${flag} consistently at creation and verification`, async t => {
+    const { sync, mock, answer, calls } = dualSetup(t)
+    const success = mock.zzz, widget = mock.widget4
+    for (const flags of [{ use_v4: flag }, { gt_result: { use_v4: flag ? '1' : '0' } }]) {
+      mock.zzz = () => jsonResponse({ retcode: 10035 })
+      mock.widget4 = () => recordReply({ ...flags, v4: { captcha_id: 'site-v4' } })
+      const created = await sync('zzz')
+      if (!flag) {
+        assert.equal(created.error?.stage, 'create')
+        mock.widget4 = widget
+      }
+      const { challenge } = flag ? created : await sync('zzz')
+      assert.equal(challenge?.version, 'gt4')
+      mock.verify = () => recordReply({ ...flags, challenge: 'server-only' })
+      mock.zzz = success
+      const reply = await answer('zzz', challenge, { action: 'solve', result: v4Proof })
+      if (flag) assert.equal(reply.ok, true)
+      else {
+        assert.equal(reply.error?.stage, 'verify')
+        assert.equal(calls.at(-1).url, riskApi + 'verifyGeetest')
+      }
+    }
+  })
+}
+
+test('dual verification: neither challenge creation nor rejected proofs write a diagnostic file', async t => {
+  const { sync, mock, answer } = dualSetup(t)
+  const dir = path.join(process.env.DSH_HOME, 'mys-checkin')
+  fs.mkdirSync(dir, { recursive: true })
+  mock.zzz = needWidget
+  mock.verify = () => jsonResponse({ retcode: -1, message: 'secret' })
+  const { challenge } = await sync('zzz')
+  assert.equal((await answer('zzz', challenge)).error.stage, 'verify')
+  assert.equal(fs.existsSync(path.join(dir, 'verify-diagnostic.log')), false)
+})
+
+test('dual verification: distinguish refused record, widget and proof without exposing upstream text or arbitrary numbers', async t => {
+  const { mock, sync, details, answer, calls } = dualSetup(t)
+  const widget = mock.widget
+  mock.starrail = () => jsonResponse({ retcode: 1034, data: { verify_url: 'secret', is_risk: true } })
+  const record = await sync('starrail')
+  assert.deepEqual([record.error.stage, record.error.retcode, calls.length], ['record', 1034, 2])
+  mock.starrail = needWidget
+  for (const retcode of [-42, -123456789, 'secret', 0]) {
+    mock.widget = () => jsonResponse({ retcode, message: 'secret', data: { use_v4: true } })
+    const { error } = await sync('starrail')
+    assert.deepEqual([error.code, error.stage, error.retcode], ['verification', 'create', retcode === -42 ? -42 : undefined])
+  }
+  mock.widget = widget
+  mock.agent = needWidget
+  mock.verify = () => jsonResponse({ retcode: -3102, message: 'secret' })
+  const { challenge } = await details(await sync('zzz'))
+  const { error } = await answer('zzz', challenge)
+  assert.deepEqual([error.code, error.stage, error.retcode], ['verification', 'verify', -3102])
+  assert.equal(calls.at(-1).url, cardApi + 'verifyVerification')
+})
+
+test('dual verification: ZZZ agent two resumes at the same cursor and saves only on finish', async t => {
+  const { service, sync, details, finish, answer, mock, calls, read } = dualSetup(t)
+  dueSchedule(t, service, 'zzz')
+  const initial = await sync('zzz'), one = await details(initial), success = mock.agent
+  mock.agent = needWidget
+  const { challenge } = await details(one)
+  assert.ok(challenge)
+  assert.equal((await details(one)).error.code, 'busy')
+  const fired = service.scheduler.fire()
+  mock.binding = () => recordReply({ list: [] })
+  mock.agent = success
+  const two = await answer('zzz', challenge)
+  assert.equal(two.offset, 1)
+  assert.equal(two.done, true)
+  assert.equal(calls.length, 7)
+  assert.equal(calls[6].url, calls[3].url)
+  assert.equal(calls[6].headers['x-rpc-challenge'], 'server-only')
+  assert.deepEqual((await read('zzz')).snapshots, [initial.snapshot])
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+  assert.deepEqual((await finish('zzz', two)).snapshot.details.map(d => d.id), ['1001', '1002'])
+  await fired
+  await service.runPromise
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, '2026-11-18')
+})
+
+test('dual verification: invalid, cancelled, expired and repeated refusals terminate the grant', async t => {
+  const { sync, details, answer, service, mock, calls } = dualSetup(t)
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  mock.agent = needWidget
+  for (const reason of ['challenge-cancelled', 'invalid-proof', 'challenge-expired', 'verification']) {
+    const grant = await sync('zzz')
+    if (reason === 'challenge-expired') now += 1799000
+    const { challenge } = await details(grant)
+    assert.ok(challenge)
+    const count = calls.length
+    if (reason === 'challenge-expired') { assert.equal(challenge.expiresAt, now + 1000); now += 1000 }
+    if (reason === 'challenge-cancelled') assert.equal((await answer('zzz', challenge, { action: 'cancel' })).cancelled, true)
+    const failed = await answer('zzz', challenge, reason === 'invalid-proof' ? { action: 'solve', result: {} } : undefined)
+    assert.equal(failed.error.code, reason)
+    assert.equal(service.syncBusy, false)
+    assert.equal((await details(grant)).error.code, 'roster-stale')
+    assert.equal(calls.length, count + (reason === 'verification' ? 2 : 0))
+  }
+})
+
+for (const action of ['cancel', 'logout', 'expire']) {
+  test(`dual verification: ${action} while checking proof prevents any continuation`, async t => {
+    const { sync, answer, mock, calls, service } = dualSetup(t)
+    let now = Date.now()
+    t.mock.method(Date, 'now', () => now)
+    mock.starrail = needWidget
+    const { challenge } = await sync('starrail')
+    assert.ok(challenge)
+    const { pending, wait } = await pauseRequest(mock, 'verify', () => answer('starrail', challenge))
+    assert.equal((await answer('starrail', challenge)).error.code, 'challenge-used')
+    if (action === 'cancel') assert.equal((await answer('starrail', challenge, { action: 'cancel' })).cancelled, true)
+    if (action === 'logout') await signOut(service)
+    if (action === 'expire') now = challenge.expiresAt
+    wait.resolve(recordReply({ challenge: 'server-only' }))
+    assert.equal((await pending).error.code, { cancel: 'challenge-cancelled', logout: 'account-changed', expire: 'challenge-expired' }[action])
+    assert.equal(calls.length, 4)
+    assert.equal(service.syncBusy, false)
+  })
+}
+
+for (const game of ['starrail', 'zzz']) {
+  test(`dual verification: ${game} a timer due during a manual check cannot interrupt the handoff to finish`, async t => {
+    const { service, mock, sync, answer, details, finish } = dualSetup(t)
+    dueSchedule(t, service, 'zzz')
+    const success = mock[game]
+    mock[game] = needWidget
+    const { challenge } = await sync(game)
+    const fired = service.scheduler.fire()
+    mock[game] = success
+    mock.binding = () => recordReply({ list: [] })
+    let grant = await answer(game, challenge)
+    assert.equal(grant.ok, true)
+    assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+    if (game === 'zzz') {
+      grant = await details(grant)
+      assert.equal(grant.covered, 1)
+      grant = await details(grant)
+      assert.equal(grant.covered, 2)
+    }
+    assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+    assert.equal((await finish(game, grant)).snapshot.details.length, 2)
+    await fired
+    await service.runPromise
+    assert.equal(service.state.runtime.scheduleLastAttemptDate, '2026-11-18')
+  })
+}
+
+test('dual verification: a disconnected client cannot hold a due timer indefinitely after solve', async t => {
+  const { service, mock, sync, answer } = dualSetup(t)
+  dueSchedule(t, service, 'zzz')
+  const success = mock.starrail
+  mock.starrail = needWidget
+  const { challenge } = await sync('starrail')
+  const fired = service.scheduler.fire()
+  mock.starrail = success
+  mock.binding = () => recordReply({ list: [] })
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  assert.equal((await answer('starrail', challenge)).ok, true)
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+  t.mock.timers.tick(2000)
+  await fired
+  await service.runPromise
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, '2026-11-18')
+})
+
+test('dual verification: a pending widget holds the due timer until cancelled', async t => {
+  const { service, mock, sync, answer, read } = dualSetup(t)
+  dueSchedule(t, service, 'zzz')
+  mock.zzz = needWidget
+  const { challenge } = await sync('zzz')
+  assert.ok(challenge)
+  mock.binding = () => recordReply({ list: [] })
+  const fired = service.scheduler.fire()
+  assert.equal((await read('zzz')).ok, true)
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+  await answer('zzz', challenge, { action: 'cancel' })
+  await fired
+  await service.runPromise
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, '2026-11-18')
+})
 
 test('dual host: same uid, cross-game grants', async t => {
   const { calls, recordCalls, service, sync, read, details, finish, genshin } = dualSetup(t)
@@ -303,7 +660,7 @@ test('dual host: private, invalid binding, stale and logout', async t => {
     [() => recordReply({ list: [dualRole, { ...other, game_biz: 'nap_cn' }] }), 'invalid'],
     [() => recordReply({ list: [dualRole, dualRole] }), 'invalid'],
     [() => recordReply({ list: Array.from({ length: 33 }, (_, i) => ({ ...dualRole, game_uid: String(100000 + i) })) }), 'invalid'],
-    [() => recordReply({}), 'invalid'], [() => recordReply({ list: [], is_risk: true }), 'verification'],
+    [() => recordReply({}), 'invalid'], [() => recordReply({ list: [], is_risk: true }), 'binding-verification'],
     [() => jsonResponse({ retcode: 10102, message: 'secret' }), 'private'],
     [() => { throw new Error('secret') }, 'request'],
   ]) {
@@ -384,8 +741,11 @@ test('dual host: failed agent or list reads end that round, never return a chall
     mock.agent = agent
     const failed = await details(one)
     assert.equal(failed.error?.code, issue)
-    assert.deepEqual(Object.keys(failed.error).sort(), ['code', 'message'])
-    if (issue === 'verification') assert.match(failed.error.message, /米游社/)
+    assert.deepEqual(Object.keys(failed.error).sort(), issue === 'verification' ? ['code', 'message', 'stage'] : ['code', 'message'])
+    if (issue === 'verification') {
+      assert.equal(failed.error.stage, 'record')
+      assert.match(failed.error.message, /米游社/)
+    }
     assert.equal((await details(one)).error?.code, 'roster-stale')
     assert.equal((await finish('zzz', one)).error.code, 'roster-stale')
     const saved = (await read('zzz')).snapshots[0]
@@ -613,6 +973,20 @@ test('dual host: a grant expiring at dispatch prevents the agent request', async
   assert.equal(calls.length, count)
 })
 
+test('dual verification: grant expiring at widget dispatch never reclassifies a refusal as renewable stale', async t => {
+  const { sync, details, calls, mock } = dualSetup(t)
+  let now = Date.now(), dispatches = 0
+  t.mock.method(Date, 'now', () => now)
+  const grant = await sync('zzz')
+  mock.agent = needWidget
+  const result = await withRequestGuard(() => true, () => details(grant), () => {
+    if (++dispatches === 2) now += 1800000
+    return true
+  })
+  assert.equal(calls.length, 3)
+  assert.equal(result.error.code, 'verification')
+})
+
 test('dual host: grant expiry cannot mask an agent failure as retryable stale', async t => {
   const { sync, details, read, calls, mock } = dualSetup(t)
   let now = Date.now()
@@ -669,13 +1043,14 @@ for (const game of ['starrail', 'zzz']) {
 
   test(`dual host: ${game} binding challenges are never proof of unbinding`, async t => {
     const { service, mock, sync, recordCalls } = dualSetup(t)
+    mock.binding = () => recordReply({ list: [dualRole], risk_code: '0', gt_result: { is_risk: 'false' } })
     assert.equal((await sync(game)).ok, true)
     const file = dualFile(service, game), before = fs.readFileSync(file)
     for (const data of [{ list: [], gt_result: { challenge: 'pending' } }, { list: [], is_risk: 1 },
       { list: [], risk_code: '1034' }, { list: [dualRole], gt_result: { verify_url: 'secret' } }]) {
       mock.binding = () => recordReply(data)
       const result = await sync(game)
-      assert.equal(result.error?.code, 'verification')
+      assert.equal(result.error?.code, 'binding-verification')
       assert.equal(result.error.bound, undefined)
       assert.deepEqual(fs.readFileSync(file), before)
       assert.equal(recordCalls.length, 1)
@@ -702,7 +1077,7 @@ for (const game of ['starrail', 'zzz']) {
       assert.equal(calls.length, count + 1)
       assert.deepEqual((await read(game)).snapshots, [original.snapshot])
     }
-    assert.deepEqual(codes, ['rate-limit', 'rate-limit', 'no-role', 'no-role', 'verification', 'verification', 'login', 'private'])
+    assert.deepEqual(codes, ['rate-limit', 'rate-limit', 'no-role', 'no-role', 'binding-verification', 'binding-verification', 'login', 'private'])
     assert.equal((game === 'starrail' ? await finish(game, original) : await details(original)).ok, true)
   })
 }
@@ -2113,10 +2488,12 @@ test('service wiring: routes, login, status', async (t) => {
     '/api/mys/logout',
     '/api/mys/refresh',
     '/api/mys/run/checkin',
+    '/api/mys/starrail/captcha',
     '/api/mys/starrail/characters',
     '/api/mys/starrail/snapshots',
     '/api/mys/status',
     '/api/mys/verify',
+    '/api/mys/zzz/captcha',
     '/api/mys/zzz/characters',
     '/api/mys/zzz/details',
     '/api/mys/zzz/snapshots',

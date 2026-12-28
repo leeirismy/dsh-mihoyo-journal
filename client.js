@@ -1315,6 +1315,13 @@ window.__ModuleLoader__.load({
       zzBasic: '普通攻击', zzSpecial: '特殊技', zzDodge: '闪避', zzChain: '连携技', zzCore: '核心技', zzAssist: '支援技',
       gameProgress: '已处理 {processed} / {total} · 成功 {covered}',
       gameVerification: '需要安全验证。请在米游社 App 完成验证，再手动更新。', gameRate: '请求过于频繁，请稍后再试。',
+      gameVerifyRecord: '战绩读取需要其他验证。请在米游社 App 查看该游戏战绩并完成验证，再手动更新。',
+      gameAccessLimited: '该游戏战绩暂时访问受限。请在米游社 App 查看账号提示，稍后再手动更新。',
+      gameVerifyCreate: '未能申请官方验证框。请稍后重试，或在米游社 App 查看该游戏战绩。',
+      gameVerifyRejected: '米游社未能完成核验。请稍后重试，或在米游社 App 查看该游戏战绩。',
+      gameVerifyResume: '验证后仍无法读取战绩。请在米游社 App 查看该游戏战绩并处理提示。',
+      gameVerifyTitle: '{game} · {action}需要人工验证', gameVerifyHint: '请在本地时间 {deadline} 前完成下方的官方验证，通过后会从当前进度继续。',
+      gameVerifyExpired: '验证或本次更新已过期，请重新更新。', gameVerifyFailed: '未能打开验证，请重新更新或在米游社 App 处理。',
       gameRequest: '战绩请求失败，请稍后再试。', gameInvalid: '返回的战绩数据异常，本轮更新已停止。',
       gamePrivate: '战绩不可见，请在米游社检查战绩隐私设置。', gameNoRole: '当前账号未绑定该游戏的国服角色。',
       gameUnbound: '所选区服与 UID 已解绑，请核对游戏账号。', gameCleanup: '本地旧档清理失败，请检查文件和目录权限。',
@@ -1707,6 +1714,13 @@ window.__ModuleLoader__.load({
       zzBasic: 'Basic Attack', zzSpecial: 'Special Attack', zzDodge: 'Dodge', zzChain: 'Chain Attack', zzCore: 'Core Skill', zzAssist: 'Assist',
       gameProgress: 'Processed {processed} / {total} · Successful: {covered}',
       gameVerification: 'Verification required. Complete it in the miHoYo app, then update manually.', gameRate: 'Too many requests. Try again later.',
+      gameVerifyRecord: 'The game record requires another verification method. Open the record in the miHoYo app and verify before updating again.',
+      gameAccessLimited: 'Access to this game record is temporarily restricted. Check your account in the miHoYo app and try again later.',
+      gameVerifyCreate: 'Could not request the official verification widget. Try again later or open the game record in the miHoYo app.',
+      gameVerifyRejected: 'The verification check did not complete. Try again later or open the game record in the miHoYo app.',
+      gameVerifyResume: 'The game record is still blocked after verification. Open it in the miHoYo app and follow the prompts.',
+      gameVerifyTitle: '{game} · Verify to continue: {action}', gameVerifyHint: 'Complete the official check below by {deadline} local time to resume where you left off.',
+      gameVerifyExpired: 'Verification or sync expired. Start the update again.', gameVerifyFailed: 'Could not open verification. Retry the update or use the miHoYo app.',
       gameRequest: 'Record request failed. Try again later.', gameInvalid: 'Invalid record data. This update has stopped.',
       gamePrivate: 'Record unavailable. Check your privacy settings in the miHoYo app.', gameNoRole: 'No mainland profile for this game is bound to this account.',
       gameUnbound: 'The selected server and UID are no longer bound. Check your game account.', gameCleanup: 'Local cleanup failed. Check file and folder permissions.',
@@ -1890,6 +1904,11 @@ window.__ModuleLoader__.load({
         const error = Object.assign(new Error(body.error?.message ?? 'request failed'), { code: body.error?.code })
         if (['genshin/characters', 'starrail/characters', 'zzz/characters'].includes(path) && Array.isArray(body.error?.bound)) error.bound = body.error.bound
         const retcode = body.error?.retcode
+        if (error.code === 'verification' && /^(starrail|zzz)\/(characters|details|captcha)$/.test(path)
+          && typeof body.error.stage === 'string' && Object.hasOwn(gameVerifyStages, body.error.stage)) {
+          error.stage = body.error.stage
+          if (Number.isSafeInteger(retcode) && retcode !== 0 && Math.abs(retcode) <= 99999) error.retcode = retcode
+        }
         if (path === 'genshin/captcha' && error.code === 'verification-failed' && Number.isSafeInteger(retcode) && Math.abs(retcode) <= 99999) error.retcode = retcode
         throw error
       }
@@ -4145,7 +4164,10 @@ window.__ModuleLoader__.load({
     }
 
     const gameTarget = profile => profile ? `${profile.region}:${profile.uid}` : ''
+    const gameVerifyStages = { record: 'gameVerifyRecord', create: 'gameVerifyCreate', verify: 'gameVerifyRejected', resume: 'gameVerifyResume' }
     const gameErrors = {
+      'binding-verification': 'rosterBindingVerify', 'invalid-proof': 'rosterProof', 'widget-failed': 'gameVerifyFailed',
+      'challenge-expired': 'gameVerifyExpired', 'challenge-stale': 'rosterMissing', 'challenge-used': 'rosterUsed', 'challenge-cancelled': 'rosterCancelled',
       'roster-stale': 'gsStale', verification: 'gameVerification', 'rate-limit': 'gameRate', invalid: 'gameInvalid',
       'no-role': 'gameNoRole', unbound: 'gameUnbound', private: 'gamePrivate', 'roster-storage': 'gsStorage',
       login: 'rosterExpired', 'account-changed': 'rosterChanged', busy: 'rosterWait',
@@ -4562,6 +4584,13 @@ window.__ModuleLoader__.load({
         if (data?.ok !== true || data.game !== game || data.accountRevision !== accountRevision) invalidGameReply()
         return data
       }
+      function reconcileBindings(bound) {
+        if (!bound.some(p => gameTarget(p) === target)) browse.invalidate()
+        setRecords(prev => {
+          const profiles = bound.map(p => prev.profiles.find(old => gameTarget(old) === gameTarget(p)) ?? p)
+          return boundRecords(prev, profiles, prev.target)
+        })
+      }
       function failed(error) {
         const code = error?.code
         if (code === 'account-changed') {
@@ -4570,14 +4599,9 @@ window.__ModuleLoader__.load({
           activeAction.current = null
           grants.current = new WeakMap()
           setRecords(null)
-        } else if (error?.bound) {
-          if (!error.bound.some(p => gameTarget(p) === target)) browse.invalidate()
-          setRecords(prev => {
-            const profiles = error.bound.map(p => prev.profiles.find(old => gameTarget(old) === gameTarget(p)) ?? p)
-            return boundRecords(prev, profiles, prev.target)
-          })
-        }
-        setIssue(gameErrors[code] ?? 'gameRequest')
+        } else if (error?.bound) reconcileBindings(error.bound)
+        const stageKey = error?.retcode === 10041 ? 'gameAccessLimited' : gameVerifyStages[error?.stage]
+        setIssue(error?.stage ? { key: stageKey, retcode: error.retcode } : gameErrors[code] ?? 'gameRequest')
         if (code === 'login' || code === 'account-changed') void refresh()
       }
       React.useLayoutEffect(function restoreSnapshots() {
@@ -4594,6 +4618,7 @@ window.__ModuleLoader__.load({
         return () => {
           cancelled = true
           grants.current = new WeakMap()
+          syncRun.current?.cancelCheck?.()
           if (syncRun.current) { syncRun.current = null; onSyncChange(false) }
         }
       }, [game, accountRevision])
@@ -4607,11 +4632,66 @@ window.__ModuleLoader__.load({
       function stopGame() {
         const run = syncRun.current
         if (!run || run !== busy?.run || run.saving) return
+        run.cancelCheck?.()
         endRound()
-        setIssue('gsStopped')
+        setIssue(busy.check ? 'rosterCancelled' : 'gsStopped')
+      }
+      async function readWithCheck(run, action, body) {
+        const data = await request(action, body)
+        if (!data.challenge) return data
+        const { challenge } = data, { challengeId, version, expiresAt, config } = challenge
+        if (!validRevision(challengeId)) invalidGameReply()
+        const cancel = () => { void request('captcha', { challengeId, action: 'cancel' }).catch(() => {}) }
+        if (syncRun.current !== run) { cancel(); return }
+        if (action === 'characters' && profiles.length && Array.isArray(data.bound)) reconcileBindings(data.bound)
+        if (!['gt3', 'gt4'].includes(version) || !config?.captchaId || (version === 'gt3' && !config.challenge) || !Number.isSafeInteger(expiresAt)) {
+          cancel(); invalidGameReply()
+        }
+        // Keep the caller's stack (including the current agent and cursor) while the user verifies.
+        let timer, solving = false, closed = false
+        try {
+          return await new Promise((resolve, reject) => {
+            function abort(code = 'challenge-cancelled') {
+              if (closed) return
+              closed = true
+              cancel()
+              reject({ code })
+            }
+            function expire() {
+              const remaining = expiresAt - Date.now()
+              if (remaining <= 0) abort('challenge-expired')
+              else timer = setTimeout(expire, remaining)
+            }
+            function submit(id, result) {
+              if (closed || solving || syncRun.current !== run || id !== challengeId) return
+              if (Date.now() >= expiresAt) return abort('challenge-expired')
+              solving = true
+              setBusy(progress => ({ ...progress, check: null, solving: true }))
+              return request('captcha', { challengeId, action: 'solve', result }).then(reply => {
+                if (reply.challenge) return reject({ code: 'verification' })
+                resolve(reply)
+              }, error => {
+                // The solve may not have reached the Host. Never resend its proof.
+                if (!closed && (!gameErrors[error?.code] || error.code === 'invalid')) cancel()
+                reject(error?.code === 'roster-stale' ? { code: 'challenge-expired' } : error)
+              })
+            }
+            run.cancelCheck = abort
+            expire()
+            const onError = () => {
+              if (!solving) abort(Date.now() >= expiresAt ? 'challenge-expired' : 'widget-failed')
+            }
+            if (!closed) setBusy(progress => ({ ...progress, check: { challenge, onResult: submit, onError } }))
+          })
+        } finally {
+          closed = true
+          clearTimeout(timer)
+          run.cancelCheck = null
+          if (syncRun.current === run) setBusy(progress => ({ ...progress, check: null, solving: false }))
+        }
       }
       async function readList(run, mode, selected) {
-        const data = await request('characters', { mode, ...(selected && { region: selected.region, uid: selected.uid }) })
+        const data = await readWithCheck(run, 'characters', { mode, ...(selected && { region: selected.region, uid: selected.uid }) })
         if (syncRun.current !== run) return
         const { profiles, profile, rosterId, cursor } = data
         const id = gameTarget(profile)
@@ -4636,7 +4716,7 @@ window.__ModuleLoader__.load({
       async function readDetails(run, { rosterId, cursor, snapshot }) {
         setBusy({ run, total: snapshot.characters.length, processed: 0, covered: 0 })
         for (let index = 0; index < snapshot.characters.length; index++) {
-          const result = await request('details', { rosterId, cursor })
+          const result = await readWithCheck(run, 'details', { rosterId, cursor })
           if (syncRun.current !== run) return
           const { total, offset, covered } = result, processed = offset + 1
           if (result.rosterId !== rosterId || !validRevision(result.cursor) || result.cursor === cursor || offset !== index ||
@@ -4650,7 +4730,7 @@ window.__ModuleLoader__.load({
         if (disabled || activeAction.current !== syncGame || syncRun.current) return
         if (!onSyncChange(true)) return
         activeAction.current = null
-        const run = { saving: false }
+        const run = { saving: false, mode }
         syncRun.current = run
         focusAction.current = true
         setIssue(null)
@@ -4699,7 +4779,7 @@ window.__ModuleLoader__.load({
         setRecords({ ...records, target: value })
       }
       const list = () => syncGame('list'), details = () => syncGame('details')
-      const controls = busy ? !busy.saving && h(Button, { onClick: stopGame }, t('gsStop')) :
+      const controls = busy ? !busy.saving && h(Button, { onClick: stopGame }, t(busy.check ? 'communityVerifyCancel' : 'gsStop')) :
         snapshot ? updateControls(t, updates, snapshot, disabled, false, list, details) :
         h(Button, { disabled, onClick: list }, t('gsUpdate'))
       const region = p => p.regionName || p.region
@@ -4715,9 +4795,17 @@ window.__ModuleLoader__.load({
           overview && profile?.level != null && h('span', { className: 'mys-rank' }, navIcon('star', 14), fill(t(game === 'zzz' ? 'zzLevel' : 'srLevel'), profile)),
           h('div', null, server, profile && h('span', null, `UID ${profile.uid}`))), controls),
         overview && snapshot && gameStats(t, pages, snapshot, changePage), snapshot && gameRecord(t, snapshot)),
-      busy && gameProgress(t, busy),
+      busy && (busy.solving ? h('div', { role: 'status' }, t('rosterChecking')) : gameProgress(t, busy)),
+      busy?.check && h('section', { className: 'mys-banner', 'data-tone': 'warn', 'aria-labelledby': 'mys-game-verify' },
+        h('strong', { id: 'mys-game-verify' }, fill(t('gameVerifyTitle'), { game: journalLabel(t, game),
+          action: t(busy.run.mode === 'list' ? 'gsUpdate' : 'gsUpdateDetails') })),
+        h('div', { role: 'status' }, fill(t('gameVerifyHint'), {
+          deadline: new Date(busy.check.challenge.expiresAt).toLocaleTimeString(t('dateLocale'), { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        })),
+        h(CaptchaFrame, { key: busy.check.challenge.challengeId, t, ...busy.check })),
       running && !locked && h('div', { role: 'status' }, t('rosterWait')),
-      issue && h('div', { role: 'status', className: 'mys-banner', 'data-tone': 'warn' }, t(issue)),
+      issue && h('div', { role: 'status', className: 'mys-banner', 'data-tone': 'warn' }, t(issue.key ?? issue),
+        issue.retcode != null ? ` (retcode: ${issue.retcode})` : null),
       snapshot?.unsaved && h('div', { role: 'status', className: 'mys-banner', 'data-tone': 'warn' }, t('gameUnsaved')),
       snapshot?.partial && h('div', { role: 'status', className: 'mys-card-desc' }, t('gsPartial')),
       restoring && h('div', { role: 'status' }, t('gsRestore')),

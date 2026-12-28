@@ -158,6 +158,16 @@ Only field and protocol facts are used. No upstream code, assets or data
 files are bundled by this adapter; no redistribution rights are asserted.
 Game content remains its owners' property.
 
+For both games, references for user-operated verification only:
+[mainland record endpoints](https://github.com/Genshin-bots/gsuid_core/blob/d46223fb2da0cce61c23dcbf0c3cb5121f5638a2/gsuid_core/utils/api/mys/api.py#L75-L86),
+[game-specific identifiers](https://github.com/Genshin-bots/gsuid_core/blob/d46223fb2da0cce61c23dcbf0c3cb5121f5638a2/gsuid_core/utils/api/mys/base_request.py#L90-L105)
+and [community game IDs](https://github.com/UIGF-org/mihoyo-api-collect/blob/be9e975a797110fffa80bdfa989d812f08274f5a/other/id.md#L35-L43).
+The 10035 GT4 exchange and 10041 access restriction were checked against the
+official [Star Rail](https://webstatic.mihoyo.com/app/community-game-records/rpg/bundle_45526bd3fa24597fc4aa.js)
+and [Zenless Zone Zero](https://act.mihoyo.com/app/mihoyo-zzz-game-record/m_675807f9.js) web clients.
+Only protocol facts are referenced. The existing official GT3/GT4 widgets and
+proof validation are reused; no third-party verification service is used.
+
 For both Star Rail and Zenless Zone Zero, the client may load character
 and equipment icons on demand from miHoYo domains, including when viewing
 a local record. These images are not bundled or covered by this project's

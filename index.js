@@ -8,8 +8,8 @@ export { Config } from './lib/appearance.js'
 /** Stable cordis plugin name. */
 export const name = 'mys-checkin'
 
-/** The HTTP surface lives on the Connection service; timing on the timer service. */
-export const inject = ['connection', 'timer']
+/** The HTTP surface lives on the Connection service; timing on the std:timer service. */
+export const inject = ['connection', 'std:timer']
 
 function bootLog(message) {
   try {

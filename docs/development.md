@@ -84,7 +84,7 @@ DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:' test
 
 战绩请求和位置映射见[第三方声明](../THIRD_PARTY_NOTICES.md)，均来自公开资料，不是本人国服战绩实测。`hkrpg_cn` 只接受 `prod_gf_cn`、`prod_qd_cn`，`nap_cn` 只接受 `prod_gf_cn`。崩铁从 `avatar/info` 分别按 `relics[].pos`（1–4）和 `ornaments[].pos`（5–6）取位，套装仅信任已核实的装备编号、位置与稀有度组合。绝区零从 `avatar/basic` 取得名录，再按单个 `id_list[]` 请求 `avatar/info`；取 `equip[].equipment_type`（1–6）和 `equip_suit.suit_id`。两作均不按数组下标定位，不用装备编号识别持有人。
 
-以下五条路由只接受已登录 Owner 的 JSON POST（同源检查、流式读取、上限 16 KiB）。表内请求**另加**当前 `accountRevision`，不接受额外字段；成功响应**另含** `{ok:true,game,accountRevision}`，客户端须同时核对游戏、账号版本和本地操作是否仍有效。`uid`、`region` 同时省略或同时提供，必须是字符串。所有授权和游标都是宿主生成的 UUID v4，不接收客户端提供的角色 ID、详情、地址或验证凭据。
+以下七条路由只接受已登录 Owner 的 JSON POST（同源检查、流式读取、上限 16 KiB）。表内请求**另加**当前 `accountRevision`，不接受额外字段；成功响应**另含** `{ok:true,game,accountRevision}`，客户端须同时核对游戏、账号版本和本地操作是否仍有效。`uid`、`region` 同时省略或同时提供，必须是字符串。所有授权和游标都是宿主生成的 UUID v4，不接收客户端提供的角色 ID、详情、地址或续读票据。
 
 | 方法及路径 | 请求和成功返回 |
 | --- | --- |
@@ -93,6 +93,12 @@ DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:' test
 | `POST /api/mys/zzz/details` | `{rosterId,cursor}` → `{rosterId,cursor,offset,covered,total,done,partial}`。宿主依名录顺序每次读一人，`offset` 是本次的从零起索引，`covered` 和 `partial` 是累计结果。只用最新游标；`done:true` 时改发 `finish`。不返回暂存详情。 |
 | `POST /api/mys/starrail/snapshots` | `{action:'read'}` → `{profiles,snapshots}`，仅查磁盘。`{action:'finish',rosterId,cursor}` → `{snapshot,retained,unsaved?}`，只确认一次末游标。 |
 | `POST /api/mys/zzz/snapshots` | 与崩铁相同，只能使用本游戏授权。 |
+| `POST /api/mys/starrail/captcha` | `{challengeId,action:'solve',result}` → 原动作结果，`result` 仅取宿主指定版本的 GT3 或 GT4 人工回调字段；`{challengeId,action:'cancel'}` → `{cancelled:true}`。 |
+| `POST /api/mys/zzz/captcha` | 同上。绝区零详情验证只恢复原游标及当前代理人。 |
+
+`characters` 或 `details` 的国服战绩请求首次返回 HTTP 200、数值 `1034` / `10035` / `5003` 且无额外验证信号，官方返回受支持的配置时，改回 `{challenge:{challengeId,expiresAt,version:'gt3'|'gt4',config}}`。`10035` 走对应游戏的 `toolcomsrv/risk` 四代流程；宿主绑定控件 ID、战绩端点和可选追踪标识，不将追踪标识传给面板。`1034` / `5003` 保留三代流程，`10041` 表示访问受限，直接停止。
+
+`characters` 此时另回 `bound`（只含已确认的 UID 和区服），绑定查询本身不走此流程。宿主保留当前目标和动作，最多两分钟，不延长名录授权；与其他同步和签到互斥，不影响本地读取。仅核验成功后续读原请求一次，验证中停止、过期、切换账号或再次被拒不自动重放，不保存证明或票据。取消或过期的详情不可再用旧游标。若定时签到已在等待详情验证，核验成功后每次最多等两秒接收同一轮下一人或保存请求；客户端离开不会无限阻塞排期。
 
 `characters` 不看签到开关或缓存，先查 `hkrpg_cn` / `nap_cn` 的完整绑定表。多档案未指定目标时返回 `{profiles,profile:null}`，不取战绩、不签发游标，先让用户选区服。仅确认完整绑定后，才撤销并清理本游戏已解绑目标。当前两作没有可靠的成功空名录协议，空名录按 `invalid` 停止，不覆盖旧档。绝区零空人、错人也按 `invalid` 停止。
 
@@ -104,12 +110,15 @@ DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:' test
 
 读写时复核崩铁套装归属和副词条完整性。读取旧崩铁档案时，若能确定主副词条来源编号相同，两者仅保留原值，不计算差值或补零；仅浏览不会改写磁盘。编号无法唯一确定时，不把同名固定值和百分比视作同源。缺少可读主词条的旧崩铁记录仍能打开，但不能据此补零。
 
-失败仅返回 `{ok:false,error:{code,message,bound?}}`。两作绑定、名录和详情只接受 HTTP 200 的成功响应。只有该次请求已完整确认绑定时，`error.bound` 才会给出仅含 `{uid,region}` 的数组；缺失不等于空数组，不可据此清空本地记录。
+失败返回 `{ok:false,error:{code,message,bound?,stage?,retcode?}}`。两作绑定、名录和详情只接受 HTTP 200 的成功响应。只有该次请求已完整确认绑定时，`error.bound` 才会给出仅含 `{uid,region}` 的数组；缺失不等于空数组，不可据此清空本地记录。
 
-- `bad-request` 格式或来源不合法；`login` 未登录或凭据失效；`account-changed` 会话已变更，立即清空旧视图和内存授权，丢弃迟到回包，不据此清盘；`busy` 已有同步、签到或原神验证，勿并发更新。
+首次战绩 `1034` / `10035` / `5003` 附带普通 `is_risk` 或同码 `risk_code` 时仍可申请官方验证框；只采用重新申请的官方控件配置。版本冲突、额外验证方式、未知风险码和验证后再次拒绝仍停止。仅 `verification` 可附 `stage`（`record` 战绩、`create` 申请、`verify` 核验、`resume` 续读），以及非零且绝对值不超过 99999 的整数 `retcode`。不显示原始响应，不写日志。
+
+- `bad-request` 格式或来源不合法；`login` 未登录或凭据失效；`account-changed` 会话已变更，立即清空旧视图和内存授权，丢弃迟到回包，不据此清盘；`busy` 已有同步、签到或人工验证，勿并发更新。
 - `no-role` 绑定接口报告未绑定（`-1002`、`1016`）或成功返回空表；只有 `bound:[]` 才确认空表。`unbound` 指定目标不在表中；`roster-storage` 本地读写或清理失败，不当作空档。
 - `roster-stale` 授权失效、串用、乱序或重放。只有普通绝区零 `details` 可在同一次用户操作中补读同目标列表至多一次；`finish` 不重试。派发前已过期则不发请求；在途过期的成功回包不暂存，失败则保留原错误分类，不因过期而重试。
-- `private` 隐私限制；`verification` 停止并引导前往米游社人工处理，不启动原神验证；`rate-limit` 频率受限；`invalid` 数据不可信；`request` 请求失败。上述失败停止本轮，不继续旧游标，不自动重放。
+- `binding-verification` 绑定区服需要验证；`verification` 无法在本轮完成验证；两者均提示前往米游社处理。`invalid-proof` 人工回调不完整；`challenge-expired/stale/used/cancelled` 分别表示过期、失效、已提交或取消。
+- `private` 隐私限制；`rate-limit` 频率受限；`invalid` 数据不可信；`request` 请求失败。上述失败停止本轮，不继续旧游标，不自动重放。
 
 ## 外观配置与验收
 
@@ -127,7 +136,7 @@ Owner 路由通过 `configEditor.edit` 在编辑锁内比较有效值，仅改 `
 | 检查路径 | 验收要点 |
 | --- | --- |
 | 签到 → 下拉选游戏 → 概览 | 初始签到无二级导航；方向键及 Home/End 只在所选游戏的六个或五个页签内切页，游客可见登录提示。核对请求计数：允许本地读档，不因切页触发签到、战绩同步或导入。 |
-| 崩铁、绝区零 → 概览 → 更新 | 关闭对应签到项目仍可手动更新；多服先选，显示覆盖和时间。读取中锁定游戏与区服，停止后不再发下一批或确认；保存中不可撤销。核对错误保旧、未保存及到米游社处理验证的提示。 |
+| 崩铁、绝区零 → 概览 → 更新 | 关闭对应签到项目仍可手动更新；多服先选，显示覆盖和时间。读取或验证中锁定游戏与区服，停止后不再发下一批或确认；保存中不可撤销。核对人工验证、原进度继续、取消、过期、错误保旧、未保存及到米游社处理的提示。 |
 | 角色或代理人详情、遗器或驱动盘列表 → 对比 → 培养 | 验证连结绳或 6 号盘的候选、增减方向、百分点和套装得失；光锥和音擎无比较入口。窄屏切人、Esc、返回后核对来源筛选与焦点，换肤保留选择，换游戏清空。 |
 | 原神 → 概览 → 区服与记录 → 更新 | 多区服身份不重复、UID 完整、未知数量不填零。展开记录核对时间。首次、读档后、手动停止后均能直接「更新详情」；有授权时不多读列表。验证恢复当前详情批次且还有后续时可「继续同步」。Esc 关菜单不发起同步；首次同步、进度、停止、验证、失败和未保存提示无需展开菜单。 |
 | 原神 → 培养 → 选人、比较、换肤 | 宽屏用列表，窄屏用「切换角色」弹窗；检查搜索、元素筛选、无装备提示及 Esc 焦点。换肤保留角色、部位、玩法、候选、充能和四件套条件；换人重新匹配并清除旧条件。 |
