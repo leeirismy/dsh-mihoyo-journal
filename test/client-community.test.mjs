@@ -971,13 +971,15 @@ test('dual compare: a slot ID alone is neither a baseline nor a candidate; raw r
   const empty = { key: 'atk', name: '攻击力', value: null, unit: null, raw: null }
   other.slots[5] = { ...shell, main: empty, subs: [empty] }
   assert.deepEqual(choices(), [])
-  for (const raw of [' — ', '--', '未解锁', 'N/A']) {
+  for (const raw of [' — ', '--', '未解锁', 'N/A', '  ', '未知', '效果待确认']) {
     other.slots[5] = { ...shell, main: { ...empty, raw } }
     assert.deepEqual(choices(), [], raw)
   }
-  other.slots[5] = { ...shell, subs: [{ ...empty, raw: '4.2％' }] }
   target.slots[5] = { ...shell, main: { ...empty, value: 0, unit: 'flat' } }
-  assert.deepEqual(choices(), [other.id])
+  for (const raw of ['4.2％', '+12速', '＋１２速']) {
+    other.slots[5] = { ...shell, subs: [{ ...empty, raw }] }
+    assert.deepEqual(choices(), [other.id], raw)
+  }
 })
 
 test('dual compare: sixth slot and sets', () => {
@@ -1777,20 +1779,26 @@ test('dual view: English details, slot labels, candidate deltas and tiers follow
 test('dual view: gear without rolls stays in the catalog and details but offers an update, not a comparison', async () => {
   const snapshot = dualWardrobe('zzz'), [second, first] = snapshot.details
   first.slots.fill(null)
-  first.slots[5] = { id: '999', name: '简版盘', pos: 6, main: null, subs: [], subsComplete: false }
+  first.slots[4] = { id: '998', name: '简版盘', pos: 5, main: null, subs: [], subsComplete: false }
+  first.slots[5] = { id: '999', name: '占位盘', pos: 6, subs: [], subsComplete: false,
+    main: { key: 'atk', name: '攻击力', value: null, unit: null, raw: '未知' } }
   second.slots[5].main = null // readable substat alone is enough
+  second.slots[5].subs = [{ key: 'cr', name: '暴击率', value: null, unit: null, raw: '4.2％' }]
   const { render, click, find, h } = await openDual('zzz', [dualRead('zzz', snapshot)])
   click('驱动盘')
+  assert.ok(find('对比：角色乙 · 6 号盘'))
   for (const page of ['mys-gs-grid', 'mys-equipped']) {
     if (page === 'mys-equipped') click('装备者：角色甲')
     assert.match(text(part(render(), page)), /简版盘.*更新详情/)
+    assert.match(text(part(render(), page)), /占位盘.*攻击力 未知.*词条.*更新详情/)
+    assert.equal(find('对比：角色甲 · 5 号盘'), undefined)
     assert.equal(find('对比：角色甲 · 6 号盘'), undefined)
   }
   click('培养')
   assert.equal(find('选择代理人：角色乙').props['aria-pressed'], true)
   assert.equal(find('6 号盘').props['aria-pressed'], true)
   assert.equal(find('选择候选：角色甲'), undefined)
-  assert.match(text(part(render(), 'mys-optimization')), /更新详情/)
+  assert.match(text(part(render(), 'mys-optimization')), /词条.*更新详情/)
   click('选择代理人：角色甲'); click('6 号盘')
   assert.equal(part(render(), 'mys-art-body'), undefined)
   assert.match(text(part(render(), 'mys-optimization')), /词条.*更新详情/)

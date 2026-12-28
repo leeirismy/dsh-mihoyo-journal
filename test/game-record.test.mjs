@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { srProfile, srHero, srDetail, starRailData, zzzProfile, zzzHero, zzzListData, zzzDetailData } from './fixtures/game-record.mjs'
 import { parseDisplayedStat, readGameRecord, recordFailureCode, validateRecord } from '../lib/game-record.js'
-import { parseStarRail, readStarRail } from '../lib/starrail-record.js'
+import { normalizeLegacyRolls, parseStarRail, readStarRail } from '../lib/starrail-record.js'
 import { parseZzzDetail, parseZzzList, readZzzDetail, readZzzList } from '../lib/zzz-record.js'
 import { defaultConfig } from '../lib/config.js'
 
@@ -512,6 +512,63 @@ test('starrail: partial archives cannot supply comparable values for a main/sub 
   assert.throws(() => validateRecord('starrail', 'detail', detail), { issue: 'invalid' })
   for (const roll of [gear.main, gear.subs[0]]) Object.assign(roll, { value: null, unit: null })
   assert.equal(validateRecord('starrail', 'detail', detail), detail)
+})
+
+test('starrail: a legacy unreadable speed roll disqualifies its readable main or sub counterpart', () => {
+  for (const key of ['spd', 'sr:51']) for (const reverse of [false, true]) {
+    const [detail] = parseStarRail(starRailData()).details
+    const gear = detail.slots[5]
+    const readable = { key: 'spd', name: '速度', unit: 'flat', value: 25, raw: '25' }
+    const unreadable = { key, name: key === 'spd' ? '速度' : '攻击力', unit: null, value: null, raw: '2%' }
+    gear.main = reverse ? unreadable : readable
+    gear.subs[0] = reverse ? readable : unreadable
+    gear.subsComplete = reverse // Older imports counted an unreadable main as present.
+    assert.equal(normalizeLegacyRolls(detail), detail)
+    assert.deepEqual([gear.main, ...gear.subs].map(s => [s.raw, s.unit, s.value]), [
+      [reverse ? '2%' : '25', null, null], [reverse ? '25' : '2%', null, null],
+      ['0', 'flat', 0], ['4.2％', 'percent', 4.2],
+    ])
+    assert.equal(gear.subsComplete, false)
+  }
+})
+
+test('starrail: only archive reads can downgrade a proven duplicate of a readable main', () => {
+  const [detail] = parseStarRail(starRailData()).details
+  const gear = detail.slots[5]
+  gear.main = { ...gear.subs[1], raw: '120', value: 120 }
+  assert.throws(() => validateRecord('starrail', 'detail', detail), { issue: 'invalid' })
+  normalizeLegacyRolls(detail)
+  assert.deepEqual([gear.main, ...gear.subs].map(s => [s.raw, s.unit, s.value]), [
+    ['120', null, null], ['4', 'flat', 4], ['0', null, null], ['4.2％', 'percent', 4.2],
+  ])
+  assert.equal(gear.subsComplete, false)
+  assert.equal(validateRecord('starrail', 'detail', detail), detail)
+  assert.deepEqual(normalizeLegacyRolls(structuredClone(detail)), detail)
+})
+
+test('starrail: legacy normalization never guesses between flat and percent when a unit is missing', () => {
+  for (const key of ['atk', 'sr:33']) {
+    const detail = srDetail(), gear = detail.slots[0]
+    gear.main = { key: 'atk', name: '攻击力', unit: 'flat', value: 120, raw: '120' }
+    gear.subs[0] = { key, name: '攻击力', unit: null, value: null, raw: '3' }
+    assert.deepEqual(normalizeLegacyRolls(structuredClone(detail)), detail)
+  }
+})
+
+test('starrail: legacy main conflicts cannot hide invalid fields, bad claims or duplicate readable subs', () => {
+  for (const mutate of [
+    g => { g.main.value = '4' }, g => { g.subs[0].unit = 'ms' }, g => { g.subs[0].extra = 1 },
+    g => { g.subsComplete = 1 }, g => { g.main.raw = '5' }, g => { g.setId = '999' },
+    g => { g.subs[1] = { ...g.main } }, g => { g.main.key = g.subs[0].key = 'unsupported' },
+  ]) {
+    const [detail] = parseStarRail(starRailData()).details
+    const gear = detail.slots[5]
+    gear.main = { ...gear.subs[0] }
+    mutate(gear)
+    const before = structuredClone(detail)
+    assert.throws(() => normalizeLegacyRolls(detail), { issue: 'invalid' }, String(mutate))
+    assert.deepEqual(detail, before)
+  }
 })
 
 test('starrail: only a five-star piece before +3 can retain a complete three-roll archive claim', () => {

@@ -11,6 +11,7 @@ import { srProfile, srHero, srDetail, starRailData, zzzProfile, zzzHero, zzzDeta
 const owner = '900000', other = '900001'
 const roster = { profiles: [srProfile], profile: srProfile, characters: [srHero], syncedAt: 10 }
 const duo = { ...roster, characters: [srHero, { ...srHero, id: '8003' }] }
+const trio = { ...duo, characters: [...duo.characters, { ...srHero, id: '8004' }] }
 const batch = () => [srDetail(), { ...srDetail(), id: '8003' }]
 const finish = (archive, snapshot, details, options) => archive.saveDetails(owner, {
   snapshot, diskSnapshot: snapshot, details, detailTime: 20, partial: false, ...options,
@@ -112,6 +113,29 @@ test('archive: upgrading a legacy unreadable main does not freeze subsequent Sta
   assert.deepEqual(sr.read(owner).snapshots[0].details, [fresh])
 })
 
+test('archive: legacy Star Rail speed conflicts are raw-only on open and cannot block a fresh sync', t => {
+  const { sr, file, dir } = setup(t)
+  const data = starRailData()
+  const boots = data.avatar_list[0].relics.find(piece => piece.pos === 4)
+  boots.main_property = { property_type: 51, value: '25' }
+  boots.properties = [{ property_type: 51, value: '2%' }]
+  const [fresh] = parseStarRail(data).details
+  finish(sr, sr.saveRoster(owner, roster).snapshot, [fresh])
+  const old = sr.read(owner)
+  // The old parser only checked duplicates within the substats.
+  Object.assign(old.snapshots[0].details[0].slots[3].main, { unit: 'flat', value: 25 })
+  const bytes = JSON.stringify(old)
+  fs.writeFileSync(file, bytes)
+  const reopened = new GameArchive(dir, 'starrail')
+  assert.deepEqual(reopened.read(owner).snapshots[0].details, [fresh])
+  assert.equal(fs.readFileSync(file, 'utf8'), bytes, 'opening an old record is read-only')
+  const latest = reopened.saveRoster(owner, { ...roster, syncedAt: 30 }).snapshot
+  const saved = finish(reopened, latest, [fresh], { detailTime: 40 })
+  assert.equal(saved.retained, false)
+  assert.equal(saved.unsaved, undefined)
+  assert.deepEqual(sr.read(owner).snapshots[0], { ...latest, details: [fresh], previous: false, detailTime: 40 })
+})
+
 test('archive: inconsistent set or completeness metadata blocks reading and overwriting local data', t => {
   const { sr, file } = setup(t)
   const data = starRailData()
@@ -190,9 +214,8 @@ for (const game of ['starrail', 'zzz']) {
 
 test('archive: a partial batch may grow without losing a person or mixing old and new details', t => {
   const { sr, dir } = setup(t)
-  const list = { ...duo, characters: [...duo.characters, { ...srHero, id: '8004' }] }
-  const first = finish(sr, sr.saveRoster(owner, list).snapshot, [srDetail()]).snapshot
-  const latest = sr.saveRoster(owner, { ...list, syncedAt: 30 }).snapshot
+  const first = finish(sr, sr.saveRoster(owner, trio).snapshot, [srDetail()]).snapshot
+  const latest = sr.saveRoster(owner, { ...trio, syncedAt: 30 }).snapshot
   const incoming = batch().reverse()
   incoming[1].skills[0].level = 4
   for (const degrade of [d => { d.id = '8004' }, d => { d.panel = [] }, d => { d.slots[0] = 'unknown' }]) {
@@ -223,14 +246,13 @@ test('archive: filling in an existing partial row also improves coverage', t => 
 for (const field of ['subs', 'panel', 'skills']) {
   test(`archive: partial retries may add readable ${field} but cannot trade them for another character`, t => {
     const { sr } = setup(t)
-    const list = { ...duo, characters: [...duo.characters, { ...srHero, id: '8004' }] }
     const sparse = srDetail(), richer = srDetail()
     if (field === 'subs') richer.slots[0].subs.push(
       { key: 'atk', name: '攻击力', value: 19, unit: 'flat', raw: '19' },
       { key: 'spd', name: '速度', value: 2, unit: 'flat', raw: '2' })
     if (field === 'panel') richer.panel.push({ key: 'atk', name: '攻击力', unit: 'flat', base: 0, final: 10 })
     if (field === 'skills') richer.skills.push({ key: '456', name: '普攻', level: 0 })
-    const first = finish(sr, sr.saveRoster(owner, list).snapshot, [sparse]).snapshot
+    const first = finish(sr, sr.saveRoster(owner, trio).snapshot, [sparse]).snapshot
     const improved = finish(sr, first, [richer], { detailTime: 30 })
     assert.equal(improved.retained, false)
     const losing = finish(sr, improved.snapshot, [sparse, { ...srDetail(), id: '8003' }], { detailTime: 40 })
@@ -238,6 +260,99 @@ for (const field of ['subs', 'panel', 'skills']) {
     assert.deepEqual(sr.read(owner).snapshots[0], { ...first, details: [richer], detailTime: 30, previous: true })
   })
 }
+
+for (const [field, omit] of [
+  ['base', row => { row.panel[0].base = null }],
+  ['final', row => { row.panel[0].final = null }],
+  ['confirmed empty weapon', row => { delete row.weapon }],
+  ['confirmed empty slot', row => { row.slots[1] = 'unknown' }],
+  ['numeric raw main', row => { row.slots[0].main.raw = '—' }],
+  ['numeric raw sub', row => { row.slots[0].subs[0].raw = '未知' }],
+]) {
+  test(`archive: partial retries recognize both loss and recovery of ${field}`, t => {
+    const { sr, dir } = setup(t)
+    const known = srDetail()
+    known.weapon = null
+    known.panel[0].base = 0
+    const piece = known.slots[0]
+    piece.main = { key: 'sr:923', name: null, raw: '4.2%', unit: null, value: null }
+    piece.subs = [{ key: 'sr:924', name: null, raw: '0', unit: null, value: null }]
+    const sparse = structuredClone(known)
+    omit(sparse)
+    const first = finish(sr, sr.saveRoster(owner, trio).snapshot, [sparse]).snapshot
+    const improved = finish(sr, first, [known], { detailTime: 30 })
+    assert.equal(improved.retained, false, 'filling one field is progress even without another person')
+    const loss = finish(sr, improved.snapshot, [sparse, { ...srDetail(), id: '8003' }], { detailTime: 40 })
+    assert.equal(loss.retained, true, 'an extra person cannot compensate for a lost field')
+    assert.deepEqual(new GameArchive(dir, 'starrail').read(owner).snapshots[0],
+      { ...first, details: [known], previous: true, detailTime: 30 })
+  })
+}
+
+test('archive: a placeholder main is neither a gain nor a loss for partial retries', t => {
+  const { sr } = setup(t)
+  const missing = srDetail(), placeholder = srDetail()
+  missing.slots[0].main = null
+  placeholder.slots[0].main = { key: 'hp', name: '生命值', value: null, unit: null, raw: '未知' }
+  const old = finish(sr, sr.saveRoster(owner, trio).snapshot, [missing]).snapshot
+  const kept = finish(sr, old, [placeholder], { detailTime: 30 })
+  assert.equal(kept.retained, true)
+  const extra = { ...srDetail(), id: '8003' }
+  const withMore = finish(sr, kept.snapshot, [placeholder, extra], { detailTime: 40 })
+  assert.equal(withMore.retained, false)
+  extra.panel.push({ key: 'atk', name: '攻击力', unit: 'flat', base: 2, final: 3 })
+  const latest = finish(sr, sr.read(owner).snapshots[0], [missing, extra], { detailTime: 50 })
+  assert.equal(latest.retained, false)
+  assert.equal(sr.read(owner).snapshots[0].detailTime, 50)
+})
+
+test('archive: partial retries preserve a raw substat even when both responses omit level', t => {
+  const { sr } = setup(t)
+  const known = srDetail()
+  known.slots[0].level = null
+  known.slots[0].subs.push({ key: 'sr:924', name: null, raw: '0', unit: null, value: null })
+  const sparse = structuredClone(known)
+  sparse.slots[0].subs[1].raw = '未知'
+  const old = finish(sr, sr.saveRoster(owner, trio).snapshot, [sparse]).snapshot
+  const updated = finish(sr, old, [known], { detailTime: 30 })
+  assert.equal(updated.retained, false)
+  const loss = finish(sr, updated.snapshot, [sparse, { ...srDetail(), id: '8003' }], { detailTime: 40 })
+  assert.equal(loss.retained, true)
+  assert.deepEqual(sr.read(owner).snapshots[0].details, [known])
+})
+
+test('archive: adding a raw roll alongside a numeric roll improves an incomplete partial piece', t => {
+  const { sr } = setup(t)
+  const old = finish(sr, sr.saveRoster(owner, trio).snapshot, [srDetail()]).snapshot
+  const richer = srDetail()
+  richer.slots[0].subs.push({ key: 'sr:924', name: null, raw: '4.2％', unit: null, value: null })
+  const updated = finish(sr, old, [richer], { detailTime: 30 })
+  assert.equal(updated.retained, false)
+  assert.equal(finish(sr, updated.snapshot, batch(), { detailTime: 40 }).retained, true)
+  assert.deepEqual(sr.read(owner).snapshots[0].details, [richer])
+})
+
+test('archive: a partial retry cannot trade known keys or units for other rows, even when counts grow', t => {
+  const { sr } = setup(t)
+  const known = srDetail()
+  known.skills.push({ key: '456', name: '普攻', level: 4 })
+  known.panel.push({ key: 'atk', name: '攻击力', unit: 'flat', base: 2, final: 3 })
+  const old = finish(sr, sr.saveRoster(owner, trio).snapshot, [known]).snapshot
+  const updated = structuredClone(known)
+  updated.skills.reverse()[0].level = 6
+  updated.panel.reverse()[0].base = 0
+  const fresh = sr.saveRoster(owner, { ...trio, syncedAt: 25 }).snapshot
+  const addPerson = row => finish(sr, fresh, [{ ...srDetail(), id: '8003' }, row], { detailTime: 30 })
+  for (const replace of [d => { d.skills[1].key = '999' }, d => { d.panel[1].key = 'def' },
+    d => { d.panel[1].unit = 'percent' }, d => { d.skills[1].key = '456' }]) {
+    const incoming = structuredClone(updated)
+    replace(incoming)
+    assert.equal(addPerson(incoming).retained, true)
+    assert.deepEqual(sr.read(owner).snapshots[0].details, old.details)
+  }
+  assert.equal(addPerson(updated).retained, false, 'order and changed numeric values are not coverage')
+  assert.deepEqual(sr.read(owner).snapshots[0].details[1], updated)
+})
 
 test('archive: incomplete and concurrent', t => {
   const { sr, file } = setup(t)

@@ -451,11 +451,21 @@ test('dual host: roster, check-in and pending verification share the sync lock b
   assert.equal(calls.length, 6)
 })
 
-function dueSchedule(t, service, game) {
+async function pauseRequest(mock, method, start) {
+  const entered = Promise.withResolvers(), wait = Promise.withResolvers()
+  const original = mock[method]
+  mock[method] = () => { entered.resolve(); return wait.promise }
+  const pending = start()
+  await entered.promise
+  mock[method] = original
+  return { pending, wait }
+}
+
+function dueSchedule(t, service, game, overrides = {}) {
   let now = Date.parse('2026-11-18T18:00:00Z')
   t.mock.method(Date, 'now', () => now)
   Object.assign(service.config, { enabled: true, games: { [game]: true }, timezone: 'UTC',
-    windows: [{ start: '18:00', end: '18:01' }], runWhenMissed: false })
+    windows: [{ start: '18:00', end: '18:01' }], runWhenMissed: false, ...overrides })
   const plan = service.scheduler.refresh()
   assert.equal(plan.targetAt.getTime(), now)
   service.scheduler.clearTimer()
@@ -465,17 +475,14 @@ function dueSchedule(t, service, game) {
 test('dual host: a due timer waits for roster release without consuming an attempt or rearming in a loop', async t => {
   const { service, sync, read, mock, calls } = dualSetup(t)
   const advance = dueSchedule(t, service, 'zzz')
-  const entered = Promise.withResolvers(), wait = Promise.withResolvers()
-  mock.starrail = () => { entered.resolve(); return wait.promise }
-  const pending = sync('starrail')
-  await entered.promise
+  const { pending, wait } = await pauseRequest(mock, 'starrail', () => sync('starrail'))
   mock.binding = () => recordReply({ list: [] })
   const fired = service.scheduler.fire()
   assert.deepEqual((await read('starrail')).snapshots, [])
   assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
   assert.equal(service.scheduler.timer, null)
   assert.equal(calls.length, 2)
-  advance(5000)
+  advance(59_999)
   wait.reject(new Error('secret'))
   assert.equal((await pending).error?.code, 'request')
   await fired
@@ -485,14 +492,72 @@ test('dual host: a due timer waits for roster release without consuming an attem
   assert.equal(service.scheduler.getPlan().date, '2026-11-19')
 })
 
+async function fireDuringSync({ service, mock, sync }, advance, elapsed) {
+  const { pending, wait } = await pauseRequest(mock, 'binding', () => sync('starrail'))
+  const fired = service.scheduler.fire()
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+  advance(elapsed)
+  wait.resolve(recordReply({ list: [] }))
+  await pending
+  await fired
+}
+
+const twoWindows = { windows: [{ start: '18:00', end: '18:01' }, { start: '19:00', end: '19:01' }] }
+for (const [when, elapsed, config, reason, target] of [
+  ['at the exclusive end', 60_000, {}, 'passed', '2026-11-19T18:00:00Z'],
+  ['before a later window', 65_000, twoWindows, 'window', '2026-11-18T19:00:00Z'],
+  ['inside a different window', 3_600_000, twoWindows, 'inside', '2026-11-18T19:00:00Z'],
+  ['after a clock rollback', -1, {}, 'window', '2026-11-18T18:00:00Z'],
+]) {
+  test(`dual host: deferred timer replans without an attempt when released ${when}`, async t => {
+    const host = dualSetup(t)
+    const { service, calls } = host
+    const advance = dueSchedule(t, service, 'zzz', config)
+    await fireDuringSync(host, advance, elapsed)
+    assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+    assert.equal(calls.length, 1)
+    const plan = service.scheduler.getPlan()
+    assert.equal(plan.reason, reason)
+    assert.equal(plan.targetAt.getTime(), Date.parse(target))
+  })
+}
+
+test('dual host: release outside the window schedules catch-up; the missed timer can itself wait', async t => {
+  const host = dualSetup(t)
+  const { service, mock, calls } = host
+  const advance = dueSchedule(t, service, 'zzz', { runWhenMissed: true })
+  mock.binding = () => recordReply({ list: [] })
+  await fireDuringSync(host, advance, 65_000)
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+  assert.equal(calls.length, 1)
+  const plan = service.scheduler.getPlan()
+  assert.equal(plan.reason, 'missed')
+  const delay = plan.targetAt.getTime() - Date.now()
+  assert.ok(delay >= 180_000 && delay < 600_000)
+  service.scheduler.clearTimer()
+  advance(delay)
+  await fireDuringSync(host, advance, 5000)
+  await service.runPromise
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, '2026-11-18')
+  assert.equal(calls.length, 3)
+})
+
+test('dual host: a late timer still runs without a roster wait', async t => {
+  const { service, mock, calls } = dualSetup(t)
+  const advance = dueSchedule(t, service, 'zzz')
+  mock.binding = () => recordReply({ list: [] })
+  advance(65_000)
+  await service.scheduler.fire()
+  await service.runPromise
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, '2026-11-18')
+  assert.equal(calls.length, 1)
+})
+
 for (const change of ['next day', 'logout', 'account replacement', 'new settings', 'dispose']) {
   test(`dual host: deferred timer does not run after ${change}`, async t => {
     const { service, sync, mock, calls } = dualSetup(t)
     const advance = dueSchedule(t, service, 'zzz')
-    const entered = Promise.withResolvers(), wait = Promise.withResolvers()
-    mock.binding = () => { entered.resolve(); return wait.promise }
-    const pending = sync('starrail')
-    await entered.promise
+    const { pending, wait } = await pauseRequest(mock, 'binding', () => sync('starrail'))
     const fired = service.scheduler.fire()
     if (change === 'next day') advance(24 * 60 * 60_000)
     if (change === 'logout') await signOut(service)
@@ -1721,6 +1786,26 @@ test('details: logout discards a late batch', async t => {
   assert.equal((await read).error.code, 'account-changed')
 })
 
+test('roster: solving a challenge after the window closes does not consume an attempt', async t => {
+  const { sync, mock, calls, answer, service } = rosterSetup(t)
+  const advance = dueSchedule(t, service, 'genshin')
+  const success = mock.record
+  mock.record = needWidget
+  const { challenge } = await sync()
+  mock.record = success
+  mock.roles = []
+  const fired = service.scheduler.fire()
+  const { pending, wait } = await pauseRequest(mock, 'verify', () => answer(challenge))
+  advance(65_000)
+  wait.resolve(recordReply({ challenge: 'server-only' }))
+  assert.equal((await pending).ok, true)
+  await fired
+  assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+  assert.equal(calls.length, 5)
+  assert.equal(service.scheduler.getPlan().reason, 'passed')
+  assert.equal(service.scheduler.getPlan().date, '2026-11-19')
+})
+
 for (const action of ['solve', 'cancel', 'expire']) {
   test(`roster: a due timer waits through the manual challenge until ${action}`, async t => {
     const { sync, mock, calls, answer, service, snapshots } = rosterSetup(t)
@@ -1737,10 +1822,7 @@ for (const action of ['solve', 'cancel', 'expire']) {
     assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
     assert.equal(service.scheduler.timer, null)
     if (action === 'solve') {
-      const entered = Promise.withResolvers(), wait = Promise.withResolvers()
-      mock.verify = () => { entered.resolve(); return wait.promise }
-      const pending = answer(challenge)
-      await entered.promise
+      const { pending, wait } = await pauseRequest(mock, 'verify', () => answer(challenge))
       assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
       assert.equal(calls.length, 4)
       wait.resolve(recordReply({ challenge: 'server-only' }))

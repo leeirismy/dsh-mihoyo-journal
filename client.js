@@ -4059,7 +4059,7 @@ window.__ModuleLoader__.load({
     }
 
     // A known piece can stay in the catalog without carrying any rolls to compare.
-    const readableRoll = stat => Number.isFinite(stat?.value) || !/^(?:[-–—]+|未解锁|N\/A)?$/i.test(stat?.raw?.trim() ?? '')
+    const readableRoll = stat => Number.isFinite(stat?.value) || /[0-9０-９]/u.test(stat?.raw ?? '')
     const gameComparable = gear => readableRoll(gear?.main) || Boolean(gear?.subs?.some(readableRoll))
 
     // Only this snapshot's normalized detail batch, including a retained batch.
@@ -4302,7 +4302,8 @@ window.__ModuleLoader__.load({
       return h('div', { key: entry, className: `mys-gs-block mys-gear-${theme === 'compact' ? 'line' : 'card'}`, 'data-stars': item.rarity },
         h('div', { className: 'mys-gs-item' }, gameIcon(item), h('div', { className: 'mys-character-info' },
           h('strong', null, item.name ?? '—'), [gameRarity(item), gameLevel(item), ...info].join(' · '))),
-        slot && (comparable ? gameRolls(t, item) : gameHint(t, game, 'gameNoRolls')),
+        slot && (item.main || item.subs?.length > 0) && gameRolls(t, item),
+        slot && !comparable && gameHint(t, game, 'gameNoRolls'),
         comparable && h('div', { className: 'mys-plan-head' }, h(Button, { size: 'sm', 'data-equipped': entry,
           'aria-label': fill(t('gameEntry'), { name, slot }), onClick: () => openTraining(owner.id, item.pos) }, t('gameCompare'))),
         !detail && h('div', { className: 'mys-gear-owner' }, theme !== 'compact' && gameIcon(owner),
