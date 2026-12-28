@@ -5,7 +5,8 @@ import path from 'node:path'
 import test from 'node:test'
 import { RosterArchive } from '../lib/roster-archive.js'
 import { GameArchive } from '../lib/game-archive.js'
-import { srProfile, srHero, srDetail, zzzProfile, zzzHero, zzzDetail } from './fixtures/game-record.mjs'
+import { parseStarRail } from '../lib/starrail-record.js'
+import { srProfile, srHero, srDetail, starRailData, zzzProfile, zzzHero, zzzDetail } from './fixtures/game-record.mjs'
 
 const owner = '900000', other = '900001'
 const roster = { profiles: [srProfile], profile: srProfile, characters: [srHero], syncedAt: 10 }
@@ -96,6 +97,40 @@ test('archive: malformed records, wrong game and added keys are not writable or 
   }
 })
 
+test('archive: upgrading a legacy unreadable main does not freeze subsequent Star Rail updates', t => {
+  const { sr } = setup(t)
+  const data = starRailData()
+  data.avatar_list[0].ornaments[0].main_property.value = '未知'
+  const [fresh] = parseStarRail(data).details
+  const legacy = structuredClone(fresh)
+  legacy.slots[5].subsComplete = true
+  const old = finish(sr, sr.saveRoster(owner, roster).snapshot, [legacy]).snapshot
+  fresh.skills[0].level = 3
+  const next = finish(sr, old, [fresh], { detailTime: 30 })
+  assert.equal(next.retained, false)
+  assert.equal(next.snapshot.detailTime, 30)
+  assert.deepEqual(sr.read(owner).snapshots[0].details, [fresh])
+})
+
+test('archive: inconsistent set or completeness metadata blocks reading and overwriting local data', t => {
+  const { sr, file } = setup(t)
+  const data = starRailData()
+  data.avatar_list[0].ornaments[0].id = 63016
+  const [detail] = parseStarRail(data).details
+  finish(sr, sr.saveRoster(owner, roster).snapshot, [detail])
+  const saved = sr.read(owner)
+  assert.equal(saved.snapshots[0].details[0].slots[5].setId, '301')
+  for (const change of [{ setId: '302' }, { subs: [], subsComplete: true }]) {
+    const corrupt = structuredClone(saved)
+    Object.assign(corrupt.snapshots[0].details[0].slots[5], change)
+    const bytes = JSON.stringify(corrupt)
+    fs.writeFileSync(file, bytes)
+    assert.throws(() => sr.read(owner))
+    assert.equal(sr.saveRoster(owner, roster).unsaved, true)
+    assert.equal(fs.readFileSync(file, 'utf8'), bytes)
+  }
+})
+
 test('archive: first partial batch, full retry and matching IDs after roster refresh', t => {
   const { sr, file } = setup(t)
   const list = sr.saveRoster(owner, duo).snapshot
@@ -124,6 +159,85 @@ test('archive: first partial batch, full retry and matching IDs after roster ref
   assert.equal(finish(sr, fresh.snapshot, [srDetail()]).unsaved, true)
   assert.equal(fs.readFileSync(file, 'utf8'), JSON.stringify(bad))
 })
+
+for (const game of ['starrail', 'zzz']) {
+  test(`archive: ${game} losing a known panel or skill group retains the whole batch and its date`, t => {
+    const { dir } = setup(t), archive = new GameArchive(dir, game)
+    const list = game === 'starrail' ? duo : { ...roster, profiles: [zzzProfile], profile: zzzProfile,
+      characters: [zzzHero, { ...zzzHero, id: '1002' }] }
+    const known = game === 'starrail' ? batch() : [zzzDetail(), zzzDetail('1002')]
+    known[0].panel = [{ key: 'cr', name: '暴击率', unit: 'percent', base: 0, final: 0 }]
+    known[0].skills[0].level = 0
+    const first = finish(archive, archive.saveRoster(owner, list).snapshot, known).snapshot
+    const current = archive.saveRoster(owner, { ...list, syncedAt: 30 }).snapshot
+    for (const degrade of [d => { d.panel = [] }, d => { d.skills = [] }, d => { d.skills[0].level = null }]) {
+      const incoming = structuredClone(known).reverse()
+      incoming[0].skills[0].level = 12
+      degrade(incoming[1])
+      const result = finish(archive, current, incoming, { detailTime: 40 })
+      assert.equal(result.retained, true)
+      assert.deepEqual(result.snapshot, { ...first, syncedAt: 30, previous: true })
+      assert.deepEqual(new GameArchive(dir, game).read(owner).snapshots, [result.snapshot])
+    }
+    const changed = structuredClone(known).reverse()
+    changed[1].skills[0].level = 5
+    changed[1].panel[0].final = 20
+    const fresh = finish(archive, current, changed, { detailTime: 50 })
+    assert.equal(fresh.retained, false)
+    assert.deepEqual(archive.read(owner).snapshots[0].details, changed)
+  })
+}
+
+test('archive: a partial batch may grow without losing a person or mixing old and new details', t => {
+  const { sr, dir } = setup(t)
+  const list = { ...duo, characters: [...duo.characters, { ...srHero, id: '8004' }] }
+  const first = finish(sr, sr.saveRoster(owner, list).snapshot, [srDetail()]).snapshot
+  const latest = sr.saveRoster(owner, { ...list, syncedAt: 30 }).snapshot
+  const incoming = batch().reverse()
+  incoming[1].skills[0].level = 4
+  for (const degrade of [d => { d.id = '8004' }, d => { d.panel = [] }, d => { d.slots[0] = 'unknown' }]) {
+    const bad = structuredClone(incoming)
+    degrade(bad[1])
+    assert.equal(finish(sr, latest, bad, { detailTime: 35 }).retained, true)
+    assert.deepEqual(sr.read(owner).snapshots[0].details, first.details)
+  }
+  const more = finish(sr, latest, incoming, { detailTime: 40 })
+  assert.equal(more.retained, false)
+  assert.deepEqual(new GameArchive(dir, 'starrail').read(owner).snapshots[0],
+    { ...latest, partial: true, previous: false, details: incoming, detailTime: 40 })
+  const late = finish(sr, latest, incoming, { detailTime: 50 })
+  assert.equal(late.unsaved, true)
+  assert.equal(sr.read(owner).snapshots[0].detailTime, 40)
+})
+
+test('archive: filling in an existing partial row also improves coverage', t => {
+  const { sr } = setup(t)
+  const bare = { ...srDetail(), skills: [], panel: [] }
+  const old = finish(sr, sr.saveRoster(owner, duo).snapshot, [bare]).snapshot
+  const next = finish(sr, old, [srDetail()], { detailTime: 30 })
+  assert.equal(next.retained, false)
+  assert.equal(next.snapshot.partial, true)
+  assert.deepEqual(sr.read(owner).snapshots[0].details, [srDetail()])
+})
+
+for (const field of ['subs', 'panel', 'skills']) {
+  test(`archive: partial retries may add readable ${field} but cannot trade them for another character`, t => {
+    const { sr } = setup(t)
+    const list = { ...duo, characters: [...duo.characters, { ...srHero, id: '8004' }] }
+    const sparse = srDetail(), richer = srDetail()
+    if (field === 'subs') richer.slots[0].subs.push(
+      { key: 'atk', name: '攻击力', value: 19, unit: 'flat', raw: '19' },
+      { key: 'spd', name: '速度', value: 2, unit: 'flat', raw: '2' })
+    if (field === 'panel') richer.panel.push({ key: 'atk', name: '攻击力', unit: 'flat', base: 0, final: 10 })
+    if (field === 'skills') richer.skills.push({ key: '456', name: '普攻', level: 0 })
+    const first = finish(sr, sr.saveRoster(owner, list).snapshot, [sparse]).snapshot
+    const improved = finish(sr, first, [richer], { detailTime: 30 })
+    assert.equal(improved.retained, false)
+    const losing = finish(sr, improved.snapshot, [sparse, { ...srDetail(), id: '8003' }], { detailTime: 40 })
+    assert.equal(losing.retained, true)
+    assert.deepEqual(sr.read(owner).snapshots[0], { ...first, details: [richer], detailTime: 30, previous: true })
+  })
+}
 
 test('archive: incomplete and concurrent', t => {
   const { sr, file } = setup(t)

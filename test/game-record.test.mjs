@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { srProfile, srHero, srDetail, starRailData, zzzProfile, zzzHero, zzzListData, zzzDetailData } from './fixtures/game-record.mjs'
-import { display, readGameRecord, validateRecord } from '../lib/game-record.js'
+import { parseDisplayedStat, readGameRecord, recordFailureCode, validateRecord } from '../lib/game-record.js'
 import { parseStarRail, readStarRail } from '../lib/starrail-record.js'
 import { parseZzzDetail, parseZzzList, readZzzDetail, readZzzList } from '../lib/zzz-record.js'
 import { defaultConfig } from '../lib/config.js'
@@ -45,6 +45,14 @@ test('starrail: one bound-profile GET, no extra credentials or upstream fields',
   assert.equal(calls.length, 1)
 })
 
+test('game record: challenge takes precedence over account, privacy and rate failures, not-bound is binding-only', () => {
+  for (const [status, retcode, required, issue] of [
+    [429, -100, true, 'verification'], [200, 10102, true, 'verification'], [429, 10041, false, 'verification'],
+    [429, -100, false, 'login'], [429, 10102, false, 'private'], [429, 0, false, 'rate-limit'],
+    [200, -110, false, 'rate-limit'], [200, -1002, false, null], [200, 1016, false, null], [200, 0, false, null],
+  ]) assert.equal(recordFailureCode(status, retcode, required), issue)
+})
+
 test('starrail: verification, privacy, malformed and transport failures stop once without exposing diagnostics', async t => {
   let response
   const calls = intercept(t, () => response())
@@ -53,6 +61,7 @@ test('starrail: verification, privacy, malformed and transport failures stop onc
     ['private', envelope(10102)], ['login', envelope(-100)], ['rate-limit', envelope(10101)],
     ['rate-limit', envelope(0, {}, { status: 429 })], ['verification', envelope(1034)],
     ['verification', envelope(0, starRailData(), { headers: { 'x-rpc-aigis': 'test-login' } })],
+    ['verification', envelope(-100, { gt_result: { challenge: 'test-login' } }, { status: 429 })],
     ['verification', envelope(0, { ...starRailData(), verify_url: 'https://untrusted.example' })],
     ['verification', envelope(0, { ...starRailData(), gt_result: { challenge: 'test-login' } })],
     ['invalid', envelope('0')], ['invalid', envelope(0, null)], ['invalid', () => new Response('test-login')],
@@ -121,6 +130,17 @@ test('starrail: only pinned item, position and rarity triples identify sets', ()
     assert.equal(piece.setId, set, `${id}, slot ${pos}, rarity ${rarity}`)
     assert.equal(piece.setName, null)
   }
+})
+
+test('starrail: archived set IDs must agree with the item, slot and rarity, but may remain unknown', () => {
+  const [detail] = parseStarRail(starRailData()).details
+  for (const [id, rarity, setId] of [['61011', 5, '102'], ['61011', 4, '101'], ['61012', 5, '101'],
+    ['61351', 5, '135'], ['55001', 4, '101'], ['9871', 5, '101']]) {
+    Object.assign(detail.slots[0], { id, rarity, setId })
+    assert.throws(() => validateRecord('starrail', 'detail', detail), { issue: 'invalid' }, id)
+  }
+  Object.assign(detail.slots[0], { id: '61011', rarity: 5, setId: null })
+  assert.equal(validateRecord('starrail', 'detail', detail), detail)
 })
 
 test('starrail: all 784 ordinary assignments reproduce the independently verified intersection', () => {
@@ -208,6 +228,35 @@ for (const [conflict, duplicate] of [
   assert.deepEqual(gear.subs.map(s => [s.raw, s.unit, s.value]), [
     ['4', null, null], ['0', 'flat', 0], [duplicate.value, null, null], ['4.2％', 'percent', 4.2],
   ])
+})
+
+test('starrail: an active substat sharing the main ID invalidates both raw displays for comparison, not previews', () => {
+  const data = starRailData(), piece = data.avatar_list[0].ornaments[0]
+  const read = () => parseStarRail(data).details[0].slots[5]
+  const fourth = piece.properties[3]
+  Object.assign(fourth, { property_type: '54', value: '3.2%' })
+  const pending = read()
+  assert.equal(pending.main.value, 19.4)
+  assert.equal(pending.subsComplete, true)
+  assert.equal(pending.subs.length, 3)
+  for (const property_name of ['能量恢复效率', '攻击力']) {
+    Object.assign(fourth, { is_preview: false, property_name })
+    const gear = read()
+    assert.deepEqual([gear.main, gear.subs[3]].map(s => [s.raw, s.unit, s.value]), [
+      ['19.4%', null, null], ['3.2%', null, null],
+    ])
+    assert.deepEqual(gear.subs.slice(0, 3).map(s => s.value), [4, 0, 4.2])
+    assert.equal(gear.subsComplete, false)
+  }
+})
+
+test('starrail: an unreadable main cannot authorize zero filling even with four readable substats', () => {
+  const data = starRailData(), piece = data.avatar_list[0].ornaments[0]
+  piece.properties[3].is_preview = false
+  piece.main_property.value = '未解锁'
+  const gear = parseStarRail(data).details[0].slots[5]
+  assert.equal(gear.main.value, null)
+  assert.equal(gear.subsComplete, false)
 })
 
 test('starrail: panel IDs are not equipment rolls, and malformed values stay bounded', () => {
@@ -423,10 +472,60 @@ test('zzz: request failures and wrong or missing agent never yield a savable det
 })
 
 test('game record: a numeric display without a unit cannot default to a flat roll', () => {
-  assert.equal(display('18'), null)
-  assert.equal(display(18, null), null)
-  assert.equal(display('18', 'flat'), 18)
-  assert.equal(display('18%', 'percent'), 18)
+  assert.equal(parseDisplayedStat('18'), null)
+  assert.equal(parseDisplayedStat(18, null), null)
+  assert.equal(parseDisplayedStat('18', 'flat'), 18)
+  assert.equal(parseDisplayedStat('18%', 'percent'), 18)
+})
+
+for (const game of ['starrail', 'zzz']) {
+  test(`${game}: a complete archive claim requires readable, distinct main and active rolls`, () => {
+    const data = starRailData()
+    data.avatar_list[0].ornaments[0].properties[3].is_preview = false
+    const detail = game === 'starrail' ? parseStarRail(data).details[0] : parseZzzDetail(zzzDetailData(), 1001)
+    assert.equal(detail.slots[5].subsComplete, true)
+    for (const mutate of [
+      g => { g.main = null }, g => { g.main.value = null }, g => { g.subs = [] },
+      g => { g.subs.length = 2 }, g => { g.subs.pop(); g.level = 3 },
+      g => { g.subs[0] = { ...g.subs[1] } }, g => { g.subs[0] = { ...g.main } },
+      g => { Object.assign(g.subs[0], { value: null, unit: null }) },
+      g => { g.subs[0].raw = '未解锁' }, g => { g.main.raw = null },
+    ]) {
+      const record = structuredClone(detail)
+      mutate(record.slots[5])
+      assert.throws(() => validateRecord(game, 'detail', record), { issue: 'invalid' }, String(mutate))
+    }
+    const gear = detail.slots[5]
+    Object.assign(gear.main, { value: null, unit: null, raw: '未解锁' })
+    // Older Star Rail imports could flag readable subs as complete despite an unknown main.
+    if (game === 'starrail') assert.equal(validateRecord(game, 'detail', detail), detail)
+    else assert.throws(() => validateRecord(game, 'detail', detail), { issue: 'invalid' })
+    gear.subsComplete = false
+    assert.equal(validateRecord(game, 'detail', detail), detail)
+  })
+}
+
+test('starrail: partial archives cannot supply comparable values for a main/sub conflict', () => {
+  const detail = srDetail(), gear = detail.slots[0]
+  assert.equal(gear.subsComplete, false)
+  gear.subs[0] = { ...gear.main }
+  assert.throws(() => validateRecord('starrail', 'detail', detail), { issue: 'invalid' })
+  for (const roll of [gear.main, gear.subs[0]]) Object.assign(roll, { value: null, unit: null })
+  assert.equal(validateRecord('starrail', 'detail', detail), detail)
+})
+
+test('starrail: only a five-star piece before +3 can retain a complete three-roll archive claim', () => {
+  const [detail] = parseStarRail(starRailData()).details
+  const gear = detail.slots[5]
+  assert.equal(gear.subsComplete, true)
+  for (const level of [0, 1, 2]) {
+    gear.level = level
+    assert.equal(validateRecord('starrail', 'detail', detail), detail)
+  }
+  for (const [level, rarity] of [[null, 5], [3, 5], [0, 4], [0, null]]) {
+    Object.assign(gear, { level, rarity })
+    assert.throws(() => validateRecord('starrail', 'detail', detail), { issue: 'invalid' })
+  }
 })
 
 test('game record: only normalized, bounded records survive the archive boundary', () => {

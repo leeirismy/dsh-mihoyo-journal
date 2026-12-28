@@ -957,6 +957,29 @@ test('dual compare: choices follow roster order, not gear IDs, names or stale de
   assert.equal(choose().length, 0)
 })
 
+test('dual compare: a slot ID alone is neither a baseline nor a candidate; raw rolls and zero still count', () => {
+  const { gameChoices } = harness()
+  const snapshot = dualWardrobe('starrail'), [other, target] = snapshot.details
+  const choices = () => Array.from(gameChoices(snapshot, target.id, 6), c => c.ownerId)
+  const shell = { id: '63016', pos: 6, main: null, subs: [], subsComplete: false }
+  target.slots[5] = shell
+  assert.deepEqual(choices(), [])
+  target.slots[5] = null
+  assert.deepEqual(choices(), [other.id])
+  other.slots[5] = shell
+  assert.deepEqual(choices(), [])
+  const empty = { key: 'atk', name: '攻击力', value: null, unit: null, raw: null }
+  other.slots[5] = { ...shell, main: empty, subs: [empty] }
+  assert.deepEqual(choices(), [])
+  for (const raw of [' — ', '--', '未解锁', 'N/A']) {
+    other.slots[5] = { ...shell, main: { ...empty, raw } }
+    assert.deepEqual(choices(), [], raw)
+  }
+  other.slots[5] = { ...shell, subs: [{ ...empty, raw: '4.2％' }] }
+  target.slots[5] = { ...shell, main: { ...empty, value: 0, unit: 'flat' } }
+  assert.deepEqual(choices(), [other.id])
+})
+
 test('dual compare: sixth slot and sets', () => {
   const { setDiff } = harness()
   const gear = (setId, pos) => ({ ...zzzDetail().slots[5], pos, setId })
@@ -1032,6 +1055,22 @@ test('dual compare: units and gaps', () => {
   }
 })
 
+test('dual compare: legacy Star Rail completeness with an unknown main never fills missing substats with zero', () => {
+  const { statDiff } = harness()
+  const piece = srDetail().slots[0], [crit] = piece.subs
+  const speed = { key: 'spd', name: '速度', unit: 'flat', value: 2, raw: '2' }
+  const atk = { key: 'atk', name: '攻击力', unit: 'flat', value: 19, raw: '19' }
+  const known = { ...piece, subs: [crit, speed, atk], subsComplete: true }
+  const legacy = { ...known, main: { ...piece.main, value: null, unit: null },
+    subs: [{ ...crit, value: 6.4, raw: '6.4%' }, speed, { key: 'def', name: '防御力', unit: 'flat', value: 16, raw: '16' }] }
+  for (const [a, b, delta] of [[known, legacy, 3.2], [legacy, known, -3.2]]) {
+    const rows = statDiff(a, b).subs
+    assert.deepEqual(Array.from(rows, row => row.delta), [delta, 0, null, null])
+    assert.equal(rows[2].after, null)
+    assert.equal(rows[3].before, null)
+  }
+})
+
 test('dual compare: mismatched or conflicting substats cannot manufacture zero-based gains', () => {
   const { statDiff } = harness()
   const gear = zzzDetail().slots[5]
@@ -1081,6 +1120,32 @@ test('dual nav: the selected game alone restores locally, survives page and them
     assert.ok(text(render()).includes(rank))
   }
   assert.deepEqual(writes(h), ['starrail', 'zzz'].map(game => ({ path: `/api/mys/${game}/snapshots`, method: 'POST', body: { action: 'read', accountRevision: rev1 } })))
+})
+
+test('dual nav: overview metrics open the matching tab; only gallery portraits are buttons', async () => {
+  for (const [game, heroes, weapons, gear] of [['starrail', '角色', '光锥', '遗器'], ['zzz', '代理人', '音擎', '驱动盘']]) {
+    const status = { ...fixture(), appearance: editable('starlight') }
+    const { main, render, click, h } = await openDual(game, [dualRead(game, dualSnapshot(game))], status)
+    const icon = node => nodes(node).find(n => n.type === 'path')?.props.d
+    const preview = part(render(), 'mys-roster-preview')
+    assert.equal(part(preview, 'mys-character').type, 'div')
+    assert.ok(part(preview, 'mys-portrait-caption'))
+    for (const label of [heroes, weapons, gear]) {
+      const metric = nodes(part(render(), 'mys-profile-stats')).find(n => n.type === 'button' && text(n).includes(label))
+      assert.ok(icon(metric))
+      assert.equal(icon(metric), icon(tab(main(), label)))
+      metric.props.onClick()
+      assert.equal(tab(main(), label).props['aria-pressed'], true)
+      if (label === heroes) {
+        const card = part(render(), 'mys-character')
+        assert.equal(card.type, 'button')
+        assert.ok(part(card, 'mys-portrait-caption'))
+        card.props.onClick(); assert.ok(part(render(), 'mys-game-back'))
+      }
+      click('概览')
+    }
+    assert.deepEqual(syncSteps(h), ['read'])
+  }
 })
 
 test('dual nav: an old local read cannot populate a remount; list-only gear remains unknown in English', async () => {
@@ -1259,6 +1324,22 @@ test('dual integration: sync, reopen, compare ZZZ slot 6 drive discs', async t =
   compareDiscs(view)
   assert.deepEqual(syncSteps(view.h), ['read'])
   assert.equal(outbound.callCount(), outboundAfterFinish)
+})
+
+test('dual integration: a refusal at grant expiry stops the click without renewing the list or saving', async t => {
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const { open, outbound } = dualIntegration(t, 'zzz', path => {
+    if (path.endsWith('/avatar/basic')) return Response.json({ retcode: 0, data: zzzListData() })
+    assert.ok(path.endsWith('/avatar/info'))
+    now += 30 * 60_000
+    return new Response(null, { status: 429 })
+  })
+  const { click, h, render } = await open()
+  await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details'])
+  assert.equal(outbound.callCount(), 3)
+  assert.match(text(render()), /频繁/)
 })
 
 test('dual integration: logout elsewhere immediately hides a comparison even if the status read stalls then rejects', async t => {
@@ -1693,6 +1774,29 @@ test('dual view: English details, slot labels, candidate deltas and tiers follow
   }
 })
 
+test('dual view: gear without rolls stays in the catalog and details but offers an update, not a comparison', async () => {
+  const snapshot = dualWardrobe('zzz'), [second, first] = snapshot.details
+  first.slots.fill(null)
+  first.slots[5] = { id: '999', name: '简版盘', pos: 6, main: null, subs: [], subsComplete: false }
+  second.slots[5].main = null // readable substat alone is enough
+  const { render, click, find, h } = await openDual('zzz', [dualRead('zzz', snapshot)])
+  click('驱动盘')
+  for (const page of ['mys-gs-grid', 'mys-equipped']) {
+    if (page === 'mys-equipped') click('装备者：角色甲')
+    assert.match(text(part(render(), page)), /简版盘.*更新详情/)
+    assert.equal(find('对比：角色甲 · 6 号盘'), undefined)
+  }
+  click('培养')
+  assert.equal(find('选择代理人：角色乙').props['aria-pressed'], true)
+  assert.equal(find('6 号盘').props['aria-pressed'], true)
+  assert.equal(find('选择候选：角色甲'), undefined)
+  assert.match(text(part(render(), 'mys-optimization')), /更新详情/)
+  click('选择代理人：角色甲'); click('6 号盘')
+  assert.equal(part(render(), 'mys-art-body'), undefined)
+  assert.match(text(part(render(), 'mys-optimization')), /词条.*更新详情/)
+  assert.deepEqual(syncSteps(h), ['read'])
+})
+
 test('dual view: missing row, unknown slot and confirmed empty are three different states', async () => {
   const snapshot = dualSnapshot('zzz')
   snapshot.details.pop(); snapshot.partial = true
@@ -1775,9 +1879,7 @@ test('dual sync: cold, stop and late — lock the game across tabs, do not resta
   assert.ok(early.props.disabled)
   await early.props.onClick()
   local.resolve(dualRead('zzz')); await settle()
-  gamePicker(h, main).trigger.props.onClick()
-  const other = gamePicker(h, main).choices[2].props.onClick
-  gamePicker(h, main).trigger.props.onClick()
+  const other = captureGameSwitch(h, main, '崩坏：星穹铁道')
   const start = find('更新详情').props.onClick
   const active = start(), duplicate = start()
   assert.deepEqual(syncSteps(h), ['read', 'characters'])
@@ -2073,6 +2175,41 @@ function captureGameSwitch(h, main, label) {
   return select
 }
 
+test('journal nav: stop a Genshin list sync or refresh without letting a late roster or challenge change the next run', async () => {
+  const cold = deferred(), refresh = deferred(), current = deferred()
+  const replies = [cold.promise, gsList, refresh.promise, current.promise, { ok: true, cancelled: true }]
+  const { h, main, render, click, find } = gameView(() => replies.shift())
+  const switchGame = captureGameSwitch(h, main, '绝区零')
+  const first = click('同步角色')
+  switchGame()
+  assert.equal(tabLabel(gamePicker(h, main).trigger), '原神')
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  assert.match(text(render()), /同步中/)
+  assert.ok(find('停止'), 'first list sync must be stoppable')
+  click('停止')
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  assert.match(text(render()), /已停止/)
+  await click('同步角色')
+  click('更新'); const second = click('更新角色')
+  click('角色')
+  cold.resolve({ ...gsList, characters: [{ id: '3', name: '旧名录' }] }); await first
+  assert.match(text(render()), /同步中.*琴/)
+  assert.doesNotMatch(text(render()), /旧名录/)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  const oldStop = find('停止').props.onClick
+  oldStop(); assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  click('更新'); const third = click('更新角色')
+  oldStop()
+  refresh.resolve({ ...gsList, challenge: { version: 'gt3', expiresAt: Date.now() + 60000, challengeId: rev3 } }); await second
+  assert.deepEqual(syncSteps(h), ['characters', 'characters', 'characters', 'characters', 'cancel'])
+  assert.equal(h.requests.at(-1).body.challengeId, rev3)
+  assert.equal(nodes(render()).some(n => n.type?.name === 'CaptchaFrame'), false)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  current.resolve({ ...gsList, characters: [{ id: '4', name: '新名录' }] }); await third
+  assert.match(text(render()), /新名录/)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+})
+
 test('journal nav: Genshin renewal and details lock immediately; old stops or late results cannot release a newer lock', async () => {
   const first = deferred(), second = deferred(), replies = [first.promise, gsList, second.promise]
   const { h, main, click, find, render } = gameView(() => replies.shift())
@@ -2097,6 +2234,38 @@ test('journal nav: Genshin renewal and details lock immediately; old stops or la
   second.resolve(batch('1', true)); await details
   assert.deepEqual(syncSteps(h), ['characters', 'characters', 'details'])
   assert.equal(tabLabel(gamePicker(h, main).trigger), '绝区零')
+})
+
+test('journal nav: Genshin final confirmation cannot be stopped even from the previous detail button', async () => {
+  const details = deferred(), save = deferred(), replies = [gsList, details.promise, save.promise]
+  const { h, main, render, click, find } = gameView(() => replies.shift())
+  const update = click('更新详情'); await settle()
+  const stop = find('停止').props.onClick
+  details.resolve(batch('1', true)); await settle()
+  stop()
+  assert.equal(find('停止'), undefined)
+  assert.match(text(render()), /正在保存详情/)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  save.resolve(finished); await update
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  click('武器'); assert.match(text(render()), /试作斩岩/)
+  assert.deepEqual(syncSteps(h), ['characters', 'details', 'finish'])
+})
+
+test('journal nav: a late Genshin verification error cannot replace the next list challenge', async () => {
+  const challenge = challengeId => ({ ...gsList, challenge: { version: 'gt3', expiresAt: Date.now() + 60000, challengeId } })
+  const replies = [challenge(rev2), { ok: true, cancelled: true }, challenge(rev3), gsList]
+  const { h, main, render, click } = gameView(() => replies.shift())
+  const widget = () => nodes(render()).find(n => n.type?.name === 'CaptchaFrame')
+  await click('同步角色')
+  const old = widget()
+  await click('取消验证'); await click('同步角色')
+  old.props.onError(); await old.props.onResult(rev2, {})
+  assert.equal(widget()?.props.challenge.challengeId, rev3)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  await widget().props.onResult(rev3, {})
+  assert.deepEqual(syncSteps(h), ['characters', 'cancel', 'characters', 'solve'])
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
 })
 
 test('journal nav: Genshin verification owns the lock through cancellation, including stale game switches and proofs', async () => {

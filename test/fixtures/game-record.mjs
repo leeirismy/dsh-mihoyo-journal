@@ -51,7 +51,7 @@ export function srDetail() {
     weapon: { id: '21234', name: '流光', level: 75, rarity: 4, refinement: 3, icon: null },
     slots: [{ pos: 1, id: '9871', name: '日光', icon: null, level: 0, rarity: 5, setId: null, setName: null,
       main: { key: 'hp', name: '生命值', unit: 'flat', value: 120, raw: '120' },
-      subs: [{ key: 'cr', name: '暴击率', unit: 'percent', value: 3.2, raw: '3.2%' }], subsComplete: true },
+      subs: [{ key: 'cr', name: '暴击率', unit: 'percent', value: 3.2, raw: '3.2%' }], subsComplete: false },
     null, 'unknown', 'unknown', 'unknown', 'unknown'] }
 }
 

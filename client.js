@@ -1280,7 +1280,7 @@ window.__ModuleLoader__.load({
       taskPanelTitle: APP_NAME,
       dateLocale: 'zh-CN', welcomeBack: '欢迎回来，', welcome: '欢迎，旅行者', viewRecord: '查看记录',
       gameToday: '今日游戏记录', lastBatch: '最近一轮', noBatch: '暂无记录', batchTime: '最近一轮开始时间',
-      checkinTab: '签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…',
+      checkinTab: '签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…', rosterStopped: '已停止同步角色。',
       switchGame: '切换游戏', checkinManagement: '签到管理', starrailTab: '崩坏：星穹铁道', zzzTab: '绝区零',
       srOverview: '概览', srCharacters: '角色', srCones: '光锥', srRelics: '遗器', srTraining: '培养',
       zzOverview: '概览', zzAgents: '代理人', zzEngines: '音擎', zzDiscs: '驱动盘', zzTraining: '培养',
@@ -1292,6 +1292,7 @@ window.__ModuleLoader__.load({
       gameSearch: '搜索{kind}', gameViewHero: '查看{kind}：{name}', gamePickHero: '选择{kind}：{name}', gameHeroes: '选择{kind}',
       srPerson: '角色', zzPerson: '代理人', zzSwitchHero: '切换代理人', zzClosePicker: '关闭选人',
       gameNoPeople: '暂无已同步的{kind}。', gameNoDetail: '未同步该{kind}的详情。', gameNoSlot: '未提供该部位的穿戴信息。',
+      gameNoRolls: '缺少可供对比的装备词条。',
       gameCompare: '对比', gameEntry: '对比：{name} · {slot}', gameBack: '返回{kind}', gameHeroBack: '返回{kind}详情',
       gameSetId: '套装 #{id}', gameSetChange: '套装变化', gameSetUnknown: '无法确认套装变化', gameSetNone: '没有达到套装件数档位',
       gameLost: '失去', gameGained: '新增', gameKept: '保留', gameNone: '该位置没有其他已同步装备',
@@ -1671,7 +1672,7 @@ window.__ModuleLoader__.load({
       taskPanelTitle: APP_NAME,
       dateLocale: 'en-US', welcomeBack: 'Welcome back, ', welcome: 'Welcome, Traveler', viewRecord: 'View records',
       gameToday: 'Games recorded today', lastBatch: 'Last run', noBatch: 'No record', batchTime: 'Last run started',
-      checkinTab: 'Check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…',
+      checkinTab: 'Check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…', rosterStopped: 'Stopped syncing characters.',
       switchGame: 'Switch game', checkinManagement: 'Manage check-in', starrailTab: 'Honkai: Star Rail', zzzTab: 'Zenless Zone Zero',
       srOverview: 'Overview', srCharacters: 'Characters', srCones: 'Light Cones', srRelics: 'Relics', srTraining: 'Training',
       zzOverview: 'Overview', zzAgents: 'Agents', zzEngines: 'W-Engines', zzDiscs: 'Drive Discs', zzTraining: 'Training',
@@ -1683,6 +1684,7 @@ window.__ModuleLoader__.load({
       gameSearch: 'Search {kind}', gameViewHero: 'View {kind}: {name}', gamePickHero: 'Choose {kind}: {name}', gameHeroes: 'Choose {kind}',
       srPerson: 'character', zzPerson: 'agent', zzSwitchHero: 'Switch agent', zzClosePicker: 'Close agent picker',
       gameNoPeople: 'No {kind} synced yet.', gameNoDetail: 'No details synced for this {kind}.', gameNoSlot: 'Equipment in this slot was not reported.',
+      gameNoRolls: 'No equipment stat values are available for comparison.',
       gameCompare: 'Compare', gameEntry: 'Compare: {name} · {slot}', gameBack: 'Back to {kind}', gameHeroBack: 'Back to {kind} details',
       gameSetId: 'Set #{id}', gameSetChange: 'Set changes', gameSetUnknown: 'Cannot confirm set changes', gameSetNone: 'No set thresholds reached',
       gameLost: 'Lost', gameGained: 'Gained', gameKept: 'Kept', gameNone: 'No other synced equipment in this slot',
@@ -2825,14 +2827,15 @@ window.__ModuleLoader__.load({
       details.firstElementChild?.focus()
     }
 
-    const gsPages = ['gsOverview', 'gsCharacters', 'gsWeapons', 'gsArtifacts', 'gsTraining', 'gsWishes']
+    // Roles select the icon and destination; declaration order only controls tab order.
     const journalPages = {
-      checkin: ['checkin'], genshin: gsPages,
-      starrail: ['srOverview', 'srCharacters', 'srCones', 'srRelics', 'srTraining'],
-      zzz: ['zzOverview', 'zzAgents', 'zzEngines', 'zzDiscs', 'zzTraining'],
+      checkin: { overview: 'checkin' },
+      genshin: { overview: 'gsOverview', heroes: 'gsCharacters', weapons: 'gsWeapons', gear: 'gsArtifacts', training: 'gsTraining', wishes: 'gsWishes' },
+      starrail: { overview: 'srOverview', heroes: 'srCharacters', weapons: 'srCones', gear: 'srRelics', training: 'srTraining' },
+      zzz: { overview: 'zzOverview', heroes: 'zzAgents', weapons: 'zzEngines', gear: 'zzDiscs', training: 'zzTraining' },
     }
     const journalGames = Object.keys(journalPages)
-    const gameForPage = page => journalGames.find(game => journalPages[game].includes(page))
+    const gameForPage = page => journalGames.find(game => Object.values(journalPages[game]).includes(page))
     const journalLabel = (t, game) => t(game === 'genshin' ? 'rosterTab' : `${game}Tab`)
     const gsElements = ['Pyro', 'Hydro', 'Anemo', 'Electro', 'Dendro', 'Cryo', 'Geo']
     const gsLevels = [['90', 'Lv. 90+'], ['80', 'Lv. 80–89'], ['60', 'Lv. 60–79'], ['1', 'Lv. 1–59']]
@@ -2844,12 +2847,12 @@ window.__ModuleLoader__.load({
       clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
       star: 'M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1Z',
       down: 'M6 9l6 6 6-6', selected: 'M4 12l5 5L20 6',
-      gsOverview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
-      gsCharacters: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0',
-      gsWeapons: 'M8 13 17 4l4-1-1 4-9 9M5 12l7 7m-4-3-5 5m-1-2 3 3',
-      gsArtifacts: 'M12 8C7 0 3 11 9 12c-8 4 1 10 3 4 3 7 11 0 3-4 7 0 3-12-3-4ZM9 6q3-8 6 0M12 11l1 1-1 1-1-1Z',
-      gsTraining: 'M12 22V11Q12 4 21 4q0 9-9 9M12 17Q3 17 3 9q9 0 9 8M7 2v5M4.5 4.5h5',
-      gsWishes: 'M10 4Q9 13 2 14q7 1 8 8 1-7 8-8-7-1-8-10ZM18 2l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z',
+      overview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+      heroes: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0',
+      weapons: 'M8 13 17 4l4-1-1 4-9 9M5 12l7 7m-4-3-5 5m-1-2 3 3',
+      gear: 'M12 8C7 0 3 11 9 12c-8 4 1 10 3 4 3 7 11 0 3-4 7 0 3-12-3-4ZM9 6q3-8 6 0M12 11l1 1-1 1-1-1Z',
+      training: 'M12 22V11Q12 4 21 4q0 9-9 9M12 17Q3 17 3 9q9 0 9 8M7 2v5M4.5 4.5h5',
+      wishes: 'M10 4Q9 13 2 14q7 1 8 8 1-7 8-8-7-1-8-10ZM18 2l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z',
     }
     function navIcon(name, size = 20) {
       return h('svg', { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6,
@@ -2912,30 +2915,39 @@ window.__ModuleLoader__.load({
           } }, icon(current), label, navIcon('down', 16)),
         openAt && h('div', { className: 'mys-game-menu', role: 'menu', 'aria-label': t('switchGame'), onKeyDown: menuKey },
           journalGames.map(id => h('button', { type: 'button', key: id, 'data-game': id, role: 'menuitemradio', 'aria-checked': id === current,
-            onClick: () => { close(); change(journalPages[id][0]) } },
+            onClick: () => { close(); change(journalPages[id].overview) } },
           icon(id), journalLabel(t, id), id === current ? navIcon('selected', 17) : null))))
     }
     function journalNav(t, activePage, change, locked) {
       const game = gameForPage(activePage), pages = journalPages[game], label = journalLabel(t, game)
-      return h('nav', { className: 'mys-journal-nav', 'data-pages': pages.length, 'aria-label': t('taskPanelTitle') },
+      const roles = Object.keys(pages)
+      return h('nav', { className: 'mys-journal-nav', 'data-pages': roles.length, 'aria-label': t('taskPanelTitle') },
         h(GamePicker, { t, current: game, change, locked }),
         game === 'checkin' ? h('span', { className: 'mys-checkin-label' }, t('checkinManagement')) :
-          h('div', { className: 'mys-gs-nav', style: { '--mys-pages': pages.length }, role: 'group', 'aria-label': label }, pages.map((key, index) => {
+          h('div', { className: 'mys-gs-nav', style: { '--mys-pages': roles.length }, role: 'group', 'aria-label': label }, roles.map((role, index) => {
+            const key = pages[role]
             const title = `${label} · ${t(key)}`
             return h('button', { type: 'button', key, title, 'aria-label': title, 'aria-pressed': activePage === key, onClick: () => change(key),
               onKeyDown: e => {
-                const next = navIndex(e.key, index, pages.length)
+                const next = navIndex(e.key, index, roles.length)
                 if (next === null) return
                 e.preventDefault()
                 e.currentTarget.parentElement.children[next].focus()
-                change(pages[next])
-              } }, navIcon(gsPages[index]), t(key))
+                change(pages[roles[next]])
+              } }, navIcon(role), t(key))
           })))
     }
 
     function gameSelect(label, value, options, update) {
       return h('select', { className: 'mys-input', 'aria-label': label, value, onChange: e => update(e.target.value) },
         options.map(([id, name]) => h('option', { key: id, value: id }, name)))
+    }
+
+    function portraitFrame(hero, theme, caption, badge) {
+      // Preserve even failed image nodes when switching between framed and flat layouts.
+      const frame = theme === 'furina' ? 'mys-arch' : theme === 'breeze' ? 'mys-plate' : 'mys-portrait-flat'
+      return h(React.Fragment, null, h('span', { className: frame }, gameIcon(hero), badge),
+        theme === 'starlight' ? h('span', { className: 'mys-portrait-caption' }, caption) : caption)
     }
 
     function characterCard(t, hero, theme, open, preview = false) {
@@ -2948,19 +2960,15 @@ window.__ModuleLoader__.load({
       const caption = h('span', { className: 'mys-character-info' }, h('strong', null, hero.name, theme !== 'breeze' && !miniature && element),
         miniature ? h('span', null, line([stats[0], stats[2]])) : theme === 'compact' ? h('span', { className: 'mys-inline-stats' }, line(stats)) :
           h(React.Fragment, null, h('span', null, line(stats.slice(0, 2))), h('span', null, line(stats.slice(2)))))
-      // Preserve even failed image nodes when switching between framed and flat layouts.
-      const frame = theme === 'furina' ? 'mys-arch' : theme === 'breeze' ? 'mys-plate' : 'mys-portrait-flat'
-      const portrait = h('span', { className: frame }, gameIcon(hero), (theme === 'breeze' || miniature) && element)
       return h('button', { key: hero.id, type: 'button', className: 'mys-character', 'data-stars': hero.rarity,
-        'data-element': hero.element, onClick: () => open(hero.id) }, portrait,
-        theme === 'starlight' ? h('span', { className: 'mys-portrait-caption' }, caption) : caption)
+        'data-element': hero.element, onClick: () => open(hero.id) }, portraitFrame(hero, theme, caption, (theme === 'breeze' || miniature) && element))
     }
 
     const detailAction = snapshot => snapshot.more ? 'gsContinue' : 'gsUpdateDetails'
 
-    function updateControls(t, menu, snapshot, disabled, busy, sync, loadDetails, stopDetails) {
-      if (busy === 'details' || busy === 'renew') return h(Button, { onClick: stopDetails }, t('gsStop'))
-      if (!snapshot || busy === 'sync') return h(Button, { variant: 'primary', onClick: sync, disabled }, t(busy === 'sync' ? 'rosterBusy' : 'rosterSync'))
+    function updateControls(t, menu, snapshot, disabled, busy, sync, loadDetails, stopSync) {
+      if (busy === 'sync' || busy === 'details' || busy === 'renew') return h(Button, { onClick: stopSync }, t('gsStop'))
+      if (!snapshot) return h(Button, { variant: 'primary', onClick: sync, disabled }, t('rosterSync'))
       const { openAt, setOpenAt, trigger, picker, close, menuKey } = menu
       const open = last => setOpenAt(last ? '[role=menuitem]:last-child' : '[role=menuitem]:first-child')
       const action = (key, run) => h(Button, { role: 'menuitem', disabled, onClick: () => { close(); return run() } }, t(key))
@@ -2984,9 +2992,9 @@ window.__ModuleLoader__.load({
         type: 'button', 'aria-label': `${t(key)} · ${value}`, onClick } : null,
       h('span', null, navIcon(icon, 16), t(key)), h('strong', null, value ?? '—'))
       return h(React.Fragment, null,
-        h('div', { className: 'mys-profile-stats' }, count('gsCharacters', 'gsOwned', characters.length, () => drill({})),
-          count('gsWeapons', 'gsKnownWeapons', weapons || null),
-          count('gsArtifacts', 'gsKnownArtifacts', artifacts.length ? artifacts.reduce((a, b) => a + b, 0) : null)),
+        h('div', { className: 'mys-profile-stats' }, count('heroes', 'gsOwned', characters.length, () => drill({})),
+          count('weapons', 'gsKnownWeapons', weapons || null),
+          count('gear', 'gsKnownArtifacts', artifacts.length ? artifacts.reduce((a, b) => a + b, 0) : null)),
         missing > 0 && h('span', null, fill(t('gsUnreported'), { n: missing })))
     }
 
@@ -4050,15 +4058,19 @@ window.__ModuleLoader__.load({
           clearing ? h(Button, { size: 'sm', onClick: () => setClearing(false) }, t('wishCancel')) : null)))
     }
 
+    // A known piece can stay in the catalog without carrying any rolls to compare.
+    const readableRoll = stat => Number.isFinite(stat?.value) || !/^(?:[-–—]+|未解锁|N\/A)?$/i.test(stat?.raw?.trim() ?? '')
+    const gameComparable = gear => readableRoll(gear?.main) || Boolean(gear?.subs?.some(readableRoll))
+
     // Only this snapshot's normalized detail batch, including a retained batch.
     function gameChoices({ characters, details }, heroId, pos) {
       if (!Number.isInteger(pos) || pos < 1 || pos > 6 || !characters.some(hero => hero.id === heroId)) return []
       const slots = new Map(details.map(row => [row.id, row.slots[pos - 1]]))
       const current = slots.get(heroId)
-      if (current !== null && current?.pos !== pos) return []
+      if (current !== null && (current?.pos !== pos || !gameComparable(current))) return []
       return characters.flatMap(({ id }) => {
         const gear = slots.get(id)
-        return id !== heroId && gear?.pos === pos ? [{ ownerId: id, gear }] : []
+        return id !== heroId && gear?.pos === pos && gameComparable(gear) ? [{ ownerId: id, gear }] : []
       })
     }
 
@@ -4078,7 +4090,7 @@ window.__ModuleLoader__.load({
         const [digits, exponent = 0] = String(n).split('e')
         return Math.max(0, (digits.split('.')[1]?.length ?? 0) - exponent)
       }
-      const valid = stat => (stat.unit === 'flat' || stat.unit === 'percent') && Number.isFinite(stat.value)
+      const valid = stat => (stat?.unit === 'flat' || stat?.unit === 'percent') && Number.isFinite(stat.value)
       function row(a, b, fillZero = false, conflict = false) {
         const key = a?.key ?? b?.key ?? null
         const unit = a && b && a.unit !== b.unit ? null : (a ?? b)?.unit ?? null
@@ -4092,7 +4104,9 @@ window.__ModuleLoader__.load({
       const pairs = gameSubPairs(current, candidate)
       const stats = pairs.map(([a, b]) => a ?? b)
       const duplicates = stats.map((stat, i) => stats.some((other, j) => i !== j && sameGameStat(stat, other)))
-      const complete = current?.subsComplete && candidate?.subsComplete && !duplicates.includes(true)
+      // Older snapshots could claim complete substats even with an unknown main.
+      const complete = current?.subsComplete && candidate?.subsComplete && valid(current.main) && valid(candidate.main)
+        && !duplicates.includes(true)
         && pairs.every(([a, b]) => (!a || valid(a)) && (!b || valid(b)))
       // Opposing unmatched units (including PEN vs PEN Ratio) aren't absent stats.
       const family = stat => stat.key === 'penRatio' ? 'pen' : stat.key
@@ -4146,11 +4160,11 @@ window.__ModuleLoader__.load({
       // An explicit empty slot counts as zero. Unknown slots and missing rows do not.
       const known = items => items.filter(item => item && item !== 'unknown').length ||
         (details.length === characters.length && items.every(item => item !== undefined && item !== 'unknown') ? 0 : '—')
-      const metric = (index, value) => h('button', { type: 'button', onClick: () => changePage(pages[index]) },
-        h('span', null, navIcon(gsPages[index], 16), fill(t(index === 1 ? 'gameSynced' : 'gameKnown'), { kind: t(pages[index]) })),
+      const metric = (role, value) => h('button', { type: 'button', onClick: () => changePage(pages[role]) },
+        h('span', null, navIcon(role, 16), fill(t(role === 'heroes' ? 'gameSynced' : 'gameKnown'), { kind: t(pages[role]) })),
         h('strong', null, value))
-      return h('div', { className: 'mys-profile-stats' }, metric(1, characters.length), metric(2, known(details.map(d => d.weapon))),
-        metric(3, known(details.flatMap(d => d.slots))))
+      return h('div', { className: 'mys-profile-stats' }, metric('heroes', characters.length), metric('weapons', known(details.map(d => d.weapon))),
+        metric('gear', known(details.flatMap(d => d.slots))))
     }
 
     function gameRecord(t, snapshot) {
@@ -4169,11 +4183,11 @@ window.__ModuleLoader__.load({
       const root = useRef(null), live = useRef(null), focus = useRef(null), dialog = useRef(null)
       const view = state.snapshot === snapshot ? state : { snapshot }
       const { origin, hero, filters = {} } = view
-      const choosing = page === pages[4] && view.choosing
+      const choosing = page === pages.training && view.choosing
       React.useLayoutEffect(() => {
         if (state.snapshot !== snapshot) setState({ snapshot })
-        else if (page !== pages[4] && (origin || view.selection || view.choosing || (hero && page !== pages[1]))) {
-          setState({ snapshot, filters, hero: page === pages[1] ? hero : null })
+        else if (page !== pages.training && (origin || view.selection || view.choosing || (hero && page !== pages.heroes))) {
+          setState({ snapshot, filters, hero: page === pages.heroes ? hero : null })
         }
       }, [snapshot, page])
       React.useLayoutEffect(() => {
@@ -4211,13 +4225,13 @@ window.__ModuleLoader__.load({
         if (next !== page) { live.current = null; changePage(next) }
       }
       function openHero(id, entry = id) {
-        update({ hero: { id, from: page, entry } }, pages[1], { selector: '.mys-game-back' })
+        update({ hero: { id, from: page, entry } }, pages.heroes, { selector: '.mys-game-back' })
       }
       function closeHero() {
         update({ hero: null }, hero.from, { attribute: 'wearer', key: hero.entry })
       }
       function openTraining(id, pos) {
-        update({ selection: { id, pos }, origin: { page, id, pos } }, pages[4], { selector: '.mys-training-back' })
+        update({ selection: { id, pos }, origin: { page, id, pos } }, pages.training, { selector: '.mys-training-back' })
       }
       function returnFromTraining() {
         update({ selection: null, origin: null }, origin.page, { attribute: 'equipped', key: `${origin.id}:${origin.pos}` })
@@ -4282,13 +4296,14 @@ window.__ModuleLoader__.load({
     function gameGear(ctx, owner, item, detail) {
       const { game, theme, t, openTraining, openHero } = ctx
       const slot = item.pos && gameSlot(t, game, item.pos), name = ctx.names.get(owner.id)
+      const comparable = slot && gameComparable(item)
       const entry = `${owner.id}:${item.pos ?? 'w'}`
       const info = slot ? [slot, gameSet(t, item)] : [fill(t(game === 'zzz' ? 'zzRefine' : 'srRefine'), { n: item.refinement ?? '—' })]
       return h('div', { key: entry, className: `mys-gs-block mys-gear-${theme === 'compact' ? 'line' : 'card'}`, 'data-stars': item.rarity },
         h('div', { className: 'mys-gs-item' }, gameIcon(item), h('div', { className: 'mys-character-info' },
           h('strong', null, item.name ?? '—'), [gameRarity(item), gameLevel(item), ...info].join(' · '))),
-        slot && gameRolls(t, item),
-        slot && h('div', { className: 'mys-plan-head' }, h(Button, { size: 'sm', 'data-equipped': entry,
+        slot && (comparable ? gameRolls(t, item) : gameHint(t, game, 'gameNoRolls')),
+        comparable && h('div', { className: 'mys-plan-head' }, h(Button, { size: 'sm', 'data-equipped': entry,
           'aria-label': fill(t('gameEntry'), { name, slot }), onClick: () => openTraining(owner.id, item.pos) }, t('gameCompare'))),
         !detail && h('div', { className: 'mys-gear-owner' }, theme !== 'compact' && gameIcon(owner),
           h(Button, { size: 'sm', 'data-wearer': entry, onClick: () => openHero(owner.id, entry) }, fill(t('gsOwner'), { name }))))
@@ -4296,7 +4311,7 @@ window.__ModuleLoader__.load({
 
     function gameEquipment(ctx) {
       const { t, game, page, pages, filter, snapshot, details } = ctx
-      const weapons = page === pages[2]
+      const weapons = page === pages.weapons
       let missing = false
       const rows = snapshot.characters.flatMap(owner => {
         const detail = details.get(owner.id), gear = weapons ? [detail?.weapon] : detail?.slots ?? []
@@ -4361,9 +4376,9 @@ window.__ModuleLoader__.load({
           data.skills.map(({ name, level }, i) => h('div', { key: i }, gameSkillLabels.has(name) ? t(gameSkillLabels.get(name)) : name ?? '—',
             h('strong', null, level ?? '—')))) : '—',
         h('div', { className: 'mys-loadout' }, gamePanel(t, game, data),
-          h('div', { className: 'mys-gs-detail' }, h('h3', null, t(pages[2])),
+          h('div', { className: 'mys-gs-detail' }, h('h3', null, t(pages.weapons)),
             data?.weapon ? gameGear(ctx, hero, data.weapon, true) : gameEmptySlot(t, data?.weapon),
-            h('h3', null, t(pages[3])), h('div', { className: 'mys-equipped' }, gamePositions.map(pos => {
+            h('h3', null, t(pages.gear)), h('div', { className: 'mys-equipped' }, gamePositions.map(pos => {
               const item = data?.slots[pos - 1]
               return gameWorn(item) ? gameGear(ctx, hero, item, true) :
                 h('div', { key: pos, className: 'mys-slot-empty' }, gameSlot(t, game, pos), ' · ', gameEmptySlot(t, item))
@@ -4384,20 +4399,18 @@ window.__ModuleLoader__.load({
       if (current) return h('section', { className: 'mys-training-picker', 'aria-label': fill(t('gameHeroes'), { kind }) },
         h('div', { className: 'mys-plan-head' }, h('h2', null, fill(t('gameHeroes'), { kind })), count,
           ctx.view.choosing && h('button', { type: 'button', className: 'mys-training-close', 'aria-label': t(game === 'zzz' ? 'zzClosePicker' : 'gsClosePicker'), onClick: () => ctx.closePicker() }, '×')),
-        gameSearch(ctx, t(pages[1])),
+        gameSearch(ctx, t(pages.heroes)),
         h('div', { className: 'mys-roster-tools' }, ...facets.map(f => f.control)),
         h('div', { className: 'mys-trainees' }, !shown.length ? none : shown.map(c => h('button', { className: 'mys-trainee mys-gs-item', type: 'button', key: c.id,
           'aria-label': fill(t('gamePickHero'), { kind, name: names.get(c.id) }), 'aria-pressed': c.id === current.id,
           onClick: () => ctx.closePicker(c.id !== current.id ? c.id : null) }, gameIcon(c), h('span', { className: 'mys-character-info' },
           h('strong', null, names.get(c.id)), gameHeroInfo(t, c))))))
-      const frame = theme === 'furina' ? 'mys-arch' : theme === 'breeze' ? 'mys-plate' : 'mys-portrait-flat'
-      return h(React.Fragment, null, h('div', { className: 'mys-catalog-title' }, h('h2', null, t(pages[1])), count),
-        h('div', { className: 'mys-roster-tools mys-catalog-filters' }, gameSearch(ctx, t(pages[1])), ...facets.map(f => f.control)),
+      return h(React.Fragment, null, h('div', { className: 'mys-catalog-title' }, h('h2', null, t(pages.heroes)), count),
+        h('div', { className: 'mys-roster-tools mys-catalog-filters' }, gameSearch(ctx, t(pages.heroes)), ...facets.map(f => f.control)),
         !shown.length ? none : h('div', { className: 'mys-roster-grid' }, shown.map(c => {
           const caption = h('span', { className: 'mys-character-info' }, h('strong', null, names.get(c.id)), gameHeroInfo(t, c))
           return h('button', { key: c.id, type: 'button', className: 'mys-character', 'data-stars': c.rarity, 'data-wearer': c.id,
-            'aria-label': fill(t('gameViewHero'), { kind, name: names.get(c.id) }), onClick: () => openHero(c.id) }, h('span', { className: frame }, gameIcon(c)),
-          theme === 'starlight' ? h('span', { className: 'mys-portrait-caption' }, caption) : caption)
+            'aria-label': fill(t('gameViewHero'), { kind, name: names.get(c.id) }), onClick: () => openHero(c.id) }, portraitFrame(c, theme, caption))
         })))
     }
 
@@ -4448,9 +4461,14 @@ window.__ModuleLoader__.load({
     function gameTraining(ctx) {
       const { t, game, snapshot, details, pages, view, update, returnFromTraining } = ctx
       const { origin, selection } = view, { characters } = snapshot
-      const owner = characters.find(c => c.id === selection?.id) ?? characters.find(c => details.get(c.id)?.slots.some(gameWorn)) ?? characters[0]
-      const slots = details.get(owner.id)?.slots, pos = selection?.pos ?? slots?.find(gameWorn)?.pos ?? 1
+      const owner = characters.find(c => c.id === selection?.id) ?? characters.find(c => details.get(c.id)?.slots.some(gameComparable)) ?? characters[0]
+      const slots = details.get(owner.id)?.slots, pos = selection?.pos ?? slots?.find(gameComparable)?.pos ?? slots?.find(gameWorn)?.pos ?? 1
       const item = slots?.[pos - 1], choices = gameChoices(snapshot, owner.id, pos)
+      const missing = !slots ? 'gameNoDetail' : !gameWorn(item) ? 'gameNoSlot' : 'gameNoRolls'
+      function noCandidates() {
+        const otherWorn = characters.some(c => c.id !== owner.id && gameWorn(details.get(c.id)?.slots[pos - 1]))
+        return otherWorn ? gameHint(t, game, 'gameNoRolls') : t('gameNone')
+      }
       const candidate = choices.find(c => c.ownerId === selection?.candidateOwnerId)
       const name = id => ctx.names.get(id)
       const picker = gameHeroes(ctx, owner), close = () => ctx.closePicker()
@@ -4460,7 +4478,7 @@ window.__ModuleLoader__.load({
         onKeyDown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } } }, picker) : picker,
       h('section', { className: 'mys-art' },
         origin && h(Button, { className: 'mys-training-back', size: 'sm', onClick: returnFromTraining },
-          origin.page === pages[1] ? fill(t('gameHeroBack'), { kind: gamePerson(t, game) }) : fill(t('gameBack'), { kind: t(origin.page) })),
+          origin.page === pages.heroes ? fill(t('gameHeroBack'), { kind: gamePerson(t, game) }) : fill(t('gameBack'), { kind: t(origin.page) })),
         h('div', { className: 'mys-art-head mys-training-head mys-profile' }, gameIcon(owner), h('div', { className: 'mys-identity' }, h('h2', null, name(owner.id))),
           h('div', { className: 'mys-training-meta' }, gameHeroInfo(t, owner)), h('div', { className: 'mys-switcher' },
             h('button', { type: 'button', className: 'mys-training-switch', 'aria-label': switchLabel, 'aria-haspopup': 'dialog',
@@ -4471,9 +4489,9 @@ window.__ModuleLoader__.load({
             onClick: () => update({ selection: { id: owner.id, pos: n } }) }, h('span', { className: 'mys-gs-item' }, gameWorn(slot) && gameIcon(slot),
           h('span', { className: 'mys-character-info' }, h('strong', null, label), gameWorn(slot) ? gameSet(t, slot) : gameEmptySlot(t, slot))))
         })),
-        item !== null && !gameWorn(item) ? gameHint(t, game, slots ? 'gameNoSlot' : 'gameNoDetail') : h('div', { className: 'mys-art-body' },
+        item !== null && !gameComparable(item) ? gameHint(t, game, missing) : h('div', { className: 'mys-art-body' },
           h('aside', { className: 'mys-gs-block' }, h('h3', null, fill(t('artCandidates'), { n: choices.length })),
-            !choices.length ? t('gameNone') : h('div', { className: 'mys-art-list' }, choices.map(c => h('button', { key: c.ownerId, type: 'button',
+            !choices.length ? noCandidates() : h('div', { className: 'mys-art-list' }, choices.map(c => h('button', { key: c.ownerId, type: 'button',
               className: 'mys-gs-block', 'aria-pressed': c === candidate, 'aria-label': fill(t('artPick'), { name: name(c.ownerId) }),
               onClick: () => update({ selection: { id: owner.id, pos, candidateOwnerId: c.ownerId } }) },
             h('strong', null, name(c.ownerId)), h('span', null, gameSet(t, c.gear)), h('span', null, gameStatText(t, c.gear.main)))))),
@@ -4483,20 +4501,18 @@ window.__ModuleLoader__.load({
     function gamePage(ctx) {
       const { t, game, page, pages, changePage, snapshot, theme } = ctx
       if (!snapshot.characters.length) return gameHint(t, game, 'gameNoPeople')
-      if (page !== pages[0]) {
+      if (page !== pages.overview) {
         const data = { ...ctx, details: new Map(snapshot.details.map(d => [d.id, d])), names: gameNames(snapshot.characters) }
-        if (page === pages[1]) return gameHeroes(data)
-        if (page === pages[4]) return gameTraining(data)
+        if (page === pages.heroes) return gameHeroes(data)
+        if (page === pages.training) return gameTraining(data)
         return gameEquipment(data)
       }
-      const frame = theme === 'furina' ? 'mys-arch' : theme === 'breeze' ? 'mys-plate' : 'mys-portrait-flat'
       return h('section', { className: 'mys-profile-panel mys-preview' },
         h('div', { className: 'mys-plan-head' }, h('h2', null, t(game === 'zzz' ? 'zzPreview' : 'gsPreview')),
-          h('button', { type: 'button', className: 'mys-profile-link', onClick: () => changePage(pages[1]) }, t(game === 'zzz' ? 'zzShowAll' : 'gsShowAll'))),
+          h('button', { type: 'button', className: 'mys-profile-link', onClick: () => changePage(pages.heroes) }, t(game === 'zzz' ? 'zzShowAll' : 'gsShowAll'))),
         h('div', { className: 'mys-roster-preview' }, snapshot.characters.slice(0, 6).map(hero => {
           const caption = h('span', { className: 'mys-character-info' }, h('strong', null, hero.name), hero.level != null && `Lv. ${hero.level}`)
-          return h('div', { className: 'mys-character', key: hero.id }, h('span', { className: frame }, gameIcon(hero)),
-            theme === 'starlight' ? h('span', { className: 'mys-portrait-caption' }, caption) : caption)
+          return h('div', { className: 'mys-character', key: hero.id }, portraitFrame(hero, theme, caption))
         })))
     }
 
@@ -4517,7 +4533,7 @@ window.__ModuleLoader__.load({
       const grants = useRef(new WeakMap()), syncRun = useRef(null), activeAction = useRef(null)
       const header = useRef(null), focusAction = useRef(false)
       const updates = usePopupMenu()
-      const pages = journalPages[game], overview = page === pages[0]
+      const pages = journalPages[game], overview = page === pages.overview, training = page === pages.training
       const { profiles = [], target = '', snapshots } = records ?? {}
       const profile = profiles.find(p => gameTarget(p) === target)
       const snapshot = snapshots?.get(target)
@@ -4690,7 +4706,7 @@ window.__ModuleLoader__.load({
         onChange: e => choose(e.target.value) }, h('option', { value: '', disabled: true }, t('rosterChoose')),
         profiles.map(p => h('option', { key: gameTarget(p), value: gameTarget(p) }, gameTarget(p) === target ? region(p) : `${region(p)} · UID ${p.uid}`))) : profile && region(profile)
       return h('section', { ref: browse.root, className: 'mys-page-section mys-gs', 'aria-label': journalLabel(t, game),
-        'data-overview': overview, 'data-training': page === pages[4], 'data-catalog': !overview && page !== pages[4] ? page : undefined },
+        'data-overview': overview, 'data-training': training, 'data-catalog': !overview && !training ? page : undefined },
       h('div', { className: overview ? 'mys-profile' : 'mys-catalog-head' },
         overview && journalArt[theme] && h('div', { className: 'mys-artwork' }, h('img', { alt: '', src: journalArt[theme] })),
         h('div', { className: 'mys-profile-head', ref: header }, h('div', { className: 'mys-identity' },
@@ -4929,14 +4945,14 @@ window.__ModuleLoader__.load({
       }
 
       const displayedRun = syncRun.current
-      function stopDetails() {
+      function stopSync() {
         if (!displayedRun || syncRun.current !== displayedRun || displayedRun.saving) return
         syncRun.current = null
         onSyncChange(false)
         setBusy(false)
         // The in-flight cursor may have been consumed. Never replay it.
         discardRound()
-        setIssue('gsStopped')
+        setIssue(busy === 'sync' ? 'rosterStopped' : 'gsStopped')
       }
 
       function acceptRoster(result, phase) {
@@ -5111,12 +5127,13 @@ window.__ModuleLoader__.load({
         catalog ? h('div', { className: 'mys-catalog-title' }, h('h2', null, t(`${page}Title`)),
           page === 'gsCharacters' && snapshot && !hero ? catalogCount(t, 'rosterCount', shown.length, characters.length) : equipment?.count) : identity,
         training && snapshot && profileRecord(t, snapshot, hint),
-        updateControls(t, updates, snapshot, updateDisabled, busy, sync, loadDetails, stopDetails))
+        updateControls(t, updates, snapshot, updateDisabled, busy, sync, loadDetails, stopSync))
       const header = h('div', { className: catalog ? 'mys-catalog-head' : 'mys-inline-head' },
         overview ? h('div', { className: 'mys-profile' },
           journalArt[theme] && h('div', { className: 'mys-artwork' }, h('img', { alt: '', src: journalArt[theme] })), head,
           characters.length > 0 && profileStats(t, snapshot, drill), snapshot && profileRecord(t, snapshot, hint)) : head,
         restoring ? h('div', { role: 'status', className: 'mys-card-desc' }, t('gsRestore')) : null,
+        busy === 'sync' ? h('div', { role: 'status' }, t('rosterBusy')) : null,
         busy === 'finish' ? h('div', { role: 'status' }, t('gsSaving')) : null,
         snapshot?.pending ? h('div', { role: 'status', className: 'mys-card-desc' }, fill(t('gsRound'), { n: snapshot.pending.size, total: characters.length })) : null,
         busy === 'renew' || busy === 'details' ? h('div', { role: 'status' }, t(busy === 'renew' ? 'gsRenewing' : 'gsEditing')) : null,
@@ -5127,7 +5144,11 @@ window.__ModuleLoader__.load({
           h('div', { role: 'status' }, t(widgetFailed ? 'communityVerifyWidgetFailed' : challenge.phase === 'details' ? 'gsVerifyDetail' : 'rosterVerifyHint')),
           widgetFailed ? null : h(CaptchaFrame, { key: challenge.challengeId, t, challenge,
             onResult: (id, result) => answer(id, 'solve', result),
-            onError: () => Date.now() >= challenge.expiresAt ? expire(challenge.challengeId) : setWidgetFailed(true) }),
+            onError: () => {
+              if (activeId.current !== challenge.challengeId) return
+              if (Date.now() >= challenge.expiresAt) expire(challenge.challengeId)
+              else setWidgetFailed(true)
+            } }),
           h('div', { className: 'mys-banner-actions' },
             widgetFailed ? h(Button, { size: 'sm', onClick: () => setWidgetFailed(false) }, t('communityVerifyReload')) : null,
             h(Button, { size: 'sm', onClick: () => answer(challenge.challengeId, 'cancel') }, t('communityVerifyCancel')))) : null,
