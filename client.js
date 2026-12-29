@@ -471,6 +471,8 @@ window.__ModuleLoader__.load({
 .mys-page [data-catalog=gsCharacters] .mys-catalog-filters{grid-template-columns:minmax(0,1.9fr) repeat(4,minmax(0,1fr))}
 .mys-page [data-catalog=gsWeapons] .mys-catalog-filters{grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr))}
 .mys-page [data-catalog=gsArtifacts] .mys-catalog-filters{grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr))}
+.mys-page :is([data-catalog=srCharacters],[data-catalog=zzAgents]) .mys-catalog-filters{grid-template-columns:minmax(0,1.45fr) repeat(4,minmax(0,1fr))}
+.mys-page :is([data-catalog=srRelics],[data-catalog=zzDiscs]) .mys-catalog-filters{grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr))}
 .mys-page [data-catalog] :is(.mys-roster-grid,.mys-gs-grid,.mys-wishes){gap:var(--catalog-gap)}
 .mys-page [data-catalog] .mys-wish-source select{width:auto;max-width:100%}
 .mys-page .mys-wish-source label{border-top:1px solid var(--mys-line);padding-top:10px}
@@ -483,12 +485,12 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=compact] .mys-catalog-title h2{font-size:16px}
 .mys-page[data-mys-theme=compact] .mys-catalog-filters .mys-input{height:32px;border-radius:6px}
 @container mys (max-width:820px){
-  .mys-page [data-catalog=gsCharacters] .mys-catalog-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .mys-page [data-catalog=gsCharacters] .mys-catalog-filters input{grid-column:1/-1}
+  .mys-page :is([data-catalog=gsCharacters],[data-catalog=srCharacters],[data-catalog=zzAgents]) .mys-catalog-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mys-page :is([data-catalog=gsCharacters],[data-catalog=srCharacters],[data-catalog=zzAgents]) .mys-catalog-filters input{grid-column:1/-1}
 }
 @container mys (max-width:610px){
   .mys-page [data-catalog] .mys-catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .mys-page .mys-catalog-filters input,.mys-page [data-catalog=gsArtifacts] .mys-catalog-filters select:first-of-type{grid-column:1/-1}
+  .mys-page .mys-catalog-filters input,.mys-page :is([data-catalog=gsArtifacts],[data-catalog=srRelics],[data-catalog=zzDiscs]) .mys-catalog-filters select:first-of-type{grid-column:1/-1}
   .mys-page .mys-catalog-head,.mys-page .mys-wish-source,.mys-page .mys-catalog-filters{padding-block:11px;gap:9px}
   .mys-page .mys-catalog-meta .mys-profile-record{flex-basis:100%}
   .mys-page .mys-catalog-meta .mys-profile-record summary{justify-content:start;column-gap:12px}
@@ -499,6 +501,9 @@ window.__ModuleLoader__.load({
   .mys-page[lang=en-US] [data-catalog] .mys-catalog-filters{grid-template-columns:minmax(0,1fr)}
 }
 .mys-page .mys-profile-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.mys-page .mys-game-content{display:grid;grid-template-columns:minmax(0,1fr);gap:inherit;min-width:0}
+.mys-page .mys-game-progress{display:grid;gap:5px;font-size:13px;font-variant-numeric:tabular-nums}
+.mys-page .mys-game-progress progress{width:100%;accent-color:var(--mys-brand)}
 .mys-page .mys-identity{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:13px;letter-spacing:.025em}
 .mys-page .mys-identity>*{max-width:100%;min-width:0}
 .mys-page .mys-identity>div{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
@@ -664,12 +669,20 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=compact] .mys-trainee .mys-avatar{width:32px;height:32px;border-radius:6px}
 .mys-page[data-mys-theme=compact] .mys-art .mys-training-head{padding:12px;min-height:100px;gap:5px}
 .mys-page[data-mys-theme=compact] .mys-training-head>.mys-avatar{width:min(25%,105px);right:4%}
+.mys-page [data-training=true]>.mys-catalog-head{--catalog-inset:clamp(12px,2.25cqi,20px)}
+.mys-page .mys-art-slots.mys-six-slots{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mys-page .mys-six-slots button{min-width:0;overflow-wrap:anywhere}
+.mys-page .mys-six-slots + .mys-art-body .mys-art-table th:first-child{width:19%}
+.mys-page .mys-six-slots + .mys-art-body .mys-art-duo>:only-child{grid-column:1/-1}
+.mys-page .mys-training-picker .mys-roster-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.mys-page .mys-training-picker .mys-roster-tools select{width:100%;font-size:12px;padding-inline:5px}
 @container mys (min-width:785px){
   .mys-page [data-training=true] .mys-profile-head:has(.mys-profile-record){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:16px}
   .mys-page [data-training=true] .mys-profile-record summary{justify-content:flex-end}
 }
 @container mys (width < 785px){
   .mys-page .mys-training{grid-template-columns:minmax(0,1fr)}
+  .mys-page .mys-art-slots.mys-six-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mys-page .mys-training>.mys-training-picker{display:none}
   .mys-page .mys-training-switch{display:inline-flex}
   .mys-page [data-training=true] .mys-profile-record{grid-row:2;grid-column:1/-1}
@@ -829,6 +842,7 @@ window.__ModuleLoader__.load({
 .mys-page .mys-launch:before{content:'✓';line-height:14px;font-size:11px;border:1px solid currentColor;border-radius:50%;width:14px}
 .mys-page .mys-launch:disabled{opacity:.75;box-shadow:none}
 .mys-page .mys-journal-nav{position:relative;z-index:3;display:grid;grid-template-columns:clamp(140px,13cqi,162px) minmax(0,1fr);gap:clamp(10px,1.6cqi,20px);align-items:stretch}
+.mys-page .mys-journal-nav:where([data-pages='5']){grid-template-columns:206px minmax(0,1fr)}
 .mys-page .mys-journal-nav button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:42px;min-width:0;padding:7px 3px;font:inherit;line-height:1.35;font-weight:600;color:var(--dsw-alias-label-secondary);border:1px solid transparent;border-radius:10px;cursor:pointer;background:none;overflow-wrap:anywhere}
 .mys-page .mys-journal-nav svg{flex:none}
 .mys-page .mys-journal-nav button:where(:enabled):hover{background:var(--mys-soft)}
@@ -838,16 +852,14 @@ window.__ModuleLoader__.load({
 .mys-page .mys-game-menu button>svg:first-child{width:var(--mys-picker-icon)}
 .mys-page .mys-game-picker .mys-game-trigger{justify-content:start;gap:11px;width:100%;height:100%;min-height:48px;padding:5px 13px 5px 7px;color:white;background:var(--mys-solid);font-size:16px;letter-spacing:.06em;font-weight:650}
 .mys-page .mys-game-picker .mys-game-trigger:hover{background:var(--mys-solid);filter:brightness(1.08)}
+.mys-page .mys-game-picker .mys-game-trigger:disabled{cursor:default;opacity:.75}
 .mys-page .mys-game-picker button>:last-child:not(:first-child){margin-inline-start:auto}
 .mys-page .mys-game-menu{position:absolute;top:calc(100% + 10px);left:0;width:240px;box-sizing:border-box;padding:6px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--mys-line);border-radius:16px;box-shadow:0 10px 26px #10275126}
 .mys-page .mys-game-menu button{justify-content:start;gap:12px;width:100%;padding:10px;text-align:start;color:var(--dsw-alias-label-primary)}
 .mys-page .mys-game-menu button[aria-checked=true]{color:var(--mys-brand);background:var(--mys-soft)}
-.mys-page .mys-game-menu button:disabled{cursor:default;color:var(--dsw-alias-label-secondary);font-weight:500}
-.mys-page .mys-game-menu button:disabled img{opacity:.55}
-.mys-page .mys-game-menu small{font-size:12px;flex:none}
 .mys-page .mys-gs-nav,.mys-page .mys-checkin-label{min-width:0;padding-inline-start:clamp(9px,1.5cqi,20px);border-inline-start:1px solid var(--mys-line)}
 .mys-page .mys-checkin-label{display:flex;align-items:center;color:var(--dsw-alias-label-secondary);font-weight:600}
-.mys-page .mys-gs-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.mys-page .mys-gs-nav{display:grid;grid-template-columns:repeat(var(--mys-pages),minmax(0,1fr));gap:4px}
 .mys-page .mys-gs-nav button[aria-pressed=true]{color:white;background:var(--mys-solid);font-weight:700}
 .mys-page[lang=en-US] .mys-game-picker .mys-game-trigger{font-size:13px;gap:7px;letter-spacing:normal}
 .mys-page[lang=en-US] .mys-game-menu{width:282px;font-size:13px}
@@ -989,6 +1001,9 @@ window.__ModuleLoader__.load({
   .mys-page .mys-game-trigger .mys-game-icon{width:29px;height:29px}
   .mys-page .mys-game-picker .mys-game-menu{z-index:1;width:100%}
   .mys-page .mys-gs-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:0;border:none}
+  .mys-page [data-pages='5'] .mys-gs-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .mys-page [data-pages='5'] .mys-gs-nav button{grid-column:span 2}
+  .mys-page [data-pages='5'] .mys-gs-nav button:nth-last-child(-n+2){grid-column:span 3}
   .mys-page .mys-gs-nav button{min-height:34px;gap:5px;padding:6px 1px;border-radius:7px;font-size:14px}
   .mys-page .mys-gs-nav svg{width:16px;height:16px}
   .mys-page[data-mys-theme=furina] .mys-journal-nav{padding:7px;border-radius:16px}
@@ -1265,8 +1280,53 @@ window.__ModuleLoader__.load({
       taskPanelTitle: APP_NAME,
       dateLocale: 'zh-CN', welcomeBack: '欢迎回来，', welcome: '欢迎，旅行者', viewRecord: '查看记录',
       gameToday: '今日游戏记录', lastBatch: '最近一轮', noBatch: '暂无记录', batchTime: '最近一轮开始时间',
-      checkinTab: '签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…',
-      switchGame: '切换游戏', checkinManagement: '签到管理', starrailTab: '崩坏：星穹铁道', zzzTab: '绝区零', comingSoon: '即将开放',
+      checkinTab: '签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…', rosterStopped: '已停止同步角色。',
+      switchGame: '切换游戏', checkinManagement: '签到管理', starrailTab: '崩坏：星穹铁道', zzzTab: '绝区零',
+      srOverview: '概览', srCharacters: '角色', srCones: '光锥', srRelics: '遗器', srTraining: '培养',
+      zzOverview: '概览', zzAgents: '代理人', zzEngines: '音擎', zzDiscs: '驱动盘', zzTraining: '培养',
+      gameLogin: '请先登录米游社，再同步「{game}」战绩。',
+      srLevel: '开拓等级 {level}', zzLevel: '绳网等级 {level}', gameSynced: '已同步{kind}', gameKnown: '已知{kind}',
+      gameCoverage: '详情覆盖 {n} / {total}', gameServer: '游戏区服', gameEmpty: '暂无本地记录。点击「更新详情」读取名录和已穿装备。',
+      zzPreview: '代理人一览', zzShowAll: '全部代理人',
+      srSlot1: '头部', srSlot2: '手部', srSlot3: '躯干', srSlot4: '脚部', srSlot5: '位面球', srSlot6: '连结绳', zzSlot: '{n} 号盘',
+      gameSearch: '搜索{kind}', gameViewHero: '查看{kind}：{name}', gamePickHero: '选择{kind}：{name}', gameHeroes: '选择{kind}',
+      srPerson: '角色', zzPerson: '代理人', zzSwitchHero: '切换代理人', zzClosePicker: '关闭选人',
+      gameNoPeople: '暂无已同步的{kind}。', gameNoDetail: '未同步该{kind}的详情。', gameNoSlot: '未提供该部位的穿戴信息。',
+      gameNoRolls: '缺少可供对比的装备词条。',
+      gameCompare: '对比', gameEntry: '对比：{name} · {slot}', gameBack: '返回{kind}', gameHeroBack: '返回{kind}详情',
+      gameSetId: '套装 #{id}', gameSetChange: '套装变化', gameSetUnknown: '无法确认套装变化', gameSetNone: '没有达到套装件数档位',
+      gameLost: '失去', gameGained: '新增', gameKept: '保留', gameNone: '该位置没有其他已同步装备',
+      gameMain: '主词条', gamePoints: '{n} 个百分点', gameAffix: '词条', gameSetNote: '仅比较当前人物的套装件数档位，不推断战斗触发条件。',
+      srCavern: '隧洞遗器', srPlanar: '位面饰品', srRefine: '叠影 {n}', zzRefine: '星级 {n}', zzRarity: '按稀有度筛选',
+      gameAttribute: '按属性筛选', srRole: '按命途筛选', zzRole: '按特性筛选', srRank: '星魂 {n}', zzRank: '影画 {n}', srSkills: '行迹', zzSkills: '技能',
+      gameAllAttributes: '全部属性', srAllPaths: '全部命途', zzAllRoles: '全部特性', zzAllRarities: '全部稀有度',
+      gameBase: '基础值', gameTotal: '总值', gamePanel: '属性面板', zzCount: '{n} 名代理人',
+      gameTerm_Physical: '物理', gameTerm_Fire: '火', gameTerm_Ice: '冰', gameTerm_Wind: '风', gameTerm_Lightning: '雷', gameTerm_Thunder: '雷',
+      gameTerm_Quantum: '量子', gameTerm_Imaginary: '虚数', gameTerm_Electric: '电', gameTerm_Ether: '以太',
+      gameTerm_Destruction: '毁灭', 'gameTerm_The Hunt': '巡猎', gameTerm_Erudition: '智识', gameTerm_Harmony: '同谐', gameTerm_Nihility: '虚无',
+      gameTerm_Preservation: '存护', gameTerm_Abundance: '丰饶', gameTerm_Remembrance: '记忆', gameTerm_Elation: '欢愉',
+      gameTerm_Attack: '强攻', gameTerm_Stun: '击破', gameTerm_Anomaly: '异常', gameTerm_Support: '支援', gameTerm_Defense: '防护', gameTerm_Rupture: '命破',
+      gameStat_hp: '生命值', gameStat_atk: '攻击力', gameStat_def: '防御力', gameStat_cr: '暴击率', gameStat_cd: '暴击伤害', gameStat_spd: '速度',
+      gameStat_break: '击破特攻', gameStat_hit: '效果命中', gameStat_er: '能量恢复效率', gameStat_res: '效果抵抗', gameStat_heal: '治疗量加成',
+      gameStat_impact: '冲击力', gameStat_proficiency: '异常精通', gameStat_mastery: '异常掌控', gameStat_penRatio: '穿透率', gameStat_energy: '能量自动回复', gameStat_pen: '穿透值',
+      gameStat_physical: '物理属性伤害加成', gameStat_fire: '火属性伤害加成', gameStat_ice: '冰属性伤害加成', gameStat_lightning: '雷属性伤害提高',
+      gameStat_wind: '风属性伤害加成', gameStat_quantum: '量子属性伤害提高', gameStat_imaginary: '虚数属性伤害提高', gameStat_electric: '电属性伤害加成', gameStat_ether: '以太属性伤害加成',
+      srBasic: '普攻', srSkill: '战技', srTalent: '天赋', srUltimate: '终结技', srMemo: '忆灵技',
+      zzBasic: '普通攻击', zzSpecial: '特殊技', zzDodge: '闪避', zzChain: '连携技', zzCore: '核心技', zzAssist: '支援技',
+      gameProgress: '已处理 {processed} / {total} · 成功 {covered}',
+      gameVerification: '需要安全验证。请在米游社 App 完成验证，再手动更新。', gameRate: '请求过于频繁，请稍后再试。',
+      gameVerifyRecord: '战绩读取需要其他验证。请在米游社 App 查看该游戏战绩并完成验证，再手动更新。',
+      gameAccessLimited: '该游戏战绩暂时访问受限。请在米游社 App 查看账号提示，稍后再手动更新。',
+      gameVerifyCreate: '未能申请官方验证框。请稍后重试，或在米游社 App 查看该游戏战绩。',
+      gameVerifyRejected: '米游社未能完成核验。请稍后重试，或在米游社 App 查看该游戏战绩。',
+      gameVerifyResume: '验证后仍无法读取战绩。请在米游社 App 查看该游戏战绩并处理提示。',
+      gameVerifyTitle: '{game} · {action}需要人工验证', gameVerifyHint: '请在本地时间 {deadline} 前完成下方的官方验证，通过后会从当前进度继续。',
+      gameVerifyExpired: '验证或本次更新已过期，请重新更新。', gameVerifyFailed: '未能打开验证，请重新更新或在米游社 App 处理。',
+      gameRequest: '战绩请求失败，请稍后再试。', gameInvalid: '返回的战绩数据异常，本轮更新已停止。',
+      zzDetailIssue: '第 {number} 位代理人 · {step} · {reason}', zzDetailRead: '详情读取', zzDetailResume: '验证后续读', zzDetailProgress: '面板校验',
+      gamePrivate: '战绩不可见，请在米游社检查战绩隐私设置。', gameNoRole: '当前账号未绑定该游戏的国服角色。',
+      gameUnbound: '所选区服与 UID 已解绑，请核对游戏账号。', gameCleanup: '本地旧档清理失败，请检查文件和目录权限。',
+      gameUnsaved: '本次更新未保存，仅在当前页面会话中可见。切换游戏或刷新后将丢失，请检查本地档案和目录权限。',
       gsUpdate: '更新角色', gsUpdateDetails: '更新详情', gsLocal: '本地记录', gsRestore: '正在读取本地角色记录…',
       gsUpdates: '更新', gsCurrent: '本次同步', gsNotSaved: '尚未保存', gsDetailsTime: '详情同步：{at}',
       gsPreview: '角色一览', gsShowAll: '全部角色', gsTotal: '角色总数', gsElementCount: '{n} 种元素', gsElementName: '{name}元素', gsTrainLink: '前往培养',
@@ -1620,8 +1680,53 @@ window.__ModuleLoader__.load({
       taskPanelTitle: APP_NAME,
       dateLocale: 'en-US', welcomeBack: 'Welcome back, ', welcome: 'Welcome, Traveler', viewRecord: 'View records',
       gameToday: 'Games recorded today', lastBatch: 'Last run', noBatch: 'No record', batchTime: 'Last run started',
-      checkinTab: 'Check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…',
-      switchGame: 'Switch game', checkinManagement: 'Manage check-in', starrailTab: 'Honkai: Star Rail', zzzTab: 'Zenless Zone Zero', comingSoon: 'Coming soon',
+      checkinTab: 'Check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…', rosterStopped: 'Stopped syncing characters.',
+      switchGame: 'Switch game', checkinManagement: 'Manage check-in', starrailTab: 'Honkai: Star Rail', zzzTab: 'Zenless Zone Zero',
+      srOverview: 'Overview', srCharacters: 'Characters', srCones: 'Light Cones', srRelics: 'Relics', srTraining: 'Training',
+      zzOverview: 'Overview', zzAgents: 'Agents', zzEngines: 'W-Engines', zzDiscs: 'Drive Discs', zzTraining: 'Training',
+      gameLogin: 'Sign in to miHoYo to sync your {game} records.',
+      srLevel: 'Trailblaze Level {level}', zzLevel: 'Inter-Knot Level {level}', gameSynced: 'Synced {kind}', gameKnown: 'Known {kind}',
+      gameCoverage: 'Details: {n} / {total}', gameServer: 'Game server', gameEmpty: 'No local record. Select “Update details” to read the roster and equipped items.',
+      zzPreview: 'Agent preview', zzShowAll: 'All agents',
+      srSlot1: 'Head', srSlot2: 'Hands', srSlot3: 'Body', srSlot4: 'Feet', srSlot5: 'Planar Sphere', srSlot6: 'Link Rope', zzSlot: 'Disc {n}',
+      gameSearch: 'Search {kind}', gameViewHero: 'View {kind}: {name}', gamePickHero: 'Choose {kind}: {name}', gameHeroes: 'Choose {kind}',
+      srPerson: 'character', zzPerson: 'agent', zzSwitchHero: 'Switch agent', zzClosePicker: 'Close agent picker',
+      gameNoPeople: 'No {kind} synced yet.', gameNoDetail: 'No details synced for this {kind}.', gameNoSlot: 'Equipment in this slot was not reported.',
+      gameNoRolls: 'No equipment stat values are available for comparison.',
+      gameCompare: 'Compare', gameEntry: 'Compare: {name} · {slot}', gameBack: 'Back to {kind}', gameHeroBack: 'Back to {kind} details',
+      gameSetId: 'Set #{id}', gameSetChange: 'Set changes', gameSetUnknown: 'Cannot confirm set changes', gameSetNone: 'No set thresholds reached',
+      gameLost: 'Lost', gameGained: 'Gained', gameKept: 'Kept', gameNone: 'No other synced equipment in this slot',
+      gameMain: 'Main stat', gamePoints: '{n} pp', gameAffix: 'Stat', gameSetNote: 'Only set thresholds for this character are compared, not combat triggers.',
+      srCavern: 'Cavern Relics', srPlanar: 'Planar Ornaments', srRefine: 'Superimposition {n}', zzRefine: 'Stars {n}', zzRarity: 'Filter by rarity',
+      gameAttribute: 'Filter by attribute', srRole: 'Filter by Path', zzRole: 'Filter by specialty', srRank: 'Eidolon {n}', zzRank: 'Mindscape {n}', srSkills: 'Traces', zzSkills: 'Skills',
+      gameAllAttributes: 'Attribute', srAllPaths: 'All Paths', zzAllRoles: 'Specialty', zzAllRarities: 'Rarity',
+      gameBase: 'Base', gameTotal: 'Total', gamePanel: 'Stats', zzCount: '{n} agents',
+      gameTerm_Physical: 'Physical', gameTerm_Fire: 'Fire', gameTerm_Ice: 'Ice', gameTerm_Wind: 'Wind', gameTerm_Lightning: 'Lightning', gameTerm_Thunder: 'Lightning',
+      gameTerm_Quantum: 'Quantum', gameTerm_Imaginary: 'Imaginary', gameTerm_Electric: 'Electric', gameTerm_Ether: 'Ether',
+      gameTerm_Destruction: 'Destruction', 'gameTerm_The Hunt': 'The Hunt', gameTerm_Erudition: 'Erudition', gameTerm_Harmony: 'Harmony', gameTerm_Nihility: 'Nihility',
+      gameTerm_Preservation: 'Preservation', gameTerm_Abundance: 'Abundance', gameTerm_Remembrance: 'Remembrance', gameTerm_Elation: 'Elation',
+      gameTerm_Attack: 'Attack', gameTerm_Stun: 'Stun', gameTerm_Anomaly: 'Anomaly', gameTerm_Support: 'Support', gameTerm_Defense: 'Defense', gameTerm_Rupture: 'Rupture',
+      gameStat_hp: 'HP', gameStat_atk: 'ATK', gameStat_def: 'DEF', gameStat_cr: 'CRIT Rate', gameStat_cd: 'CRIT DMG', gameStat_spd: 'SPD',
+      gameStat_break: 'Break Effect', gameStat_hit: 'Effect Hit Rate', gameStat_er: 'Energy Regeneration Rate', gameStat_res: 'Effect RES', gameStat_heal: 'Outgoing Healing Boost',
+      gameStat_impact: 'Impact', gameStat_proficiency: 'Anomaly Proficiency', gameStat_mastery: 'Anomaly Mastery', gameStat_penRatio: 'PEN Ratio', gameStat_energy: 'Energy Regen', gameStat_pen: 'PEN',
+      gameStat_physical: 'Physical DMG Boost', gameStat_fire: 'Fire DMG Boost', gameStat_ice: 'Ice DMG Boost', gameStat_lightning: 'Lightning DMG Boost',
+      gameStat_wind: 'Wind DMG Boost', gameStat_quantum: 'Quantum DMG Boost', gameStat_imaginary: 'Imaginary DMG Boost', gameStat_electric: 'Electric DMG Boost', gameStat_ether: 'Ether DMG Boost',
+      srBasic: 'Basic ATK', srSkill: 'Skill', srTalent: 'Talent', srUltimate: 'Ultimate', srMemo: 'Memosprite Skill',
+      zzBasic: 'Basic Attack', zzSpecial: 'Special Attack', zzDodge: 'Dodge', zzChain: 'Chain Attack', zzCore: 'Core Skill', zzAssist: 'Assist',
+      gameProgress: 'Processed {processed} / {total} · Successful: {covered}',
+      gameVerification: 'Verification required. Complete it in the miHoYo app, then update manually.', gameRate: 'Too many requests. Try again later.',
+      gameVerifyRecord: 'The game record requires another verification method. Open the record in the miHoYo app and verify before updating again.',
+      gameAccessLimited: 'Access to this game record is temporarily restricted. Check your account in the miHoYo app and try again later.',
+      gameVerifyCreate: 'Could not request the official verification widget. Try again later or open the game record in the miHoYo app.',
+      gameVerifyRejected: 'The verification check did not complete. Try again later or open the game record in the miHoYo app.',
+      gameVerifyResume: 'The game record is still blocked after verification. Open it in the miHoYo app and follow the prompts.',
+      gameVerifyTitle: '{game} · Verify to continue: {action}', gameVerifyHint: 'Complete the official check below by {deadline} local time to resume where you left off.',
+      gameVerifyExpired: 'Verification or sync expired. Start the update again.', gameVerifyFailed: 'Could not open verification. Retry the update or use the miHoYo app.',
+      gameRequest: 'Record request failed. Try again later.', gameInvalid: 'Invalid record data. This update has stopped.',
+      zzDetailIssue: 'Agent {number} · {step} · {reason}', zzDetailRead: 'Reading details', zzDetailResume: 'After verification', zzDetailProgress: 'Panel validation',
+      gamePrivate: 'Record unavailable. Check your privacy settings in the miHoYo app.', gameNoRole: 'No mainland profile for this game is bound to this account.',
+      gameUnbound: 'The selected server and UID are no longer bound. Check your game account.', gameCleanup: 'Local cleanup failed. Check file and folder permissions.',
+      gameUnsaved: 'Update not saved. Switching games or refreshing will discard this session’s update. Check the local archive and folder permissions.',
       gsUpdate: 'Update characters', gsUpdateDetails: 'Update details', gsLocal: 'Local snapshot', gsRestore: 'Reading saved characters…',
       gsUpdates: 'Update', gsCurrent: 'Current sync', gsNotSaved: 'Not saved', gsDetailsTime: 'Details synced: {at}',
       gsPreview: 'Roster preview', gsShowAll: 'All characters', gsTotal: 'Characters', gsElementCount: 'Elements: {n}', gsElementName: '{name}', gsTrainLink: 'Go to training',
@@ -1799,8 +1904,17 @@ window.__ModuleLoader__.load({
       const body = await requestJson(path, init)
       if (body !== null && typeof body === 'object' && body.ok === false) {
         const error = Object.assign(new Error(body.error?.message ?? 'request failed'), { code: body.error?.code })
-        if (path === 'genshin/characters' && Array.isArray(body.error?.bound)) error.bound = body.error.bound
+        if (['genshin/characters', 'starrail/characters', 'zzz/characters'].includes(path) && Array.isArray(body.error?.bound)) error.bound = body.error.bound
         const retcode = body.error?.retcode
+        if (error.code === 'invalid' && (path === 'zzz/details' || path === 'zzz/captcha')) {
+          error.detailStep = path === 'zzz/captcha' ? 'zzDetailResume' : 'zzDetailRead'
+          error.detailReason = zzzDetailReasons.has(body.error.detailReason) ? body.error.detailReason : 'FORMAT'
+        }
+        if (error.code === 'verification' && /^(starrail|zzz)\/(characters|details|captcha)$/.test(path)
+          && typeof body.error.stage === 'string' && Object.hasOwn(gameVerifyStages, body.error.stage)) {
+          error.stage = body.error.stage
+          if (Number.isSafeInteger(retcode) && retcode !== 0 && Math.abs(retcode) <= 99999) error.retcode = retcode
+        }
         if (path === 'genshin/captcha' && error.code === 'verification-failed' && Number.isSafeInteger(retcode) && Math.abs(retcode) <= 99999) error.retcode = retcode
         throw error
       }
@@ -2738,7 +2852,16 @@ window.__ModuleLoader__.load({
       details.firstElementChild?.focus()
     }
 
-    const gsPages = ['gsOverview', 'gsCharacters', 'gsWeapons', 'gsArtifacts', 'gsTraining', 'gsWishes']
+    // Roles select the icon and destination; declaration order only controls tab order.
+    const journalPages = {
+      checkin: { overview: 'checkin' },
+      genshin: { overview: 'gsOverview', heroes: 'gsCharacters', weapons: 'gsWeapons', gear: 'gsArtifacts', training: 'gsTraining', wishes: 'gsWishes' },
+      starrail: { overview: 'srOverview', heroes: 'srCharacters', weapons: 'srCones', gear: 'srRelics', training: 'srTraining' },
+      zzz: { overview: 'zzOverview', heroes: 'zzAgents', weapons: 'zzEngines', gear: 'zzDiscs', training: 'zzTraining' },
+    }
+    const journalGames = Object.keys(journalPages)
+    const gameForPage = page => journalGames.find(game => Object.values(journalPages[game]).includes(page))
+    const journalLabel = (t, game) => t(game === 'genshin' ? 'rosterTab' : `${game}Tab`)
     const gsElements = ['Pyro', 'Hydro', 'Anemo', 'Electro', 'Dendro', 'Cryo', 'Geo']
     const gsLevels = [['90', 'Lv. 90+'], ['80', 'Lv. 80–89'], ['60', 'Lv. 60–79'], ['1', 'Lv. 1–59']]
     const levelGroup = level => gsLevels.find(([min]) => level >= Number(min))?.[0]
@@ -2749,12 +2872,12 @@ window.__ModuleLoader__.load({
       clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
       star: 'M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1Z',
       down: 'M6 9l6 6 6-6', selected: 'M4 12l5 5L20 6',
-      gsOverview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
-      gsCharacters: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0',
-      gsWeapons: 'M8 13 17 4l4-1-1 4-9 9M5 12l7 7m-4-3-5 5m-1-2 3 3',
-      gsArtifacts: 'M12 8C7 0 3 11 9 12c-8 4 1 10 3 4 3 7 11 0 3-4 7 0 3-12-3-4ZM9 6q3-8 6 0M12 11l1 1-1 1-1-1Z',
-      gsTraining: 'M12 22V11Q12 4 21 4q0 9-9 9M12 17Q3 17 3 9q9 0 9 8M7 2v5M4.5 4.5h5',
-      gsWishes: 'M10 4Q9 13 2 14q7 1 8 8 1-7 8-8-7-1-8-10ZM18 2l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z',
+      overview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+      heroes: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0',
+      weapons: 'M8 13 17 4l4-1-1 4-9 9M5 12l7 7m-4-3-5 5m-1-2 3 3',
+      gear: 'M12 8C7 0 3 11 9 12c-8 4 1 10 3 4 3 7 11 0 3-4 7 0 3-12-3-4ZM9 6q3-8 6 0M12 11l1 1-1 1-1-1Z',
+      training: 'M12 22V11Q12 4 21 4q0 9-9 9M12 17Q3 17 3 9q9 0 9 8M7 2v5M4.5 4.5h5',
+      wishes: 'M10 4Q9 13 2 14q7 1 8 8 1-7 8-8-7-1-8-10ZM18 2l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z',
     }
     function navIcon(name, size = 20) {
       return h('svg', { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6,
@@ -2801,48 +2924,55 @@ window.__ModuleLoader__.load({
       }
       return { openAt, setOpenAt, trigger, picker, close, menuKey }
     }
-    function GamePicker({ t, current, change }) {
+    function GamePicker({ t, current, change, locked }) {
       const { openAt, setOpenAt, trigger, picker, close, menuKey } = usePopupMenu()
-      const labels = { checkin: t('checkinTab'), genshin: t('rosterTab'), starrail: t('starrailTab'), zzz: t('zzzTab') }
+      React.useLayoutEffect(() => { if (locked) setOpenAt(null) }, [locked])
+      const label = journalLabel(t, current)
       const icon = id => id === 'checkin' ? navIcon('checkin', 23) : h(GameIcon, { id })
-      const open = id => setOpenAt(`[data-game="${id}"]`)
+      const open = id => { if (!locked) setOpenAt(`[data-game="${id}"]`) }
       return h('div', { className: 'mys-game-picker', ref: picker },
-        h('button', { type: 'button', className: 'mys-game-trigger', ref: trigger, 'aria-haspopup': 'menu', 'aria-expanded': Boolean(openAt),
-          'aria-label': `${t('switchGame')} · ${labels[current]}`, onClick: () => openAt ? close() : open(current),
+        h('button', { type: 'button', className: 'mys-game-trigger', ref: trigger, disabled: locked, 'aria-haspopup': 'menu', 'aria-expanded': Boolean(openAt),
+          'aria-label': `${t('switchGame')} · ${label}`, onClick: () => openAt ? close() : open(current),
           onKeyDown: e => {
             if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
             e.preventDefault()
-            open(e.key === 'ArrowDown' ? 'checkin' : 'genshin')
-          } }, icon(current), labels[current], navIcon('down', 16)),
+            open(e.key === 'ArrowDown' ? journalGames[0] : journalGames.at(-1))
+          } }, icon(current), label, navIcon('down', 16)),
         openAt && h('div', { className: 'mys-game-menu', role: 'menu', 'aria-label': t('switchGame'), onKeyDown: menuKey },
-          Object.entries(labels).map(([id, label]) => {
-            const page = id === 'checkin' ? 'checkin' : id === 'genshin' ? 'gsOverview' : null
-            return h('button', { type: 'button', key: id, 'data-game': id, role: 'menuitemradio', 'aria-checked': id === current,
-              disabled: !page, onClick: page ? () => { close(); change(page) } : undefined },
-            icon(id), label, !page ? h('small', null, t('comingSoon')) : id === current ? navIcon('selected', 17) : null)
-          })))
+          journalGames.map(id => h('button', { type: 'button', key: id, 'data-game': id, role: 'menuitemradio', 'aria-checked': id === current,
+            onClick: () => { close(); change(journalPages[id].overview) } },
+          icon(id), journalLabel(t, id), id === current ? navIcon('selected', 17) : null))))
     }
-    function journalNav(t, activePage, change) {
-      const checkin = activePage === 'checkin'
-      return h('nav', { className: 'mys-journal-nav', 'aria-label': t('taskPanelTitle') },
-        h(GamePicker, { t, current: checkin ? 'checkin' : 'genshin', change }),
-        checkin ? h('span', { className: 'mys-checkin-label' }, t('checkinManagement')) :
-          h('div', { className: 'mys-gs-nav', role: 'group', 'aria-label': t('rosterTab') }, gsPages.map((key, index) => {
-            const title = `${t('rosterTab')} · ${t(key)}`
+    function journalNav(t, activePage, change, locked) {
+      const game = gameForPage(activePage), pages = journalPages[game], label = journalLabel(t, game)
+      const roles = Object.keys(pages)
+      return h('nav', { className: 'mys-journal-nav', 'data-pages': roles.length, 'aria-label': t('taskPanelTitle') },
+        h(GamePicker, { t, current: game, change, locked }),
+        game === 'checkin' ? h('span', { className: 'mys-checkin-label' }, t('checkinManagement')) :
+          h('div', { className: 'mys-gs-nav', style: { '--mys-pages': roles.length }, role: 'group', 'aria-label': label }, roles.map((role, index) => {
+            const key = pages[role]
+            const title = `${label} · ${t(key)}`
             return h('button', { type: 'button', key, title, 'aria-label': title, 'aria-pressed': activePage === key, onClick: () => change(key),
               onKeyDown: e => {
-                const next = navIndex(e.key, index, gsPages.length)
+                const next = navIndex(e.key, index, roles.length)
                 if (next === null) return
                 e.preventDefault()
                 e.currentTarget.parentElement.children[next].focus()
-                change(gsPages[next])
-              } }, navIcon(key), t(key))
+                change(pages[roles[next]])
+              } }, navIcon(role), t(key))
           })))
     }
 
     function gameSelect(label, value, options, update) {
       return h('select', { className: 'mys-input', 'aria-label': label, value, onChange: e => update(e.target.value) },
         options.map(([id, name]) => h('option', { key: id, value: id }, name)))
+    }
+
+    function portraitFrame(hero, theme, caption, badge) {
+      // Preserve even failed image nodes when switching between framed and flat layouts.
+      const frame = theme === 'furina' ? 'mys-arch' : theme === 'breeze' ? 'mys-plate' : 'mys-portrait-flat'
+      return h(React.Fragment, null, h('span', { className: frame }, gameIcon(hero), badge),
+        theme === 'starlight' ? h('span', { className: 'mys-portrait-caption' }, caption) : caption)
     }
 
     function characterCard(t, hero, theme, open, preview = false) {
@@ -2855,19 +2985,15 @@ window.__ModuleLoader__.load({
       const caption = h('span', { className: 'mys-character-info' }, h('strong', null, hero.name, theme !== 'breeze' && !miniature && element),
         miniature ? h('span', null, line([stats[0], stats[2]])) : theme === 'compact' ? h('span', { className: 'mys-inline-stats' }, line(stats)) :
           h(React.Fragment, null, h('span', null, line(stats.slice(0, 2))), h('span', null, line(stats.slice(2)))))
-      // Preserve even failed image nodes when switching between framed and flat layouts.
-      const frame = theme === 'furina' ? 'mys-arch' : theme === 'breeze' ? 'mys-plate' : 'mys-portrait-flat'
-      const portrait = h('span', { className: frame }, gameIcon(hero), (theme === 'breeze' || miniature) && element)
       return h('button', { key: hero.id, type: 'button', className: 'mys-character', 'data-stars': hero.rarity,
-        'data-element': hero.element, onClick: () => open(hero.id) }, portrait,
-        theme === 'starlight' ? h('span', { className: 'mys-portrait-caption' }, caption) : caption)
+        'data-element': hero.element, onClick: () => open(hero.id) }, portraitFrame(hero, theme, caption, (theme === 'breeze' || miniature) && element))
     }
 
     const detailAction = snapshot => snapshot.more ? 'gsContinue' : 'gsUpdateDetails'
 
-    function updateControls(t, menu, snapshot, disabled, busy, sync, loadDetails, stopDetails) {
-      if (busy === 'details' || busy === 'renew') return h(Button, { onClick: stopDetails }, t('gsStop'))
-      if (!snapshot || busy === 'sync') return h(Button, { variant: 'primary', onClick: sync, disabled }, t(busy === 'sync' ? 'rosterBusy' : 'rosterSync'))
+    function updateControls(t, menu, snapshot, disabled, busy, sync, loadDetails, stopSync) {
+      if (busy === 'sync' || busy === 'details' || busy === 'renew') return h(Button, { onClick: stopSync }, t('gsStop'))
+      if (!snapshot) return h(Button, { variant: 'primary', onClick: sync, disabled }, t('rosterSync'))
       const { openAt, setOpenAt, trigger, picker, close, menuKey } = menu
       const open = last => setOpenAt(last ? '[role=menuitem]:last-child' : '[role=menuitem]:first-child')
       const action = (key, run) => h(Button, { role: 'menuitem', disabled, onClick: () => { close(); return run() } }, t(key))
@@ -2891,9 +3017,9 @@ window.__ModuleLoader__.load({
         type: 'button', 'aria-label': `${t(key)} · ${value}`, onClick } : null,
       h('span', null, navIcon(icon, 16), t(key)), h('strong', null, value ?? '—'))
       return h(React.Fragment, null,
-        h('div', { className: 'mys-profile-stats' }, count('gsCharacters', 'gsOwned', characters.length, () => drill({})),
-          count('gsWeapons', 'gsKnownWeapons', weapons || null),
-          count('gsArtifacts', 'gsKnownArtifacts', artifacts.length ? artifacts.reduce((a, b) => a + b, 0) : null)),
+        h('div', { className: 'mys-profile-stats' }, count('heroes', 'gsOwned', characters.length, () => drill({})),
+          count('weapons', 'gsKnownWeapons', weapons || null),
+          count('gear', 'gsKnownArtifacts', artifacts.length ? artifacts.reduce((a, b) => a + b, 0) : null)),
         missing > 0 && h('span', null, fill(t('gsUnreported'), { n: missing })))
     }
 
@@ -3957,6 +4083,756 @@ window.__ModuleLoader__.load({
           clearing ? h(Button, { size: 'sm', onClick: () => setClearing(false) }, t('wishCancel')) : null)))
     }
 
+    // A known piece can stay in the catalog without carrying any rolls to compare.
+    const readableRoll = stat => Number.isFinite(stat?.value) || /[0-9０-９]/u.test(stat?.raw ?? '')
+    const gameComparable = gear => readableRoll(gear?.main) || Boolean(gear?.subs?.some(readableRoll))
+
+    // Only this snapshot's normalized detail batch, including a retained batch.
+    function gameChoices({ characters, details }, heroId, pos) {
+      if (!Number.isInteger(pos) || pos < 1 || pos > 6 || !characters.some(hero => hero.id === heroId)) return []
+      const slots = new Map(details.map(row => [row.id, row.slots[pos - 1]]))
+      const current = slots.get(heroId)
+      if (current !== null && (current?.pos !== pos || !gameComparable(current))) return []
+      return characters.flatMap(({ id }) => {
+        const gear = slots.get(id)
+        return id !== heroId && gear?.pos === pos && gameComparable(gear) ? [{ ownerId: id, gear }] : []
+      })
+    }
+
+    const sameGameStat = (a, b) => a.key === b.key && a.unit === b.unit
+    // Keep the original Stat objects (names and raw displays) aligned with statDiff().subs.
+    function gameSubPairs(current, candidate) {
+      const remaining = [...(candidate?.subs ?? [])]
+      const pairs = (current?.subs ?? []).map(a => {
+        const i = remaining.findIndex(b => sameGameStat(a, b))
+        return [a, i < 0 ? null : remaining.splice(i, 1)[0]]
+      })
+      return pairs.concat(remaining.map(b => [null, b]))
+    }
+
+    function statDiff(current, candidate) {
+      function places(n) {
+        const [digits, exponent = 0] = String(n).split('e')
+        return Math.max(0, (digits.split('.')[1]?.length ?? 0) - exponent)
+      }
+      const valid = stat => (stat?.unit === 'flat' || stat?.unit === 'percent') && Number.isFinite(stat.value)
+      function row(a, b, fillZero = false, conflict = false) {
+        const key = a?.key ?? b?.key ?? null
+        const unit = a && b && a.unit !== b.unit ? null : (a ?? b)?.unit ?? null
+        const before = !a && fillZero ? 0 : a?.value ?? null
+        const after = !b && fillZero ? 0 : b?.value ?? null
+        const comparable = !conflict && (fillZero || (a && b && sameGameStat(a, b) && valid(a) && valid(b)))
+        const precision = comparable ? Math.max(places(before), places(after)) : null
+        const delta = precision !== null && precision <= 100 ? Number((after - before).toFixed(precision)) : null
+        return { key, before, after, delta, unit }
+      }
+      const pairs = gameSubPairs(current, candidate)
+      const stats = pairs.map(([a, b]) => a ?? b)
+      const duplicates = stats.map((stat, i) => stats.some((other, j) => i !== j && sameGameStat(stat, other)))
+      // Older snapshots could claim complete substats even with an unknown main.
+      const complete = current?.subsComplete && candidate?.subsComplete && valid(current.main) && valid(candidate.main)
+        && !duplicates.includes(true)
+        && pairs.every(([a, b]) => (!a || valid(a)) && (!b || valid(b)))
+      // Opposing unmatched units (including PEN vs PEN Ratio) aren't absent stats.
+      const family = stat => stat.key === 'penRatio' ? 'pen' : stat.key
+      const subs = pairs.map(([a, b], i) => {
+        const missing = complete && (!a || !b) && !pairs.some(([x, y], j) =>
+          (a ? !x : !y) && family(stats[j]) === family(stats[i]))
+        return row(a, b, missing, duplicates[i])
+      })
+      return { main: row(current?.main, candidate?.main), subs }
+    }
+
+    function setDiff(game, slots, candidate) {
+      const unknown = { known: false, lost: [], gained: [], kept: [] }
+      const pos = candidate?.pos
+      if (!candidate?.setId || !Number.isInteger(pos) || pos < 1 || pos > 6 || !['starrail', 'zzz'].includes(game)) return unknown
+      const positions = game === 'zzz' ? [1, 2, 3, 4, 5, 6] : pos <= 4 ? [1, 2, 3, 4] : [5, 6]
+      const group = positions.map(p => slots?.[p - 1])
+      if (group.some((item, i) => item !== null && (!item?.setId || item.pos !== positions[i]))) return unknown
+
+      // The planar group has only two slots, so it can never activate a four-piece tier.
+      function tiers() {
+        const counts = new Map(), active = []
+        for (const item of group) {
+          if (!item) continue
+          const n = (counts.get(item.setId) ?? 0) + 1
+          counts.set(item.setId, n)
+          if (n === 2 || n === 4) active.push(`${item.setId}:${n}`)
+        }
+        return active.sort()
+      }
+      const before = tiers()
+      group[positions.indexOf(pos)] = candidate
+      const after = tiers()
+      return { known: true, lost: before.filter(key => !after.includes(key)), gained: after.filter(key => !before.includes(key)),
+        kept: before.filter(key => after.includes(key)) }
+    }
+
+    const gameTarget = profile => profile ? `${profile.region}:${profile.uid}` : ''
+    const zzzDetailReasons = new Set(['LIST-MISSING', 'LIST-FORMAT', 'LIST-EMPTY', 'LIST-MULTIPLE', 'AGENT-ID', 'AGENT-MISMATCH',
+      'DISC-LIST', 'DISC-SLOT', 'DISC-ID', 'DISC-MAIN', 'DISC-SUB', 'DISC-RARITY', 'DISC-LEVEL', 'SKILL-LIST', 'SKILL-DUP',
+      'SKILL-LEVEL', 'PANEL', 'WEAPON-ID', 'WEAPON-STAR', 'WEAPON-RARITY', 'EMPTY', 'CONTRACT'])
+    const gameVerifyStages = { record: 'gameVerifyRecord', create: 'gameVerifyCreate', verify: 'gameVerifyRejected', resume: 'gameVerifyResume' }
+    const gameErrors = {
+      'binding-verification': 'rosterBindingVerify', 'invalid-proof': 'rosterProof', 'widget-failed': 'gameVerifyFailed',
+      'challenge-expired': 'gameVerifyExpired', 'challenge-stale': 'rosterMissing', 'challenge-used': 'rosterUsed', 'challenge-cancelled': 'rosterCancelled',
+      'roster-stale': 'gsStale', verification: 'gameVerification', 'rate-limit': 'gameRate', invalid: 'gameInvalid',
+      'no-role': 'gameNoRole', unbound: 'gameUnbound', private: 'gamePrivate', 'roster-storage': 'gsStorage',
+      login: 'rosterExpired', 'account-changed': 'rosterChanged', busy: 'rosterWait',
+    }
+    function invalidGameReply() { throw Object.assign(new Error(), { code: 'invalid' }) }
+    function boundRecords(records, profiles, target) {
+      const bound = new Set(profiles.map(gameTarget))
+      return { profiles, target: bound.has(target) ? target : '', snapshots: new Map([...records.snapshots].filter(([id]) => bound.has(id))) }
+    }
+    const gameSnapshot = data => data.unsaved ? { ...data.snapshot, unsaved: true } : data.snapshot
+    function gameStats(t, pages, { characters, details }, changePage) {
+      // An explicit empty slot counts as zero. Unknown slots and missing rows do not.
+      const known = items => items.filter(item => item && item !== 'unknown').length ||
+        (details.length === characters.length && items.every(item => item !== undefined && item !== 'unknown') ? 0 : '—')
+      const metric = (role, value) => h('button', { type: 'button', onClick: () => changePage(pages[role]) },
+        h('span', null, navIcon(role, 16), fill(t(role === 'heroes' ? 'gameSynced' : 'gameKnown'), { kind: t(pages[role]) })),
+        h('strong', null, value))
+      return h('div', { className: 'mys-profile-stats' }, metric('heroes', characters.length), metric('weapons', known(details.map(d => d.weapon))),
+        metric('gear', known(details.flatMap(d => d.slots))))
+    }
+
+    function gameRecord(t, snapshot) {
+      const { syncedAt, detailTime, previous, characters, details } = snapshot
+      const time = value => new Date(value).toLocaleString(t('dateLocale'), { hour12: false })
+      return h('div', { className: 'mys-profile-record' },
+        h('div', null, fill(t('rosterTime'), { at: time(syncedAt) })),
+        h('div', null, previous && `${t('gsPrevious')} · `, fill(t('gameCoverage'), { n: details.length, total: characters.length }),
+          detailTime != null && ` · ${fill(t('gsDetailsTime'), { at: time(detailTime) })}`))
+    }
+
+    // Navigation is local to this exact snapshot. A saved origin describes the
+    // entry button, never the trainee or candidate currently being inspected.
+    function useGameBrowse(snapshot, page, pages, changePage) {
+      const [state, setState] = useState({})
+      const root = useRef(null), live = useRef(null), focus = useRef(null), dialog = useRef(null)
+      const view = state.snapshot === snapshot ? state : { snapshot }
+      const { origin, hero, filters = {} } = view
+      const choosing = page === pages.training && view.choosing
+      React.useLayoutEffect(() => {
+        if (state.snapshot !== snapshot) setState({ snapshot })
+        else if (page !== pages.training && (origin || view.selection || view.choosing || (hero && page !== pages.heroes))) {
+          setState({ snapshot, filters, hero: page === pages.heroes ? hero : null })
+        }
+      }, [snapshot, page])
+      React.useLayoutEffect(() => {
+        live.current = update
+        return () => { live.current = null }
+      })
+      useEffect(() => {
+        const popup = dialog.current
+        if (!choosing || !popup) return
+        popup.showModal()
+        popup.querySelector('input')?.focus()
+        return () => popup.close()
+      }, [choosing, snapshot])
+      useEffect(() => {
+        const target = focus.current
+        focus.current = null
+        if (!target || target.snapshot !== snapshot || target.page !== page) return
+        if (target.picker) {
+          // The container may have widened while the native picker was open.
+          for (const selector of ['.mys-training-switch', '.mys-trainee[aria-pressed="true"]', '.mys-training-picker input']) {
+            const control = root.current?.querySelector(selector)
+            if (!control?.getClientRects().length) continue
+            control.focus()
+            if (document.activeElement === control) break
+          }
+        } else if (target.attribute) {
+          const buttons = root.current?.querySelectorAll(`[data-${target.attribute}]`) ?? []
+          Array.from(buttons).find(b => b.dataset[target.attribute] === target.key)?.focus()
+        } else root.current?.querySelector(target.selector)?.focus()
+      })
+      function update(patch, next = page, target) {
+        if (live.current !== update) return
+        setState({ ...view, ...patch })
+        if (target) focus.current = { ...target, snapshot, page: next }
+        if (next !== page) { live.current = null; changePage(next) }
+      }
+      function openHero(id, entry = id) {
+        update({ hero: { id, from: page, entry } }, pages.heroes, { selector: '.mys-game-back' })
+      }
+      function closeHero() {
+        update({ hero: null }, hero.from, { attribute: 'wearer', key: hero.entry })
+      }
+      function openTraining(id, pos) {
+        update({ selection: { id, pos }, origin: { page, id, pos } }, pages.training, { selector: '.mys-training-back' })
+      }
+      function returnFromTraining() {
+        update({ selection: null, origin: null }, origin.page, { attribute: 'equipped', key: `${origin.id}:${origin.pos}` })
+      }
+      function closePicker(id) {
+        update({ choosing: false, ...(id && { selection: { id } }) }, page, choosing && { picker: true })
+      }
+      // Invalidate before the new selection/batch commits, not just on unmount.
+      function invalidate() { live.current = null; focus.current = null }
+      const filter = filters[page] ?? {}
+      const filterBy = (key, value) => update({ filters: { ...filters, [page]: { ...filter, [key]: value } } })
+      return { root, view, update, filter, filterBy, openHero, closeHero, openTraining, returnFromTraining, dialog, closePicker, invalidate }
+    }
+
+    const gamePositions = [1, 2, 3, 4, 5, 6]
+    const gameWorn = item => !!item && item !== 'unknown'
+    const gameSlot = (t, game, n) => game === 'zzz' ? fill(t('zzSlot'), { n }) : t(`srSlot${n}`)
+    const gameSet = (t, item) => item.setName ?? (item.setId ? fill(t('gameSetId'), { id: item.setId }) : '—')
+    const gameEmptySlot = (t, item) => item === null ? t('gsNoGear') : '—'
+    const gameNumber = (value, unit) => value == null ? '—' : `${value}${unit === 'percent' ? '%' : ''}`
+    function gameStatName(t, stat) {
+      // Unknown or conflicting labels are evidence, not safe translation keys.
+      if (stat?.name && (!stat.unit || t('dateLocale') === 'zh-CN')) return stat.name
+      const key = `gameStat_${stat?.key}`
+      return Object.hasOwn(zh, key) ? t(key) : stat?.name ?? '—'
+    }
+    const gameStatText = (t, stat) => stat ? `${gameStatName(t, stat)} ${stat.raw ?? gameNumber(stat.value, stat.unit)}` : '—'
+    const gamePerson = (t, game) => t(game === 'zzz' ? 'zzPerson' : 'srPerson')
+    const gameHint = (t, game, key) => h('div', { className: 'mys-card-desc', role: 'status' },
+      key && fill(t(key), { kind: gamePerson(t, game) }), ' ', t('gsRefreshHint'))
+
+    function gameNames(characters) {
+      const counts = new Map()
+      for (const { name } of characters) counts.set(name, (counts.get(name) ?? 0) + 1)
+      return new Map(characters.map(({ id, name }) => [id, counts.get(name) > 1 ? `${name} · ${id}` : name]))
+    }
+
+    function gameSearch({ t, filter, filterBy }, kind) {
+      const label = fill(t('gameSearch'), { kind })
+      return h('input', { className: 'mys-input', type: 'search', 'aria-label': label, placeholder: label,
+        value: filter.search ?? '', onChange: e => filterBy('search', e.target.value) })
+    }
+
+    const gameAllLabels = { gameAttribute: 'gameAllAttributes', srRole: 'srAllPaths', zzRole: 'zzAllRoles',
+      gsRarity: 'gsAllStars', zzRarity: 'zzAllRarities', gsLevel: 'gsAllLevels' }
+    function gameFacet({ t, filter, filterBy }, key, title, rows, identify, describe) {
+      const value = row => String(identify(row) ?? '')
+      const options = new Map([['', gameAllLabels[title] ? t(gameAllLabels[title]) : `${t('gsAny')} · ${t(title)}`]])
+      for (const row of rows) {
+        const id = value(row)
+        if (!options.has(id)) options.set(id, describe(row))
+      }
+      const control = gameSelect(t(title), filter[key] ?? '', [...options], next => filterBy(key, next))
+      return { control, matches: row => !filter[key] || filter[key] === value(row) }
+    }
+
+    const gameRarity = item => item.rarity == null ? '—' : typeof item.rarity === 'number' ? `${item.rarity}★` : item.rarity
+    const gameLevel = item => item.level == null ? '—' : `${item.pos ? '+' : 'Lv. '}${item.level}`
+    const gameMatches = (item, filter) => (item.name ?? '').toLowerCase().includes((filter.search ?? '').trim().toLowerCase())
+    const gameStars = (ctx, items) => gameFacet(ctx, 'rarity', ctx.game === 'zzz' ? 'zzRarity' : 'gsRarity', items, c => c.rarity, gameRarity)
+
+    function gameGear(ctx, owner, item, detail) {
+      const { game, theme, t, openTraining, openHero } = ctx
+      const slot = item.pos && gameSlot(t, game, item.pos), name = ctx.names.get(owner.id)
+      const comparable = slot && gameComparable(item)
+      const entry = `${owner.id}:${item.pos ?? 'w'}`
+      const info = slot ? [slot, gameSet(t, item)] : [fill(t(game === 'zzz' ? 'zzRefine' : 'srRefine'), { n: item.refinement ?? '—' })]
+      return h('div', { key: entry, className: `mys-gs-block mys-gear-${theme === 'compact' ? 'line' : 'card'}`, 'data-stars': item.rarity },
+        h('div', { className: 'mys-gs-item' }, gameIcon(item), h('div', { className: 'mys-character-info' },
+          h('strong', null, item.name ?? '—'), [gameRarity(item), gameLevel(item), ...info].join(' · '))),
+        slot && (item.main || item.subs?.length > 0) && gameRolls(t, item),
+        slot && !comparable && gameHint(t, game, 'gameNoRolls'),
+        comparable && h('div', { className: 'mys-plan-head' }, h(Button, { size: 'sm', 'data-equipped': entry,
+          'aria-label': fill(t('gameEntry'), { name, slot }), onClick: () => openTraining(owner.id, item.pos) }, t('gameCompare'))),
+        !detail && h('div', { className: 'mys-gear-owner' }, theme !== 'compact' && gameIcon(owner),
+          h(Button, { size: 'sm', 'data-wearer': entry, onClick: () => openHero(owner.id, entry) }, fill(t('gsOwner'), { name }))))
+    }
+
+    function gameEquipment(ctx) {
+      const { t, game, page, pages, filter, snapshot, details } = ctx
+      const weapons = page === pages.weapons
+      let missing = false
+      const rows = snapshot.characters.flatMap(owner => {
+        const detail = details.get(owner.id), gear = weapons ? [detail?.weapon] : detail?.slots ?? []
+        if (!detail || gear.some(item => item === undefined || item === 'unknown')) missing = true
+        return gear.filter(gameWorn).map(item => ({ owner, item }))
+      })
+      const items = rows.map(row => row.item)
+      const facets = weapons ? [gameStars(ctx, items)] : [
+        gameFacet(ctx, 'set', 'gsSet', items, a => a.setId ?? '?', a => a.setId ? gameSet(t, a) : t('gsUnknown')),
+        gameFacet(ctx, 'pos', 'gsSlot', items, a => a.pos, a => gameSlot(t, game, a.pos)),
+        gameFacet(ctx, 'main', 'gameMain', items, a => a.main?.unit ? `${a.main.key}:${a.main.unit}` : '?', a => {
+          if (!a.main?.unit) return t('gsUnknown')
+          const label = gameStatName(t, a.main)
+          return a.main.unit === 'percent' ? `${label.replace(/百分比$/, '')}%` : label
+        }),
+      ]
+      const shown = rows.filter(({ item }) => gameMatches(item, filter) && facets.every(f => f.matches(item)))
+      function group(list, title) {
+        return list.length ? h(React.Fragment, null, title && h('h3', null, t(title)),
+          h('div', { className: 'mys-gs-grid' }, list.map(({ owner, item }) => gameGear(ctx, owner, item)))) : null
+      }
+      return h(React.Fragment, null, h('div', { className: 'mys-catalog-title' }, h('h2', null, t(page)),
+        rows.length > 0 && catalogCount(t, 'gearCount', shown.length, rows.length)),
+      h('div', { className: 'mys-roster-tools mys-catalog-filters' },
+        h('div', { className: 'mys-card-desc' }, t('gsGearHint'), missing && h('div', null, t('gsRefreshHint'))),
+        items.length > 0 && h(React.Fragment, null, weapons && gameSearch(ctx, t(page)), ...facets.map(f => f.control))),
+      !rows.length ? !missing && t('gsGearEmpty') : !shown.length ? t('gsNoMatch') : weapons || game === 'zzz' ? group(shown) :
+        h(React.Fragment, null, group(shown.filter(r => r.item.pos <= 4), 'srCavern'), group(shown.filter(r => r.item.pos > 4), 'srPlanar')))
+    }
+
+    const gameTerm = (t, value) => Object.hasOwn(zh, `gameTerm_${value}`) ? t(`gameTerm_${value}`) : value ?? '—'
+    const gameHeroInfo = (t, c) => [gameTerm(t, c.element), gameTerm(t, c.role), gameRarity(c), gameLevel(c)].join(' · ')
+
+    function gamePanel(t, game, data) {
+      const core = ['hp', 'atk', 'def', 'cr', 'cd', ...(game === 'zzz'
+        ? ['impact', 'proficiency', 'mastery', 'penRatio', 'energy'] : ['spd', 'break', 'hit', 'er'])]
+      const stats = new Map(core.map(key => [key, { key }]))
+      for (const stat of data?.panel ?? []) stats.set(stat.key, stat)
+      return h('div', { className: 'mys-gs-panel' }, h('div', { className: 'mys-stat-head' }, h('h3', null, t('gamePanel')),
+        data?.panel.length > 0 && h('span', { className: 'mys-tag' }, t('gsReported'))),
+      h('table', { className: 'mys-art-table' }, h('thead', null, h('tr', null,
+        ['gameAffix', 'gameBase', 'gameTotal'].map(key => h('th', { key, scope: 'col' }, t(key))))),
+      h('tbody', null, [...stats.values()].map(stat => h('tr', { key: stat.key },
+        h('th', { scope: 'row' }, gameStatName(t, stat)),
+        h('td', null, gameNumber(stat.base, stat.unit)), h('td', null, gameNumber(stat.final, stat.unit)))))),
+      h('small', { className: 'mys-card-desc' }, t('gsStatMissing')))
+    }
+
+    const gameSkillLabels = new Map(['srBasic', 'srSkill', 'srTalent', 'srUltimate', 'srMemo',
+      'zzBasic', 'zzSpecial', 'zzDodge', 'zzChain', 'zzCore', 'zzAssist'].map(key => [zh[key], key]))
+
+    function gameHeroDetail(ctx, hero) {
+      const { t, game, pages, names, details, closeHero } = ctx
+      const data = details.get(hero.id), sr = game === 'starrail'
+      const missing = !data || data.weapon === undefined || data.slots.includes('unknown')
+      return h('section', { className: 'mys-gs-detail' },
+        h('div', { className: 'mys-plan-head' }, h(Button, { className: 'mys-game-back', size: 'sm', onClick: closeHero }, t('gsBack'))),
+        h('div', { className: 'mys-hero-banner' }, h('div', null, h('h2', null, names.get(hero.id)), gameHeroInfo(t, hero), ' · ',
+          fill(t(sr ? 'srRank' : 'zzRank'), { n: hero.rank ?? '—' })), gameIcon(hero)),
+        missing && gameHint(t, game, !data && 'gameNoDetail'),
+        h('h3', null, t(sr ? 'srSkills' : 'zzSkills')), data?.skills.length ? h('div', { className: 'mys-talent-band' },
+          data.skills.map(({ name, level }, i) => h('div', { key: i }, gameSkillLabels.has(name) ? t(gameSkillLabels.get(name)) : name ?? '—',
+            h('strong', null, level ?? '—')))) : '—',
+        h('div', { className: 'mys-loadout' }, gamePanel(t, game, data),
+          h('div', { className: 'mys-gs-detail' }, h('h3', null, t(pages.weapons)),
+            data?.weapon ? gameGear(ctx, hero, data.weapon, true) : gameEmptySlot(t, data?.weapon),
+            h('h3', null, t(pages.gear)), h('div', { className: 'mys-equipped' }, gamePositions.map(pos => {
+              const item = data?.slots[pos - 1]
+              return gameWorn(item) ? gameGear(ctx, hero, item, true) :
+                h('div', { key: pos, className: 'mys-slot-empty' }, gameSlot(t, game, pos), ' · ', gameEmptySlot(t, item))
+            })))))
+    }
+
+    function gameHeroes(ctx, current) {
+      const { t, game, theme, snapshot, pages, filter, openHero, names } = ctx
+      const { characters } = snapshot, kind = gamePerson(t, game)
+      const hero = !current && characters.find(c => c.id === ctx.view.hero?.id)
+      if (hero) return gameHeroDetail(ctx, hero)
+      const facets = [gameFacet(ctx, 'element', 'gameAttribute', characters, c => c.element, c => gameTerm(t, c.element)),
+        gameFacet(ctx, 'role', game === 'zzz' ? 'zzRole' : 'srRole', characters, c => c.role, c => gameTerm(t, c.role)),
+        gameStars(ctx, characters), gameFacet(ctx, 'level', 'gsLevel', characters, c => c.level, gameLevel)]
+      const shown = characters.filter(c => gameMatches(c, filter) && facets.every(f => f.matches(c)))
+      const count = catalogCount(t, game === 'zzz' ? 'zzCount' : 'rosterCount', shown.length, characters.length)
+      const none = h('div', { role: 'status' }, t('gsNoMatch'))
+      if (current) return h('section', { className: 'mys-training-picker', 'aria-label': fill(t('gameHeroes'), { kind }) },
+        h('div', { className: 'mys-plan-head' }, h('h2', null, fill(t('gameHeroes'), { kind })), count,
+          ctx.view.choosing && h('button', { type: 'button', className: 'mys-training-close', 'aria-label': t(game === 'zzz' ? 'zzClosePicker' : 'gsClosePicker'), onClick: () => ctx.closePicker() }, '×')),
+        gameSearch(ctx, t(pages.heroes)),
+        h('div', { className: 'mys-roster-tools' }, ...facets.map(f => f.control)),
+        h('div', { className: 'mys-trainees' }, !shown.length ? none : shown.map(c => h('button', { className: 'mys-trainee mys-gs-item', type: 'button', key: c.id,
+          'aria-label': fill(t('gamePickHero'), { kind, name: names.get(c.id) }), 'aria-pressed': c.id === current.id,
+          onClick: () => ctx.closePicker(c.id !== current.id ? c.id : null) }, gameIcon(c), h('span', { className: 'mys-character-info' },
+          h('strong', null, names.get(c.id)), gameHeroInfo(t, c))))))
+      return h(React.Fragment, null, h('div', { className: 'mys-catalog-title' }, h('h2', null, t(pages.heroes)), count),
+        h('div', { className: 'mys-roster-tools mys-catalog-filters' }, gameSearch(ctx, t(pages.heroes)), ...facets.map(f => f.control)),
+        !shown.length ? none : h('div', { className: 'mys-roster-grid' }, shown.map(c => {
+          const caption = h('span', { className: 'mys-character-info' }, h('strong', null, names.get(c.id)), gameHeroInfo(t, c))
+          return h('button', { key: c.id, type: 'button', className: 'mys-character', 'data-stars': c.rarity, 'data-wearer': c.id,
+            'aria-label': fill(t('gameViewHero'), { kind, name: names.get(c.id) }), onClick: () => openHero(c.id) }, portraitFrame(c, theme, caption))
+        })))
+    }
+
+    function gameSetChanges(t, game, slots, gear) {
+      const result = setDiff(game, slots, gear)
+      if (!result.known) return h('div', { className: 'mys-art-warn' }, t('gameSetUnknown'))
+      const names = new Map([...slots, gear].filter(gameWorn).map(item => [item.setId, gameSet(t, item)]))
+      const changes = [['gameLost', result.lost], ['gameGained', result.gained], ['gameKept', result.kept]].flatMap(([label, tiers]) => tiers.map(tier => {
+        const [id, n] = tier.split(':')
+        return h('div', { key: tier }, t(label), ' · ', fill(t('artSet'), { set: names.get(id), n }))
+      }))
+      return h('div', { className: 'mys-gs-block' }, h('strong', null, t('gameSetChange')), changes.length ? changes : t('gameSetNone'),
+        h('small', null, t('gameSetNote')))
+    }
+
+    function gameRolls(t, item) {
+      return h(React.Fragment, null, h('strong', null, gameStatText(t, item.main)),
+        h('div', { className: 'mys-gs-sub' }, item.subs.length ? item.subs.map((s, i) => h('span', { key: i }, gameStatText(t, s))) : '—'))
+    }
+
+    function gameDeltas(t, current, gear) {
+      const { main, subs } = statDiff(current, gear)
+      function row(key, title, a, b, { before, after, delta, unit }) {
+        const signed = delta == null ? '—' : `${delta > 0 ? '+' : ''}${delta}`
+        return h('tr', { key }, h('th', { scope: 'row' }, title),
+          h('td', null, a ? gameStatText(t, a) : gameNumber(before, unit)),
+          h('td', null, b ? gameStatText(t, b) : gameNumber(after, unit)),
+          h('td', { 'data-sign': delta > 0 ? 'up' : delta < 0 ? 'down' : undefined },
+            delta != null && unit === 'percent' ? fill(t('gamePoints'), { n: signed }) : signed))
+      }
+      return h('table', { className: 'mys-art-table', 'aria-label': t('gsCompare') }, h('thead', null, h('tr', null,
+        ['gameAffix', 'artNow', 'artNext', 'artDelta'].map(key => h('th', { key, scope: 'col' }, t(key))))),
+      h('tbody', null, row('main', t('gameMain'), current.main, gear.main, main),
+        gameSubPairs(current, gear).map(([a, b], i) => row(i, t('artSub'), a, b, subs[i]))))
+    }
+
+    function gameComparison({ t, game, names }, slots, current, candidate) {
+      const gear = candidate?.gear
+      const summary = (label, item) => h('div', { className: 'mys-gs-block' }, h('strong', null, t(label)),
+        item ? `${item.name ?? '—'} · ${gameSet(t, item)}` : gameEmptySlot(t, item),
+        item && !(current && gear) && gameRolls(t, item))
+      return h('div', { className: 'mys-gs-block', 'aria-live': 'polite' },
+        h('div', { className: 'mys-art-duo' }, summary('artNow', current), gear && summary('artNext', gear)),
+        gear && fill(t('gsOwner'), { name: names.get(candidate.ownerId) }),
+        current && gear && gameDeltas(t, current, gear), gear && gameSetChanges(t, game, slots, gear))
+    }
+
+    function gameTraining(ctx) {
+      const { t, game, snapshot, details, pages, view, update, returnFromTraining } = ctx
+      const { origin, selection } = view, { characters } = snapshot
+      const owner = characters.find(c => c.id === selection?.id) ?? characters.find(c => details.get(c.id)?.slots.some(gameComparable)) ?? characters[0]
+      const slots = details.get(owner.id)?.slots, pos = selection?.pos ?? slots?.find(gameComparable)?.pos ?? slots?.find(gameWorn)?.pos ?? 1
+      const item = slots?.[pos - 1], choices = gameChoices(snapshot, owner.id, pos)
+      const missing = !slots ? 'gameNoDetail' : !gameWorn(item) ? 'gameNoSlot' : 'gameNoRolls'
+      function noCandidates() {
+        const otherWorn = characters.some(c => c.id !== owner.id && gameWorn(details.get(c.id)?.slots[pos - 1]))
+        return otherWorn ? gameHint(t, game, 'gameNoRolls') : t('gameNone')
+      }
+      const candidate = choices.find(c => c.ownerId === selection?.candidateOwnerId)
+      const name = id => ctx.names.get(id)
+      const picker = gameHeroes(ctx, owner), close = () => ctx.closePicker()
+      const switchLabel = t(game === 'zzz' ? 'zzSwitchHero' : 'gsSwitchHero')
+      return h('div', { className: 'mys-training' }, view.choosing ? h('dialog', { className: 'mys-dialog mys-training-dialog', ref: ctx.dialog,
+        'aria-label': fill(t('gameHeroes'), { kind: gamePerson(t, game) }), onCancel: close, onClick: e => { if (e.target === e.currentTarget) close() },
+        onKeyDown: e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } } }, picker) : picker,
+      h('section', { className: 'mys-art' },
+        origin && h(Button, { className: 'mys-training-back', size: 'sm', onClick: returnFromTraining },
+          origin.page === pages.heroes ? fill(t('gameHeroBack'), { kind: gamePerson(t, game) }) : fill(t('gameBack'), { kind: t(origin.page) })),
+        h('div', { className: 'mys-art-head mys-training-head mys-profile' }, gameIcon(owner), h('div', { className: 'mys-identity' }, h('h2', null, name(owner.id))),
+          h('div', { className: 'mys-training-meta' }, gameHeroInfo(t, owner)), h('div', { className: 'mys-switcher' },
+            h('button', { type: 'button', className: 'mys-training-switch', 'aria-label': switchLabel, 'aria-haspopup': 'dialog',
+              onClick: () => update({ choosing: true }) }, switchLabel, navIcon('down', 15)))),
+        h('div', { className: 'mys-optimization' }, h('div', { className: 'mys-art-slots mys-six-slots' }, gamePositions.map(n => {
+          const slot = slots?.[n - 1], label = gameSlot(t, game, n)
+          return h('button', { key: n, type: 'button', className: 'mys-gs-block', 'aria-label': label, 'aria-pressed': pos === n,
+            onClick: () => update({ selection: { id: owner.id, pos: n } }) }, h('span', { className: 'mys-gs-item' }, gameWorn(slot) && gameIcon(slot),
+          h('span', { className: 'mys-character-info' }, h('strong', null, label), gameWorn(slot) ? gameSet(t, slot) : gameEmptySlot(t, slot))))
+        })),
+        item !== null && !gameComparable(item) ? gameHint(t, game, missing) : h('div', { className: 'mys-art-body' },
+          h('aside', { className: 'mys-gs-block' }, h('h3', null, fill(t('artCandidates'), { n: choices.length })),
+            !choices.length ? noCandidates() : h('div', { className: 'mys-art-list' }, choices.map(c => h('button', { key: c.ownerId, type: 'button',
+              className: 'mys-gs-block', 'aria-pressed': c === candidate, 'aria-label': fill(t('artPick'), { name: name(c.ownerId) }),
+              onClick: () => update({ selection: { id: owner.id, pos, candidateOwnerId: c.ownerId } }) },
+            h('strong', null, name(c.ownerId)), h('span', null, gameSet(t, c.gear)), h('span', null, gameStatText(t, c.gear.main)))))),
+          gameComparison(ctx, slots, item, candidate)))))
+    }
+
+    function gamePage(ctx) {
+      const { t, game, page, pages, changePage, snapshot, theme } = ctx
+      if (!snapshot.characters.length) return gameHint(t, game, 'gameNoPeople')
+      if (page !== pages.overview) {
+        const data = { ...ctx, details: new Map(snapshot.details.map(d => [d.id, d])), names: gameNames(snapshot.characters) }
+        if (page === pages.heroes) return gameHeroes(data)
+        if (page === pages.training) return gameTraining(data)
+        return gameEquipment(data)
+      }
+      return h('section', { className: 'mys-profile-panel mys-preview' },
+        h('div', { className: 'mys-plan-head' }, h('h2', null, t(game === 'zzz' ? 'zzPreview' : 'gsPreview')),
+          h('button', { type: 'button', className: 'mys-profile-link', onClick: () => changePage(pages.heroes) }, t(game === 'zzz' ? 'zzShowAll' : 'gsShowAll'))),
+        h('div', { className: 'mys-roster-preview' }, snapshot.characters.slice(0, 6).map(hero => {
+          const caption = h('span', { className: 'mys-character-info' }, h('strong', null, hero.name), hero.level != null && `Lv. ${hero.level}`)
+          return h('div', { className: 'mys-character', key: hero.id }, portraitFrame(hero, theme, caption))
+        })))
+    }
+
+    function gameProgress(t, busy) {
+      const { processed, total, saving } = busy
+      const progress = total ? fill(t('gameProgress'), busy) : ''
+      const label = saving ? [t('gsSaving'), progress].filter(Boolean).join(' · ') : progress || t(busy.renew ? 'gsRenewing' : 'rosterBusy')
+      return h('div', { className: 'mys-game-progress' }, h('span', { role: 'status' }, label),
+        h('progress', { role: 'progressbar', 'aria-label': label, value: processed, max: total,
+          'aria-valuenow': processed, 'aria-valuemax': total }))
+    }
+
+    function GameRoster({ game, t, page, changePage, accountRevision, running, refresh, theme, onProtectedChange, onSyncChange }) {
+      const [records, setRecords] = useState(null)
+      const [issue, setIssue] = useState(null)
+      const [busy, setBusy] = useState(null)
+      // A list-only grant belongs to that in-memory snapshot, never to a restored copy.
+      const grants = useRef(new WeakMap()), syncRun = useRef(null), activeAction = useRef(null)
+      const header = useRef(null), focusAction = useRef(false)
+      const updates = usePopupMenu()
+      const pages = journalPages[game], overview = page === pages.overview, training = page === pages.training
+      const { profiles = [], target = '', snapshots } = records ?? {}
+      const profile = profiles.find(p => gameTarget(p) === target)
+      const snapshot = snapshots?.get(target)
+      const browse = useGameBrowse(snapshot, page, pages, changePage)
+      const restoring = !records && !issue
+      const locked = !records || !!busy
+      const disabled = locked || running || (profiles.length > 0 && !profile)
+      useThemeProtection(!!busy, onProtectedChange)
+      React.useLayoutEffect(() => { updates.setOpenAt(null) }, [page, target, running, busy])
+      // A click can be delivered twice or after its original render has gone away.
+      React.useLayoutEffect(() => {
+        activeAction.current = locked ? null : syncGame
+        return () => { activeAction.current = null }
+      })
+      // Restore focus only when the action just replaced the focused control.
+      useEffect(() => {
+        if (!focusAction.current) return
+        focusAction.current = false
+        if (document.activeElement && document.activeElement !== document.body) return
+        header.current?.querySelector(!busy && profiles.length && !target ? 'select:enabled' : 'button:enabled')?.focus()
+      })
+
+      async function request(action, body) {
+        const data = await postJson(`${game}/${action}`, { accountRevision, ...body })
+        if (data?.ok !== true || data.game !== game || data.accountRevision !== accountRevision) invalidGameReply()
+        return data
+      }
+      function reconcileBindings(bound) {
+        if (!bound.some(p => gameTarget(p) === target)) browse.invalidate()
+        setRecords(prev => {
+          const profiles = bound.map(p => prev.profiles.find(old => gameTarget(old) === gameTarget(p)) ?? p)
+          return boundRecords(prev, profiles, prev.target)
+        })
+      }
+      function failed(error, run) {
+        const code = error?.code
+        if (code === 'invalid' && game === 'zzz' && run?.agentNumber) {
+          setIssue({ key: 'gameInvalid', agentNumber: run.agentNumber, step: error.detailStep ?? 'zzDetailProgress',
+            reason: error.detailReason ?? 'PROGRESS' })
+          return
+        }
+        if (code === 'account-changed') {
+          // This keyed view is retired even if the status refresh never returns.
+          browse.invalidate()
+          activeAction.current = null
+          grants.current = new WeakMap()
+          setRecords(null)
+        } else if (error?.bound) reconcileBindings(error.bound)
+        const stageKey = error?.retcode === 10041 ? 'gameAccessLimited' : gameVerifyStages[error?.stage]
+        setIssue(error?.stage ? { key: stageKey, retcode: error.retcode } : gameErrors[code] ?? 'gameRequest')
+        if (code === 'login' || code === 'account-changed') void refresh()
+      }
+      React.useLayoutEffect(function restoreSnapshots() {
+        let cancelled = false
+        void request('snapshots', { action: 'read' }).then(({ profiles, snapshots }) => {
+          if (cancelled) return
+          setRecords({ profiles, target: profiles.length === 1 ? gameTarget(profiles[0]) : '',
+            snapshots: new Map(snapshots.map(item => [gameTarget(item.profile), item])) })
+        }).catch(error => {
+          if (cancelled) return
+          failed(error)
+          if (error?.code !== 'account-changed') setRecords({ profiles: [], target: '', snapshots: new Map() })
+        })
+        return () => {
+          cancelled = true
+          grants.current = new WeakMap()
+          syncRun.current?.cancelCheck?.()
+          if (syncRun.current) { syncRun.current = null; onSyncChange(false) }
+        }
+      }, [game, accountRevision])
+
+      function endRound() {
+        syncRun.current = null
+        focusAction.current = true
+        setBusy(null)
+        onSyncChange(false)
+      }
+      function stopGame() {
+        const run = syncRun.current
+        if (!run || run !== busy?.run || run.saving) return
+        run.cancelCheck?.()
+        endRound()
+        setIssue(busy.check ? 'rosterCancelled' : 'gsStopped')
+      }
+      async function readWithCheck(run, action, body) {
+        const data = await request(action, body)
+        if (!data.challenge) return data
+        const { challenge } = data, { challengeId, version, expiresAt, config } = challenge
+        if (!validRevision(challengeId)) invalidGameReply()
+        const cancel = () => { void request('captcha', { challengeId, action: 'cancel' }).catch(() => {}) }
+        if (syncRun.current !== run) { cancel(); return }
+        if (action === 'characters' && profiles.length && Array.isArray(data.bound)) reconcileBindings(data.bound)
+        if (!['gt3', 'gt4'].includes(version) || !config?.captchaId || (version === 'gt3' && !config.challenge) || !Number.isSafeInteger(expiresAt)) {
+          cancel(); invalidGameReply()
+        }
+        // Keep the caller's stack (including the current agent and cursor) while the user verifies.
+        let timer, solving = false, closed = false
+        try {
+          return await new Promise((resolve, reject) => {
+            function abort(code = 'challenge-cancelled') {
+              if (closed) return
+              closed = true
+              cancel()
+              reject({ code })
+            }
+            function expire() {
+              const remaining = expiresAt - Date.now()
+              if (remaining <= 0) abort('challenge-expired')
+              else timer = setTimeout(expire, remaining)
+            }
+            function submit(id, result) {
+              if (closed || solving || syncRun.current !== run || id !== challengeId) return
+              if (Date.now() >= expiresAt) return abort('challenge-expired')
+              solving = true
+              setBusy(progress => ({ ...progress, check: null, solving: true }))
+              return request('captcha', { challengeId, action: 'solve', result }).then(reply => {
+                if (reply.challenge) return reject({ code: 'verification' })
+                resolve(reply)
+              }, error => {
+                // The solve may not have reached the Host. Never resend its proof.
+                if (!closed && (!gameErrors[error?.code] || error.code === 'invalid')) cancel()
+                reject(error?.code === 'roster-stale' ? { code: 'challenge-expired' } : error)
+              })
+            }
+            run.cancelCheck = abort
+            expire()
+            const onError = () => {
+              if (!solving) abort(Date.now() >= expiresAt ? 'challenge-expired' : 'widget-failed')
+            }
+            if (!closed) setBusy(progress => ({ ...progress, check: { challenge, onResult: submit, onError } }))
+          })
+        } finally {
+          closed = true
+          clearTimeout(timer)
+          run.cancelCheck = null
+          if (syncRun.current === run) setBusy(progress => ({ ...progress, check: null, solving: false }))
+        }
+      }
+      async function readList(run, mode, selected) {
+        run.agentNumber = null
+        const data = await readWithCheck(run, 'characters', { mode, ...(selected && { region: selected.region, uid: selected.uid }) })
+        if (syncRun.current !== run) return
+        const { profiles, profile, rosterId, cursor } = data
+        const id = gameTarget(profile)
+        if (!selected && profile === null && profiles.length > 1) {
+          setRecords(prev => boundRecords(prev, profiles, ''))
+          if (data.unsaved) setIssue('gameCleanup')
+          return
+        }
+        const snapshot = gameSnapshot(data)
+        if (!id || (selected && id !== gameTarget(selected)) || !profiles.some(p => gameTarget(p) === id) ||
+          gameTarget(snapshot?.profile) !== id || !snapshot.characters?.length) invalidGameReply()
+        browse.invalidate()
+        setRecords(prev => {
+          const records = boundRecords(prev, profiles, id)
+          records.snapshots.set(id, snapshot)
+          return records
+        })
+        if (game === 'starrail' && mode === 'list') return
+        if (!validRevision(rosterId) || !validRevision(cursor) || data.done !== (game === 'starrail')) invalidGameReply()
+        return { rosterId, cursor, snapshot }
+      }
+      async function readDetails(run, { rosterId, cursor, snapshot }) {
+        setBusy({ run, total: snapshot.characters.length, processed: 0, covered: 0 })
+        for (let index = 0; index < snapshot.characters.length; index++) {
+          run.agentNumber = index + 1
+          const result = await readWithCheck(run, 'details', { rosterId, cursor })
+          if (syncRun.current !== run) return
+          const { total, offset, covered } = result, processed = offset + 1
+          if (result.rosterId !== rosterId || !validRevision(result.cursor) || result.cursor === cursor || offset !== index ||
+            total !== snapshot.characters.length || result.done !== (processed === total) || !Number.isInteger(covered) || covered < 0 || covered > processed) invalidGameReply()
+          run.agentNumber = null
+          cursor = result.cursor
+          setBusy({ run, total, processed, covered })
+        }
+        return cursor
+      }
+      async function syncGame(mode) {
+        if (disabled || activeAction.current !== syncGame || syncRun.current) return
+        if (!onSyncChange(true)) return
+        activeAction.current = null
+        const run = { saving: false, mode }
+        syncRun.current = run
+        focusAction.current = true
+        setIssue(null)
+        setBusy({ run })
+        let handle = mode === 'details' && grants.current.get(snapshot)
+        grants.current.delete(snapshot)
+        try {
+          if (!handle) handle = await readList(run, mode, profile)
+          if (!handle || syncRun.current !== run) return
+          if (mode === 'list') { grants.current.set(handle.snapshot, handle); return }
+          let { cursor } = handle
+          if (game === 'zzz') {
+            try {
+              cursor = await readDetails(run, handle)
+            } catch (error) {
+              // Only ordinary details can renew. Pin the original server even on a cold start.
+              if (error?.code !== 'roster-stale' || syncRun.current !== run) throw error
+              setBusy({ run, renew: true })
+              handle = await readList(run, mode, handle.snapshot.profile)
+              if (!handle || syncRun.current !== run) return
+              cursor = await readDetails(run, handle)
+            }
+          }
+          if (syncRun.current !== run) return
+          run.saving = true // Once dispatched, finish cannot be undone or retried.
+          setBusy(progress => ({ ...progress, saving: true }))
+          const result = await request('snapshots', { action: 'finish', rosterId: handle.rosterId, cursor })
+          if (syncRun.current !== run) return
+          const id = gameTarget(handle.snapshot.profile)
+          if (gameTarget(result.snapshot?.profile) !== id || result.snapshot.syncedAt !== handle.snapshot.syncedAt) invalidGameReply()
+          browse.invalidate()
+          setRecords(prev => ({ ...prev, snapshots: new Map(prev.snapshots).set(id, gameSnapshot(result)) }))
+          if (result.retained) setIssue('gsRetained')
+        } catch (error) {
+          if (syncRun.current === run) failed(error, run)
+        } finally {
+          if (syncRun.current === run) endRound()
+        }
+      }
+
+      function choose(value) {
+        if (activeAction.current !== syncGame || value === target || !profiles.some(p => gameTarget(p) === value)) return
+        activeAction.current = null
+        browse.invalidate()
+        setIssue(null)
+        setRecords({ ...records, target: value })
+      }
+      const list = () => syncGame('list'), details = () => syncGame('details')
+      const controls = busy ? !busy.saving && h(Button, { onClick: stopGame }, t(busy.check ? 'communityVerifyCancel' : 'gsStop')) :
+        snapshot ? updateControls(t, updates, snapshot, disabled, false, list, details) :
+        h(Button, { disabled, onClick: list }, t('gsUpdate'))
+      const region = p => p.regionName || p.region
+      const server = profiles.length > 1 || (profiles.length && !target) ? h('select', { className: 'mys-input', value: target, disabled: locked, 'aria-label': t('gameServer'),
+        onChange: e => choose(e.target.value) }, h('option', { value: '', disabled: true }, t('rosterChoose')),
+        profiles.map(p => h('option', { key: gameTarget(p), value: gameTarget(p) }, gameTarget(p) === target ? region(p) : `${region(p)} · UID ${p.uid}`))) : profile && region(profile)
+      return h('section', { ref: browse.root, className: 'mys-page-section mys-gs', 'aria-label': journalLabel(t, game),
+        'data-overview': overview, 'data-training': training, 'data-catalog': !overview && !training ? page : undefined },
+      h('div', { className: overview ? 'mys-profile' : 'mys-catalog-head' },
+        overview && journalArt[theme] && h('div', { className: 'mys-artwork' }, h('img', { alt: '', src: journalArt[theme] })),
+        h('div', { className: 'mys-profile-head', ref: header }, h('div', { className: 'mys-identity' },
+          h('strong', null, profile?.nickname || journalLabel(t, game)),
+          overview && profile?.level != null && h('span', { className: 'mys-rank' }, navIcon('star', 14), fill(t(game === 'zzz' ? 'zzLevel' : 'srLevel'), profile)),
+          h('div', null, server, profile && h('span', null, `UID ${profile.uid}`))), controls),
+        overview && snapshot && gameStats(t, pages, snapshot, changePage), snapshot && gameRecord(t, snapshot)),
+      busy && (busy.solving ? h('div', { role: 'status' }, t('rosterChecking')) : gameProgress(t, busy)),
+      busy?.check && h('section', { className: 'mys-banner', 'data-tone': 'warn', 'aria-labelledby': 'mys-game-verify' },
+        h('strong', { id: 'mys-game-verify' }, fill(t('gameVerifyTitle'), { game: journalLabel(t, game),
+          action: t(busy.run.mode === 'list' ? 'gsUpdate' : 'gsUpdateDetails') })),
+        h('div', { role: 'status' }, fill(t('gameVerifyHint'), {
+          deadline: new Date(busy.check.challenge.expiresAt).toLocaleTimeString(t('dateLocale'), { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        })),
+        h(CaptchaFrame, { key: busy.check.challenge.challengeId, t, ...busy.check })),
+      running && !locked && h('div', { role: 'status' }, t('rosterWait')),
+      issue && h('div', { role: 'status', className: 'mys-banner', 'data-tone': 'warn' }, t(issue.key ?? issue),
+        issue.agentNumber ? fill(t('zzDetailIssue'), { number: issue.agentNumber, step: t(issue.step), reason: issue.reason }) : null,
+        issue.retcode != null ? ` (retcode: ${issue.retcode})` : null),
+      snapshot?.unsaved && h('div', { role: 'status', className: 'mys-banner', 'data-tone': 'warn' }, t('gameUnsaved')),
+      snapshot?.partial && h('div', { role: 'status', className: 'mys-card-desc' }, t('gsPartial')),
+      restoring && h('div', { role: 'status' }, t('gsRestore')),
+      h('div', { className: 'mys-game-content', 'aria-busy': restoring || !!busy },
+        snapshot ? gamePage({ game, t, page, pages, changePage, snapshot, theme, ...browse }) : h('div', { className: 'mys-gs-block' },
+          records && !issue && t(profiles.length && !target ? 'rosterChoose' : 'gameEmpty'),
+          h('div', { className: 'mys-banner-actions' }, h(Button, { variant: 'primary', disabled, onClick: details }, t('gsUpdateDetails'))))))
+    }
+
     const rosterErrors = {
       'roster-storage': 'gsStorage',
       'roster-stale': 'gsStale',
@@ -3975,7 +4851,7 @@ window.__ModuleLoader__.load({
         details: detailTime ? new Map(details.map(d => [d.id, previous ? { ...d, previous: true } : d])) : null }
     }
 
-    function GenshinRoster({ t, visible, accountRevision, refresh, running, startLogin, page, changePage, visit, theme, onProtectedChange }) {
+    function GenshinRoster({ t, visible, accountRevision, refresh, running, startLogin, page, changePage, visit, theme, onProtectedChange, onSyncChange }) {
       const [profiles, setProfiles] = useState([])
       const [uid, showUid] = useState('')
       const activeUid = useRef('')
@@ -4039,8 +4915,16 @@ window.__ModuleLoader__.load({
       const updates = usePopupMenu()
       React.useLayoutEffect(() => { updates.setOpenAt(null) }, [visible, visit, uid, running, busy, challenge])
       const [widgetFailed, setWidgetFailed] = useState(false)
-      const activeId = useRef(null), syncRun = useRef(null)
-      React.useLayoutEffect(() => () => { syncRun.current = null; activeId.current = null }, [])
+      const activeId = useRef(null), syncRun = useRef(null), activeAction = useRef(null)
+      React.useLayoutEffect(() => {
+        activeAction.current = visible && !busy && !challenge ? syncRoster : null
+        return () => { activeAction.current = null }
+      })
+      React.useLayoutEffect(() => () => {
+        if (syncRun.current || activeId.current) onSyncChange(false)
+        syncRun.current = null
+        activeId.current = null
+      }, [visible])
       const restoreState = useRef('idle')
       // Before the first layout effect the bound UID is still unknown. Mounting
       // WishPanel then would query another archive before the final key exists.
@@ -4071,6 +4955,7 @@ window.__ModuleLoader__.load({
       function expire(id) {
         if (activeId.current !== id) return
         activeId.current = null
+        onSyncChange(false)
         setChallenge(null)
         setIssue('rosterTimeout')
       }
@@ -4166,13 +5051,15 @@ window.__ModuleLoader__.load({
         setIssue(rosterErrors[error?.code] ?? (error?.name === 'TypeError' ? 'rosterNetwork' : 'rosterFailed'), error?.retcode)
       }
 
-      function stopDetails() {
-        if (!syncRun.current) return
+      const displayedRun = syncRun.current
+      function stopSync() {
+        if (!displayedRun || syncRun.current !== displayedRun || displayedRun.saving) return
         syncRun.current = null
+        onSyncChange(false)
         setBusy(false)
         // The in-flight cursor may have been consumed. Never replay it.
         discardRound()
-        setIssue('gsStopped')
+        setIssue(busy === 'sync' ? 'rosterStopped' : 'gsStopped')
       }
 
       function acceptRoster(result, phase) {
@@ -4200,7 +5087,12 @@ window.__ModuleLoader__.load({
       // Only a stale ordinary detail read can restart the round, at most once.
       async function syncRoster(phase, proof) {
         if (syncRun.current || activeId.current || restoreState.current === 'loading') return
-        if (!proof && (updateDisabled || activeUid.current !== uid || (snapshots.current.get(uid) ?? null) !== snapshot)) return
+        // One navigation lock spans the request, a possible challenge and its proof/cancel.
+        if (!proof) {
+          if (activeAction.current !== syncRoster || updateDisabled || activeUid.current !== uid || (snapshots.current.get(uid) ?? null) !== snapshot) return
+          if (!onSyncChange(true)) return
+          activeAction.current = null
+        }
         const run = {}
         syncRun.current = run
         setBusy(proof?.action ?? phase)
@@ -4251,6 +5143,7 @@ window.__ModuleLoader__.load({
             if (!Array.isArray(result.details) || !validRevision(result.cursor) || typeof result.done !== 'boolean') throw new Error()
             if (!result.done && result.cursor === current.cursor) throw new Error()
             if (result.done) {
+              run.saving = true
               setBusy('finish')
               const { rosterId } = current, { cursor } = result
               const saved = await postJson('genshin/snapshots', { accountRevision, action: 'finish', rosterId, cursor })
@@ -4273,7 +5166,11 @@ window.__ModuleLoader__.load({
             failed(error)
           }
         } finally {
-          if (syncRun.current === run) { syncRun.current = null; setBusy(false) }
+          if (syncRun.current === run) {
+            syncRun.current = null
+            if (!activeId.current) onSyncChange(false)
+            setBusy(false)
+          }
         }
       }
 
@@ -4337,12 +5234,13 @@ window.__ModuleLoader__.load({
         catalog ? h('div', { className: 'mys-catalog-title' }, h('h2', null, t(`${page}Title`)),
           page === 'gsCharacters' && snapshot && !hero ? catalogCount(t, 'rosterCount', shown.length, characters.length) : equipment?.count) : identity,
         training && snapshot && profileRecord(t, snapshot, hint),
-        updateControls(t, updates, snapshot, updateDisabled, busy, sync, loadDetails, stopDetails))
+        updateControls(t, updates, snapshot, updateDisabled, busy, sync, loadDetails, stopSync))
       const header = h('div', { className: catalog ? 'mys-catalog-head' : 'mys-inline-head' },
         overview ? h('div', { className: 'mys-profile' },
           journalArt[theme] && h('div', { className: 'mys-artwork' }, h('img', { alt: '', src: journalArt[theme] })), head,
           characters.length > 0 && profileStats(t, snapshot, drill), snapshot && profileRecord(t, snapshot, hint)) : head,
         restoring ? h('div', { role: 'status', className: 'mys-card-desc' }, t('gsRestore')) : null,
+        busy === 'sync' ? h('div', { role: 'status' }, t('rosterBusy')) : null,
         busy === 'finish' ? h('div', { role: 'status' }, t('gsSaving')) : null,
         snapshot?.pending ? h('div', { role: 'status', className: 'mys-card-desc' }, fill(t('gsRound'), { n: snapshot.pending.size, total: characters.length })) : null,
         busy === 'renew' || busy === 'details' ? h('div', { role: 'status' }, t(busy === 'renew' ? 'gsRenewing' : 'gsEditing')) : null,
@@ -4353,7 +5251,11 @@ window.__ModuleLoader__.load({
           h('div', { role: 'status' }, t(widgetFailed ? 'communityVerifyWidgetFailed' : challenge.phase === 'details' ? 'gsVerifyDetail' : 'rosterVerifyHint')),
           widgetFailed ? null : h(CaptchaFrame, { key: challenge.challengeId, t, challenge,
             onResult: (id, result) => answer(id, 'solve', result),
-            onError: () => Date.now() >= challenge.expiresAt ? expire(challenge.challengeId) : setWidgetFailed(true) }),
+            onError: () => {
+              if (activeId.current !== challenge.challengeId) return
+              if (Date.now() >= challenge.expiresAt) expire(challenge.challengeId)
+              else setWidgetFailed(true)
+            } }),
           h('div', { className: 'mys-banner-actions' },
             widgetFailed ? h(Button, { size: 'sm', onClick: () => setWidgetFailed(false) }, t('communityVerifyReload')) : null,
             h(Button, { size: 'sm', onClick: () => answer(challenge.challengeId, 'cancel') }, t('communityVerifyCancel')))) : null,
@@ -4559,8 +5461,24 @@ window.__ModuleLoader__.load({
       // Only explicit navigation starts a new visit, not a theme change or background refresh.
       const [visit, setVisit] = useState({ activePage: 'checkin' })
       const { activePage } = visit
-      const changePage = activePage => setVisit({ activePage })
-      const showRoster = activePage !== 'checkin'
+      const game = gameForPage(activePage)
+      const [syncing, setSyncing] = useState(false)
+      // Both directions must take effect before React commits: an old switch after
+      // starting an update, or an old update after switching, must have no effect.
+      const navigation = useRef({ game, locked: false })
+      const onSyncChange = useCallback(active => {
+        if (navigation.current.game !== game || navigation.current.locked === active) return false
+        navigation.current.locked = active
+        setSyncing(active)
+        return true
+      }, [game])
+      const changePage = activePage => {
+        const next = gameForPage(activePage)
+        if (navigation.current.locked && next !== navigation.current.game) return
+        navigation.current.game = next
+        setVisit({ activePage })
+      }
+      const showRoster = game !== 'checkin'
       const [cleanupWarnings, setCleanupWarnings] = useState([])
       const [appearanceOpen, setAppearanceOpen] = useState(false)
       const settingsRef = useRef(null)
@@ -4673,6 +5591,7 @@ window.__ModuleLoader__.load({
       })()
 
       const login = status?.login ?? { state: 'anonymous' }
+      const canBrowse = login.state === 'active' && validRevision(status.accountRevision)
       const plan = status?.schedule ?? {}
       const targetText = plan.targetAt === null || plan.targetAt === undefined ? null : formatTarget(plan.targetAt, status?.timezone ?? 'Asia/Shanghai')
       const reasonKey = plan.reason === 'missed' ? 'reasonMissed' : plan.reason === 'inside' ? 'reasonInside' : plan.reason === 'done-today' ? 'reasonDoneToday' : plan.reason === 'passed' ? 'reasonPassed' : 'reasonWindow'
@@ -4755,7 +5674,7 @@ window.__ModuleLoader__.load({
               h('div', { id: 'mys-run-hint', role: 'status', hidden: runBlocked === null || runBlocked === saveFeedback }, runBlocked === null || runBlocked === saveFeedback ? '' : t(runBlocked)),
               runBlocked === 'noTargets' ? viewTargets() : null))),
         h('div', { className: 'mys-body' },
-        journalNav(t, activePage, changePage),
+        journalNav(t, activePage, changePage, syncing),
         h('div', { className: 'mys-content' },
         !appearanceOpen && ['themeFailed', 'themeConflict', 'themeUnconfirmed', 'themeLocked'].includes(appearance.feedback)
           ? h('div', { className: 'mys-banner', role: 'status', 'data-tone': 'warn' }, t(appearance.feedback)) : null,
@@ -4769,10 +5688,14 @@ window.__ModuleLoader__.load({
           t(saveFeedback), h(Button, { size: 'sm', onClick: () => changePage('checkin') }, t('checkinTab'))) : null,
         showRoster && status?.community?.captcha ? h('div', { className: 'mys-banner', 'data-tone': 'warn', role: 'status' },
           fill(t('gsCommunity'), { tab: t('checkinTab') }), h(Button, { size: 'sm', onClick: () => changePage('checkin') }, t('checkinTab'))) : null,
-        login.state === 'active' && validRevision(status.accountRevision)
-          ? h(GenshinRoster, { key: status.accountRevision, accountRevision: status.accountRevision, visible: showRoster, running: status.running, t, refresh, startLogin: loginFlow.startLogin,
-              page: activePage, changePage, visit, theme, onProtectedChange })
-          : showRoster && status ? h('div', { className: 'mys-page-section mys-gs' }, t(activePage), t('rosterLogin'), loginButton) : null,
+        canBrowse
+          ? h(GenshinRoster, { key: status.accountRevision, accountRevision: status.accountRevision, visible: game === 'genshin', running: status.running, t, refresh, startLogin: loginFlow.startLogin,
+              page: activePage, changePage, visit, theme, onProtectedChange, onSyncChange })
+          : showRoster && status ? h('div', { className: 'mys-page-section mys-gs' }, t(activePage),
+              game === 'genshin' ? t('rosterLogin') : fill(t('gameLogin'), { game: journalLabel(t, game) }), loginButton) : null,
+        canBrowse && (game === 'starrail' || game === 'zzz') && h(GameRoster, { key: `${game}:${status.accountRevision}`,
+          game, t, page: activePage, changePage: page => { if (navigation.current.game === game) changePage(page) },
+          accountRevision: status.accountRevision, running: status.running, refresh, theme, onSyncChange, onProtectedChange }),
         showRoster ? null : h(React.Fragment, null,
         needsStoken ? h('div', { className: 'mys-banner', 'data-tone': 'warn' }, `${t('noStoken')}${t('noStokenHint')}`) : null,
         communityRepair ? h('div', { className: 'mys-row' },

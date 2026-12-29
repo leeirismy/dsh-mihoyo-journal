@@ -28,6 +28,23 @@ async function frame(version = 'gt4') {
   return { html, send, scripts, messages, calls, listeners, panels, timers, tick, widget, resources: () => nextReady?.(), options: () => options, load() { scripts[0].onload(); widgetCallback(widget) }, success: () => onSuccess(), destroyCount: () => destroyed }
 }
 
+test('GT4 iframe preserves a compound risk type and never falls back to an unspecified challenge', async () => {
+  const riskType = `demo|${'a'.repeat(48)}|${'b'.repeat(32)}|${'c'.repeat(31)}.1`
+  const f = await frame()
+  f.send({ config: { captchaId: 'site', riskType } })
+  f.load()
+  assert.equal(f.options().riskType, riskType)
+  for (const invalid of ['x||y', 'x\ny', 'x'.repeat(257), 'https://example.invalid']) {
+    const bad = await frame()
+    bad.send({ config: { captchaId: 'site', riskType: invalid } })
+    assert.equal(bad.scripts.length, 0)
+  }
+  const legacy = await frame('gt3')
+  legacy.send({ config: { captchaId: 'site', challenge: 'start', riskType } })
+  legacy.load()
+  assert.equal(legacy.options().riskType, undefined)
+})
+
 test('static CAPTCHA document is no-store and refuses host/network capabilities outside the official widget', async () => {
   const response = captchaFrameResponse()
   assert.equal(response.headers.get('cache-control'), 'no-store')

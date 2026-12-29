@@ -4,6 +4,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { MysService } from '../lib/service.js'
+import { parseStarRail } from '../lib/starrail-record.js'
+import { parseZzzDetail } from '../lib/zzz-record.js'
+import { srHero, srProfile, srDetail, starRailData, zzzHero, zzzProfile, zzzDetail, zzzListData, zzzDetailData } from './fixtures/game-record.mjs'
 import vm from 'node:vm'
 import test from 'node:test'
 
@@ -18,6 +21,9 @@ const source = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
     weightRows: typeof weightRows !== 'undefined' && weightRows,
     projectPanel: typeof projectPanel === 'function' && projectPanel,
     segmentGain: typeof segmentGain === 'function' && segmentGain,
+    gameChoices: typeof gameChoices === 'function' && gameChoices,
+    statDiff: typeof statDiff === 'function' && statDiff,
+    setDiff: typeof setDiff === 'function' && setDiff,
     artifactChoices: typeof artifactChoices === 'function' && artifactChoices }, inject: ['slots', 'locale'],`,
 )
 function harness({ respond = () => { throw new Error('Unexpected offline request') }, locale = 'zh', keepPanel = false } = {}) {
@@ -28,9 +34,17 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
   const viewStates = new Map()
   const document = { baseURI: 'http://offline.invalid/' }
   const layout = new Map()
-  const unmount = key => { layout.get(key)?.forEach(effect => effect.cleanup?.()); layout.delete(key); viewStates.delete(key) }
+  const pending = new Map(), committed = new Map()
+  const unmount = key => {
+    for (const effects of [layout, committed]) {
+      effects.get(key)?.forEach(effect => effect.cleanup?.())
+      effects.delete(key)
+    }
+    pending.delete(key); viewStates.delete(key)
+  }
   let state = null, viewKey, rosterEffect, wishEffect, restoreEffect
-  let rosterEffects = [], lastRosterEffects = []
+  const dualKey = key => /^(starrail|zzz):/.test(key)
+  let rosterKey = rev1
   const React = {
     createElement: (type, props, ...children) => ({ type, props: { ...props, children } }),
     useState(init) {
@@ -50,7 +64,7 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
       return [keepPanel && value?.runNow && value?.refresh ? (panel ??= value) : value, () => {}]
     },
     useLayoutEffect(fn, deps) {
-      if (fn.name === 'restoreSnapshots') return React.useEffect(fn)
+      if (fn.name === 'restoreSnapshots' && !dualKey(viewKey)) return React.useEffect(fn)
       if (!state || viewKey === 'appearance') return
       if (!layout.has(viewKey)) layout.set(viewKey, [])
       const effects = layout.get(viewKey), index = hookIndex++
@@ -62,10 +76,8 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
     useEffect: (fn, deps) => {
       if (fn.name === 'disarmDelete') return React.useLayoutEffect(fn, deps)
       if (renderingBadge) badgeEffect ??= fn
-      if (viewKey === rev1) {
-        rosterEffect = fn
-        if (fn.name !== 'restoreSnapshots') rosterEffects.push({ fn, deps })
-      }
+      if (viewKey === rev1) rosterEffect = fn
+      if (fn.name !== 'restoreSnapshots') pending.get(viewKey)?.push({ fn, deps })
       if (fn.name === 'restoreSnapshots') restoreEffect = fn
       if (viewKey === 'wishes') wishEffect = fn
     },
@@ -100,18 +112,20 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
     render(key, fn) {
       hookIndex = 0
       viewKey = key
-      if (key === rev1) rosterEffects = []
+      if (key === rev1 || dualKey(key)) { rosterKey = key; pending.set(key, []) }
       if (!viewStates.has(key)) viewStates.set(key, [])
       state = viewStates.get(key)
       try { return fn() } finally { state = null; viewKey = undefined }
     },
     // Commit passive effects after the test has attached the rendered detail ref.
-    flushRosterEffects() {
-      rosterEffects.forEach(({ fn, deps }, i) => {
-        const previous = lastRosterEffects[i]?.deps
-        if (!previous || previous.length !== deps?.length || !deps.every((value, j) => Object.is(value, previous[j]))) fn()
-      })
-      lastRosterEffects = rosterEffects
+    flushRosterEffects(key = rosterKey) {
+      const previous = committed.get(key) ?? []
+      committed.set(key, (pending.get(key) ?? []).map(({ fn, deps }, i) => {
+        const prior = previous[i]
+        if (deps && prior?.deps?.length === deps.length && deps.every((v, j) => Object.is(v, prior.deps[j]))) return prior
+        prior?.cleanup?.()
+        return { deps, cleanup: fn() }
+      }))
     },
     expireRoster(advance = () => {}) {
       const dispose = rosterEffect()
@@ -372,13 +386,13 @@ test('journal nav: guest and keyboard', () => {
   trigger.props.onKeyDown({ key: 'ArrowDown', preventDefault() {} })
   const { choices, menu } = picker()
   assert.equal(picker().trigger.props['aria-expanded'], true)
-  assert.deepEqual(choices.map(tabLabel), ['签到', '原神', '崩坏：星穹铁道 即将开放', '绝区零 即将开放'])
-  assert.deepEqual(choices.map(item => !!item.props.disabled), [false, false, true, true])
+  assert.deepEqual(choices.map(tabLabel), ['签到', '原神', '崩坏：星穹铁道', '绝区零'])
+  assert.deepEqual(choices.map(item => !!item.props.disabled), [false, false, false, false])
   assert.deepEqual(choices.filter(n => n.props['aria-checked']).map(tabLabel), ['签到'])
   const options = choices.filter(item => !item.props.disabled).map((_, i) => ({ focus() { focused = i } }))
   const key = (key, i) => menu.props.onKeyDown({ key, target: options[i], currentTarget: { querySelectorAll: () => options }, preventDefault() {}, stopPropagation() {} })
-  key('ArrowUp', 0); assert.equal(focused, 1)
-  key('ArrowDown', 1); assert.equal(focused, 0)
+  key('ArrowUp', 0); assert.equal(focused, 3)
+  key('ArrowDown', 3); assert.equal(focused, 0)
   key('Escape', 0); assert.equal(focused, 'trigger')
   assert.equal(picker().menu, undefined)
   assert.deepEqual(navButtons(main()).map(tabLabel), [])
@@ -407,6 +421,30 @@ test('journal nav: guest and keyboard', () => {
   assert.deepEqual(navButtons(main()).map(tabLabel), [])
   chooseGame(h, main)
   assert.deepEqual(active(), ['概览'])
+  assert.deepEqual(h.requests, [])
+})
+
+test('dual nav: five pages per game, guest prompts and focus follow the selected game', () => {
+  const h = harness()
+  const { main } = appearancePanel(h, { ...fixture(), login: { state: 'anonymous' } })
+  for (const [game, pages] of [['崩坏：星穹铁道', ['概览', '角色', '光锥', '遗器', '培养']], ['绝区零', ['概览', '代理人', '音擎', '驱动盘', '培养']]]) {
+    chooseGame(h, main, game)
+    const tabs = navButtons(main())
+    assert.deepEqual(tabs.map(tabLabel), pages)
+    assert.deepEqual(tabs.map(b => b.props['aria-label']), pages.map(p => `${game} · ${p}`))
+    assert.equal(tabs[0].props['aria-pressed'], true)
+    assert.equal(tabLabel(gamePicker(h, main).trigger), game)
+    let focused
+    const children = tabs.map((_, i) => ({ focus() { focused = i } }))
+    for (const [key, expected] of [['ArrowLeft', 4], ['ArrowRight', 0], ['End', 4], ['Home', 0]]) {
+      navButtons(main()).find(n => n.props['aria-pressed']).props.onKeyDown({ key, currentTarget: { parentElement: { children } }, preventDefault() {} })
+      assert.equal(focused, expected)
+      assert.equal(navButtons(main())[expected].props['aria-pressed'], true)
+    }
+    tabs[2].props.onClick()
+    assert.match(text(main()), /请先登录米游社/)
+    assert.doesNotMatch(text(main()), /原神|祈愿/)
+  }
   assert.deepEqual(h.requests, [])
 })
 
@@ -493,6 +531,7 @@ test('theme shell: clearing wishes holds the skin until cancellation or unmount,
   wishes(); h.loadWishes(); await settle()
   press('wishClear'); wishes()
   assert.equal(gear().props.disabled, true)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false, 'theme protection alone must not trap the user in one game')
   status.appearance = editable('starlight'); await h.panel().refresh()
   assert.equal(main().props['data-mys-theme'], 'compact')
   press('wishCancel'); wishes()
@@ -720,12 +759,12 @@ async function rosterWidget(reply, ttl = 120000) {
   }
   await button(render(), 'rosterSync').props.onClick()
   const widget = () => nodes(render()).find(n => n.type?.name === 'CaptchaFrame')
-  return { h, render, base, widget, status, control: key => tab(main(), h.t(key)) ?? button(render(), key) }
+  return { h, main, render, base, widget, status, control: key => tab(main(), h.t(key)) ?? button(render(), key) }
 }
 
 test('Genshin: render official widget, wait for manual action, then apply returned roster once', async () => {
   const response = deferred()
-  const { h, render, base, widget, control, status } = await rosterWidget(response.promise)
+  const { h, main, render, base, widget, control, status } = await rosterWidget(response.promise)
   const frame = widget()
   assert.ok(frame, 'inline captcha frame')
   assert.match(text(render()), /天空岛.*人工验证.*自动继续/)
@@ -740,9 +779,11 @@ test('Genshin: render official widget, wait for manual action, then apply return
   await frame.props.onResult(rev3, result)
   assert.equal(widget(), undefined)
   assert.match(text(render()), /正在核验/)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
   assert.deepEqual(h.requests[1], { path: '/api/mys/genshin/captcha', method: 'POST', body: { accountRevision: rev1, challengeId: rev3, action: 'solve', result } })
   response.resolve({ ...base, characters: [{ id: '1', name: '琴' }], syncedAt: 123 })
   await solved
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
   control('gsCharacters').props.onClick()
   assert.match(text(render()), /上次同步.*琴/)
   assert.doesNotMatch(text(render()), /proof|manual|widget-id/)
@@ -798,8 +839,9 @@ test('Genshin: early timer wake-up does not close a live widget', async () => {
 })
 
 test('Genshin: expiry while waiting closes the widget and drops a late callback', async t => {
-  const { h, render, widget, control } = await rosterWidget(null)
+  const { h, main, render, widget, control } = await rosterWidget(null)
   const frame = widget()
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
   const now = Date.now()
   let clock = now
   t.mock.method(Date, 'now', () => clock)
@@ -808,6 +850,7 @@ test('Genshin: expiry while waiting closes the widget and drops a late callback'
   assert.equal(widget(), undefined)
   assert.match(text(render()), /已过期/)
   assert.equal(control('rosterSync').props.disabled, false)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
   assert.equal(h.requests.length, 1)
 })
 
@@ -852,9 +895,1622 @@ function gameView(respond, status = fixture(), locale = 'zh') {
   const change = (label, value) => find(label).props.onChange({ target: { value } })
   return { h, main, render, find, click, change, status }
 }
+
+// Drive the real Section and keyed roster. Only Genshin uses the manual h.restore() hook.
+function dualView(game, respond, status = fixture(), locale = 'zh', readStatus = () => status) {
+  const h = harness({ locale, respond: r => r.path === '/api/mys/status' ? readStatus() : respond(r) })
+  let key
+  const roster = tree => nodes(tree).find(n => n.type?.name === 'GameRoster')
+  function main() {
+    const tree = h.render('section', () => h.tree(status))
+    const next = roster(tree)?.props.key
+    if (key && next !== key) h.unmount(key)
+    key = next
+    return tree
+  }
+  chooseGame(h, main, h.t(`${game}Tab`))
+  function render() {
+    const entry = roster(main())
+    assert.ok(entry, 'selected game has a roster')
+    assert.equal(key, `${entry.props.game}:${entry.props.accountRevision}`)
+    return h.render(key, () => entry.type(entry.props))
+  }
+  const find = label => tab(main(), label) ?? nodes(render()).find(n => n.props['aria-label'] === label || (n.props.onClick && text(n) === label))
+  const click = label => find(label).props.onClick()
+  const change = (label, value) => find(label).props.onChange({ target: { value } })
+  return { h, main, render, find, click, change, status }
+}
+
+function dualSnapshot(game, profile = game === 'starrail' ? srProfile : zzzProfile) {
+  const hero = game === 'starrail' ? srHero : zzzHero
+  const second = game === 'starrail' ? '8003' : '1002'
+  const detail = game === 'starrail' ? srDetail() : zzzDetail()
+  return { profile, characters: [hero, { ...hero, id: second, name: '次席' }], syncedAt: 1700000000000,
+    details: [detail, { ...detail, id: second }], detailTime: 1700000000100, partial: false, previous: false }
+}
+const dualRead = (game, ...snapshots) => ({ ok: true, game, accountRevision: rev1, profiles: snapshots.map(s => s.profile), snapshots })
+
+test('dual compare: choices follow roster order, not gear IDs, names or stale details', () => {
+  const { gameChoices } = harness()
+  const snapshot = dualSnapshot('zzz')
+  const target = zzzDetail(), first = zzzDetail('1003'), second = zzzDetail('1002')
+  snapshot.characters = ['1001', '1003', '1004', '1002'].map(id => ({ ...zzzHero, id }))
+  snapshot.details = [second, target, first]
+  snapshot.partial = true
+  const choose = (id = target.id, pos = 6) => gameChoices(snapshot, id, pos)
+  const choices = choose()
+  assert.deepEqual(Array.from(choices, c => c.ownerId), ['1003', '1002'])
+  assert.equal(choices[0].gear, first.slots[5])
+  assert.equal(choices[1].gear, second.slots[5])
+  assert.equal(choose('1004').length, 0) // roster only
+  assert.equal(choose(target.id, 5).length, 0)
+  assert.equal(choose(target.id, 7).length, 0)
+  snapshot.previous = true // one retained batch remains comparable
+  target.slots[5] = null
+  assert.equal(choose().length, 2)
+  target.slots[5] = 'unknown'
+  assert.equal(choose().length, 0)
+  snapshot.details = [zzzDetail(), zzzDetail('1004')]
+  snapshot.previous = false
+  assert.deepEqual(Array.from(choose(), c => c.ownerId), ['1004'])
+  snapshot.details = []
+  assert.equal(choose().length, 0)
+})
+
+test('dual compare: a slot ID alone is neither a baseline nor a candidate; raw rolls and zero still count', () => {
+  const { gameChoices } = harness()
+  const snapshot = dualWardrobe('starrail'), [other, target] = snapshot.details
+  const choices = () => Array.from(gameChoices(snapshot, target.id, 6), c => c.ownerId)
+  const shell = { id: '63016', pos: 6, main: null, subs: [], subsComplete: false }
+  target.slots[5] = shell
+  assert.deepEqual(choices(), [])
+  target.slots[5] = null
+  assert.deepEqual(choices(), [other.id])
+  other.slots[5] = shell
+  assert.deepEqual(choices(), [])
+  const empty = { key: 'atk', name: '攻击力', value: null, unit: null, raw: null }
+  other.slots[5] = { ...shell, main: empty, subs: [empty] }
+  assert.deepEqual(choices(), [])
+  for (const raw of [' — ', '--', '未解锁', 'N/A', '  ', '未知', '效果待确认']) {
+    other.slots[5] = { ...shell, main: { ...empty, raw } }
+    assert.deepEqual(choices(), [], raw)
+  }
+  target.slots[5] = { ...shell, main: { ...empty, value: 0, unit: 'flat' } }
+  for (const raw of ['4.2％', '+12速', '＋１２速']) {
+    other.slots[5] = { ...shell, subs: [{ ...empty, raw }] }
+    assert.deepEqual(choices(), [other.id], raw)
+  }
+})
+
+test('dual compare: sixth slot and sets', () => {
+  const { setDiff } = harness()
+  const gear = (setId, pos) => ({ ...zzzDetail().slots[5], pos, setId })
+  const slots = ids => Array.from(ids, (id, index) => gear(id, index + 1))
+  const relics = slots('AAAAPP')
+  const sr = setDiff('starrail', relics, gear('Q', 6))
+  assert.deepEqual([...sr.lost], ['P:2'])
+  assert.deepEqual([...sr.kept], []) // unaffected outer group is not evaluated
+  relics[0] = 'unknown'
+  assert.deepEqual([...setDiff('starrail', relics, gear('P', 6)).kept], ['P:2'])
+  const outer = setDiff('starrail', [...slots('AAAA'), 'unknown', null], gear('P', 4))
+  assert.deepEqual([...outer.lost], ['A:4'])
+  assert.deepEqual([...outer.kept], ['A:2'])
+
+  const discs = slots('BCAAAA')
+  const zz = setDiff('zzz', discs, gear('B', 6))
+  assert.equal(zz.known, true)
+  assert.deepEqual([...zz.lost], ['A:4'])
+  assert.deepEqual([...zz.gained], ['B:2'])
+  assert.deepEqual([...zz.kept], ['A:2'])
+  assert.equal(discs[5].setId, 'A')
+  const same = setDiff('zzz', slots('BBAAAA'), gear('A', 6))
+  assert.deepEqual([...same.kept], ['A:2', 'A:4', 'B:2'])
+  assert.equal(same.lost.length + same.gained.length, 0)
+  discs[5] = null
+  assert.deepEqual([...setDiff('zzz', discs, gear('B', 6)).gained], ['B:2'])
+  for (const unknown of [setDiff('zzz', discs, gear(null, 6)), setDiff('zzz', relics, gear('B', 6)),
+    setDiff('starrail', [...slots('AAAAP'), 'unknown'], gear('P', 6)),
+    setDiff('starrail', [...slots('AAAA'), gear(null, 5), null], gear('P', 6))]) {
+    assert.equal(unknown.known, false)
+    assert.equal(unknown.lost.length + unknown.kept.length + unknown.gained.length, 0)
+  }
+})
+
+test('dual compare: units and gaps', () => {
+  const { statDiff } = harness()
+  const stat = (key, value, unit = 'flat') => ({ key, name: key, unit, value, raw: `${value}${unit === 'percent' ? '%' : ''}` })
+  const current = { ...zzzDetail().slots[5], main: stat('atk', 42, 'percent'),
+    subs: [stat('spd', 4), stat('atk', 0), stat('atk', 4.4, 'percent'), stat('hp', 11)] }
+  const candidate = { ...current, main: stat('atk', 45, 'percent'),
+    subs: [stat('atk', 5.6, 'percent'), stat('atk', 7), stat('spd', 6), stat('cr', 2.45, 'percent')] }
+  const result = statDiff(current, candidate)
+  assert.deepEqual(Object.keys(result).sort(), ['main', 'subs'])
+  assert.equal(result.main.delta, 3)
+  const [speed, zero, percent, lost, gained] = result.subs
+  assert.equal(speed.delta, 2)
+  assert.equal(zero.before, 0)
+  assert.equal(zero.delta, 7)
+  assert.deepEqual({ ...percent }, { key: 'atk', before: 4.4, after: 5.6, delta: 1.2, unit: 'percent' })
+  assert.deepEqual([lost.after, lost.delta, gained.before, gained.delta], [0, -11, 0, 2.45])
+  const mixed = statDiff(current, { ...candidate, main: stat('atk', 15) }).main
+  assert.equal(mixed.delta, null)
+  assert.deepEqual([mixed.before, mixed.after], [42, 15])
+  const precise = value => ({ ...current, main: stat('atk', value, 'percent') })
+  assert.equal(statDiff(precise(0.00000004), precise(0.00000006)).main.delta, 0.00000002)
+  assert.equal(statDiff(precise(1e-110), precise(1)).main.delta, null) // finite, but beyond toFixed's range
+  const pen = stat('pen', 9), ratio = stat('penRatio', 4.8, 'percent')
+  assert.equal(statDiff({ ...current, main: pen }, { ...candidate, main: ratio }).main.delta, null)
+  assert.equal(statDiff(current, { ...candidate, main: stat('cr', 45, 'percent') }).main.delta, null)
+  assert.equal(statDiff(current, { ...candidate, main: null }).main.delta, null)
+  for (const [a, b] of [[{ ...current, subsComplete: false }, candidate], [current, { ...candidate, subsComplete: false }]]) {
+    const incomplete = statDiff(a, b).subs
+    assert.equal(incomplete[0].delta, 2) // matched, even if another row was lost
+    assert.equal(incomplete[3].after, null)
+    assert.equal(incomplete[3].delta, null)
+    assert.equal(incomplete[4].delta, null)
+  }
+  for (const empty of [null, 'unknown']) {
+    const diff = statDiff(empty, candidate)
+    assert.equal(diff.main.delta, null)
+    assert.equal(diff.subs.length, 4)
+    assert.ok(diff.subs.every(row => row.before === null && row.delta === null))
+  }
+})
+
+test('dual compare: legacy Star Rail completeness with an unknown main never fills missing substats with zero', () => {
+  const { statDiff } = harness()
+  const piece = srDetail().slots[0], [crit] = piece.subs
+  const speed = { key: 'spd', name: '速度', unit: 'flat', value: 2, raw: '2' }
+  const atk = { key: 'atk', name: '攻击力', unit: 'flat', value: 19, raw: '19' }
+  const known = { ...piece, subs: [crit, speed, atk], subsComplete: true }
+  const legacy = { ...known, main: { ...piece.main, value: null, unit: null },
+    subs: [{ ...crit, value: 6.4, raw: '6.4%' }, speed, { key: 'def', name: '防御力', unit: 'flat', value: 16, raw: '16' }] }
+  for (const [a, b, delta] of [[known, legacy, 3.2], [legacy, known, -3.2]]) {
+    const rows = statDiff(a, b).subs
+    assert.deepEqual(Array.from(rows, row => row.delta), [delta, 0, null, null])
+    assert.equal(rows[2].after, null)
+    assert.equal(rows[3].before, null)
+  }
+})
+
+test('dual compare: mismatched or conflicting substats cannot manufacture zero-based gains', () => {
+  const { statDiff } = harness()
+  const gear = zzzDetail().slots[5]
+  const [flat, percent, crit, pen] = gear.subs
+  const ratio = { key: 'penRatio', name: '穿透率', value: 4.8, unit: 'percent', raw: '4.8%' }
+  const diff = (a, b) => statDiff({ ...gear, subs: a }, { ...gear, subs: b }).subs
+  const mismatch = diff([flat, pen, crit], [ratio, percent, crit])
+  assert.equal(mismatch.length, 5)
+  assert.deepEqual(Array.from(mismatch, row => row.delta), [null, null, 0, null, null])
+  assert.equal(mismatch[0].after, null)
+  assert.equal(mismatch[3].before, null)
+  assert.deepEqual(Array.from(diff([flat, percent], [percent]), row => row.delta), [-19, 0])
+  const conflict = { ...flat, value: null, unit: null, raw: '19%' }
+  for (const rows of [diff([conflict], [flat]), diff([flat, flat], [flat]), diff([flat], [flat, flat])]) {
+    assert.equal(rows.length, 2)
+    assert.ok(rows.every(row => row.delta === null))
+  }
+  const invalid = diff([conflict], [crit])
+  assert.equal(invalid[0].after, null)
+  assert.equal(invalid[1].before, null)
+  assert.equal(invalid[1].delta, null)
+})
+
+test('dual nav: the selected game alone restores locally, survives page and theme changes, and previews only known gear', async () => {
+  const status = { ...fixture(), appearance: editable('breeze') }
+  const { h, main, render, click } = dualView('starrail', r => {
+    if (r.body.action === 'read' && r.path === '/api/mys/starrail/snapshots') return dualRead('starrail', dualSnapshot('starrail'))
+    if (r.body.action === 'read' && r.path === '/api/mys/zzz/snapshots') return dualRead('zzz', dualSnapshot('zzz'))
+    throw new Error('unexpected request')
+  }, status)
+  for (const [game, rank, count] of [['starrail', '开拓等级 70', /已知光锥\s+2.*已知遗器\s+2/], ['zzz', '绳网等级 60', /已知音擎\s+0.*已知驱动盘\s+2/]]) {
+    if (game === 'zzz') chooseGame(h, main, '绝区零')
+    const gs = nodes(main()).find(n => n.type?.name === 'GenshinRoster')
+    assert.equal(h.render(gs.props.key, () => gs.type(gs.props)), null)
+    h.restore()
+    assert.match(text(render()), /正在读取本地/)
+    await settle()
+    assert.ok(text(render()).includes(rank))
+    assert.match(text(render()), /上次同步：.*2023/)
+    assert.match(text(render()), /详情覆盖 2 \/ 2/)
+    assert.match(text(render()), count)
+    assert.match(text(part(render(), 'mys-roster-preview')), /次席/)
+    for (const button of navButtons(main())) { button.props.onClick(); render() }
+    status.appearance = editable(game === 'starrail' ? 'compact' : 'starlight')
+    await h.panel().refresh()
+    click('概览')
+    assert.ok(text(render()).includes(rank))
+  }
+  assert.deepEqual(writes(h), ['starrail', 'zzz'].map(game => ({ path: `/api/mys/${game}/snapshots`, method: 'POST', body: { action: 'read', accountRevision: rev1 } })))
+})
+
+test('dual nav: overview metrics open the matching tab; only gallery portraits are buttons', async () => {
+  for (const [game, heroes, weapons, gear] of [['starrail', '角色', '光锥', '遗器'], ['zzz', '代理人', '音擎', '驱动盘']]) {
+    const status = { ...fixture(), appearance: editable('starlight') }
+    const { main, render, click, h } = await openDual(game, [dualRead(game, dualSnapshot(game))], status)
+    const icon = node => nodes(node).find(n => n.type === 'path')?.props.d
+    const preview = part(render(), 'mys-roster-preview')
+    assert.equal(part(preview, 'mys-character').type, 'div')
+    assert.ok(part(preview, 'mys-portrait-caption'))
+    for (const label of [heroes, weapons, gear]) {
+      const metric = nodes(part(render(), 'mys-profile-stats')).find(n => n.type === 'button' && text(n).includes(label))
+      assert.ok(icon(metric))
+      assert.equal(icon(metric), icon(tab(main(), label)))
+      metric.props.onClick()
+      assert.equal(tab(main(), label).props['aria-pressed'], true)
+      if (label === heroes) {
+        const card = part(render(), 'mys-character')
+        assert.equal(card.type, 'button')
+        assert.ok(part(card, 'mys-portrait-caption'))
+        card.props.onClick(); assert.ok(part(render(), 'mys-game-back'))
+      }
+      click('概览')
+    }
+    assert.deepEqual(syncSteps(h), ['read'])
+  }
+})
+
+test('dual nav: an old local read cannot populate a remount; list-only gear remains unknown in English', async () => {
+  const slow = deferred()
+  const list = { ...dualSnapshot('zzz'), details: [], detailTime: null }
+  const replies = [slow.promise, dualRead('zzz', list)]
+  const { h, main, render } = dualView('zzz', () => replies.shift(), fixture(), 'en')
+  render()
+  chooseGame(h, main, 'Check-in'); main()
+  chooseGame(h, main, 'Zenless Zone Zero'); render(); await settle()
+  slow.resolve(dualRead('zzz', dualSnapshot('zzz'))); await settle()
+  assert.deepEqual(navButtons(main()).map(tabLabel), ['Overview', 'Agents', 'W-Engines', 'Drive Discs', 'Training'])
+  assert.match(text(render()), /Inter-Knot Level 60.*Known W-Engines\s+—.*Known Drive Discs\s+—/)
+  assert.deepEqual(syncSteps(h), ['read', 'read'])
+})
+
+function dualRound(game, snapshot = dualSnapshot(game), rosterId = rev2) {
+  const base = { ok: true, game, accountRevision: rev1 }
+  const { profile } = snapshot
+  const list = { ...base, profiles: [profile], profile, snapshot: { ...snapshot, details: [], detailTime: null } }
+  const granted = { ...list, rosterId, cursor: rev3, done: game === 'starrail' }
+  const first = { ...base, rosterId, cursor: rev1, offset: 0, total: 2, covered: 1, partial: false, done: false }
+  const last = { ...first, cursor: rev2, offset: 1, covered: 2, done: true }
+  return { list: game === 'starrail' ? list : granted, granted, first, last, finish: { ...base, snapshot, retained: false } }
+}
+
+async function openDual(game, responses, status, locale) {
+  const view = dualView(game, request => {
+    if (!responses.length || !request.path.startsWith(`/api/mys/${game}/`)) throw new Error('unexpected request')
+    return responses.shift()
+  }, status, locale)
+  view.render(); await settle()
+  return view
+}
+
+// Recreate both the Host and the view. Only the temporary home crosses a restart.
+function dualIntegration(t, game, upstream) {
+  const oldHome = process.env.DSH_HOME
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'mys-dual-'))
+  process.env.DSH_HOME = home
+  let service, wishCalls = 0, checkinCalls = 0
+  t.after(() => {
+    service?.dispose()
+    if (oldHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = oldHome
+    fs.rmSync(home, { recursive: true, force: true })
+    assert.equal(wishCalls, 0)
+    assert.equal(checkinCalls, 0)
+  })
+  const biz = game === 'starrail' ? 'hkrpg_cn' : 'nap_cn'
+  const role = { game_biz: biz, game_uid: '123456789', region: 'prod_gf_cn', nickname: '样例', level: 60 }
+  const outbound = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const card = 'https://api-takumi-record.mihoyo.com/game_record/app/card/wapi/'
+    const risk = 'https://api-takumi.mihoyo.com/event/toolcomsrv/risk/'
+    if (url === risk + 'verifyGeetest') {
+      assert.equal(init.method, 'POST')
+      assert.equal(JSON.parse(init.body).v4.pass_token, 'passed')
+      return Response.json({ retcode: 0, data: { challenge: 'server-only' } })
+    }
+    if (url.startsWith(risk + 'createGeetest?')) return Response.json({ retcode: 0, data: { v4: { captcha_id: 'test-site' } } })
+    if (url === card + 'verifyVerification') {
+      assert.equal(init.method, 'POST')
+      assert.deepEqual(JSON.parse(init.body), gt3Result)
+      return Response.json({ retcode: 0, data: { challenge: 'server-only' } })
+    }
+    assert.equal(init.method, 'GET')
+    if (url === card + 'createVerification?is_high=false') {
+      return Response.json({ retcode: 0, data: { gt: 'test-site', challenge: 'widget-id' } })
+    }
+    if (url === `https://api-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie?game_biz=${biz}`) {
+      return Response.json({ retcode: 0, data: { list: [role] } })
+    }
+    const { origin, pathname, searchParams } = new URL(url)
+    assert.equal(origin, 'https://api-takumi-record.mihoyo.com')
+    assert.equal(searchParams.get('role_id'), role.game_uid)
+    assert.equal(searchParams.get('server'), role.region)
+    return upstream(pathname, searchParams)
+  }).mock
+
+  async function open(readStatus) {
+    const routes = new Map(), cold = !service
+    service?.dispose()
+    service = new MysService({ timeout: () => () => {}, connection: { fetch: { register(route) {
+      routes.set(route.path, route)
+      return () => routes.delete(route.path)
+    } } } })
+    const respond = async ({ method, path, body }) => {
+      if (path === '/api/mys/genshin/wishes') wishCalls++
+      if (path === runPath) checkinCalls++
+      assert.ok(routes.has(path), `Unregistered Host route: ${path}`)
+      return (await routes.get(path).fetch(new Request(`http://offline.invalid${path}`, {
+        method, ...(body && { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }),
+      }))).json()
+    }
+    if (cold) {
+      service.store.setAuth({ aid: '900000', accountName: '样例', cookies: { ltuid_v2: '900000', ltoken_v2: 'test-login' } })
+      const config = { enabled: false, games: { starrail: false, zzz: false } }
+      assert.equal((await respond({ method: 'POST', path: savePath, body: { configRevision: service.configRevision, config } })).ok, true)
+    }
+    const status = await respond({ method: 'GET', path: '/api/mys/status' })
+    assert.equal(status.login.state, 'active')
+    assert.equal(status.config.games[game], false)
+    const view = dualView(game, respond, status, 'zh', readStatus)
+    view.render(); await settle()
+    assert.deepEqual(syncSteps(view.h), ['read'])
+    return { ...view, logoutElsewhere: () => respond({ method: 'POST', path: '/api/mys/logout', body: { accountRevision: status.accountRevision } }) }
+  }
+  return { open, outbound }
+}
+
+const gameFrame = view => nodes(view.render()).find(n => n.type?.name === 'CaptchaFrame')
+for (const game of ['starrail', 'zzz']) for (const retcode of [1034, 10035]) {
+  test(`dual integration: ${game} ${retcode} manual verification continues once, no repeated list or skipped agent`, async t => {
+    const proof = retcode === 1034 ? gt3Result : { captcha_id: 'test-site', lot_number: 'lot', pass_token: 'passed', gen_time: '123', captcha_output: 'manual' }
+    const seen = []
+    const { open, outbound } = dualIntegration(t, game, (path, params) => {
+      const id = params.get('id_list[]')
+      seen.push(id)
+      if (seen.length === (game === 'zzz' ? 3 : 1)) return Response.json({ retcode,
+        data: game === 'zzz' ? { gt_result: { risk_code: String(retcode) } } : { is_risk: true } })
+      return Response.json({ retcode: 0, data: game === 'starrail' ? starRailData() : id ? zzzDetailData(id) : zzzListData() })
+    })
+    const view = await open(), action = view.click('更新详情')
+    await settle()
+    const frame = gameFrame(view)
+    assert.ok(frame)
+    assert.match(text(view.render()), /人工验证/)
+    assert.equal(gamePicker(view.h, view.main).trigger.props.disabled, true)
+    const id = frame.props.challenge.challengeId
+    assert.equal(frame.props.challenge.version, retcode === 1034 ? 'gt3' : 'gt4')
+    await frame.props.onResult(rev1, proof)
+    assert.ok(gameFrame(view))
+    await Promise.all([frame.props.onResult(id, proof), frame.props.onResult(id, proof), action])
+    assert.equal(gameFrame(view), undefined)
+    assert.deepEqual(seen, game === 'starrail' ? [null, null] : [null, '1001', '1002', '1002'])
+    assert.deepEqual(syncSteps(view.h), ['read', 'characters', ...game === 'zzz' ? ['details', 'details'] : [], 'solve', 'finish'])
+    assert.equal(outbound.calls.at(-1).arguments[1].headers['x-rpc-challenge'], 'server-only')
+    assert.equal(gamePicker(view.h, view.main).trigger.props.disabled, false)
+    assert.match(text(view.render()), /详情覆盖 2 \/ 2/)
+    assert.doesNotMatch(text(view.render()), /server-only|test-site|widget-id/)
+  })
+}
+
+const dualWidget = game => ({ ok: true, game, accountRevision: rev1, challenge: { challengeId: rev3,
+  version: 'gt3', config: { captchaId: 'site', challenge: 'widget-id' }, expiresAt: Date.now() + 120000 } })
+
+test('ZZZ diagnostic: rejected resumed detail identifies the second agent without saving or fetching again', async t => {
+  let second = 0
+  const { open } = dualIntegration(t, 'zzz', (path, params) => {
+    const id = params.get('id_list[]')
+    if (id === '1002' && ++second === 1) return Response.json({ retcode: 10035 })
+    const data = id ? zzzDetailData(id) : zzzListData()
+    if (id === '1002') data.avatar_list[0].equip.push({ equipment_type: 6, id: 123, name: 'secret' })
+    return Response.json({ retcode: 0, data })
+  })
+  const view = await open(), action = view.click('更新详情')
+  await settle()
+  const frame = gameFrame(view)
+  await frame.props.onResult(frame.props.challenge.challengeId, { captcha_id: 'test-site', lot_number: 'lot', pass_token: 'passed', gen_time: '123', captcha_output: 'manual' })
+  await action; await settle()
+  assert.equal(second, 2)
+  assert.ok(!syncSteps(view.h).includes('finish'))
+  assert.match(text(view.render()), /数据异常.*第 2 位代理人.*验证后续读.*DISC-SLOT/)
+  assert.doesNotMatch(text(view.render()), /secret|server-only|test-site|passed/)
+})
+
+test('ZZZ diagnostic: normal detail, unknown host data and invalid progress stay distinct', async () => {
+  const round = dualRound('zzz')
+  for (const [response, expected] of [
+    [{ ok: false, error: { code: 'invalid', detailReason: 'WEAPON-ID' } }, /第 1 位代理人.*详情读取.*WEAPON-ID/],
+    [{ ok: false, error: { code: 'invalid', detailReason: 'secret', message: 'secret', agentNumber: 98765 } }, /第 1 位代理人.*详情读取.*FORMAT/],
+    [{ ...round.first, offset: 99999 }, /第 1 位代理人.*面板校验.*PROGRESS/],
+  ]) {
+    const view = await openDual('zzz', [dualRead('zzz'), round.granted, response])
+    await view.click('更新详情')
+    assert.match(text(view.render()), expected)
+    assert.doesNotMatch(text(view.render()), /secret|98765|99999/)
+    assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'details'])
+  }
+  const sr = await openDual('starrail', [dualRead('starrail'), { ok: false, error: { code: 'invalid', detailReason: 'WEAPON-ID' } }])
+  await sr.click('更新详情')
+  assert.doesNotMatch(text(sr.render()), /WEAPON-ID|第 1 位代理人/)
+})
+
+test('dual verification: stopping before a late widget or while checking it never saves', async () => {
+  for (const stage of ['waiting', 'solving', 'late', 'failed', 'unmount']) {
+    const late = deferred(), widget = dualWidget('zzz'), round = dualRound('zzz')
+    const view = await openDual('zzz', [dualRead('zzz'), round.granted, stage === 'late' ? late.promise : widget,
+      ...stage === 'solving' ? [late.promise] : [], { ...dualRead('zzz'), cancelled: true }])
+    const action = view.click('更新详情'); await settle()
+    const frame = gameFrame(view)
+    if (stage !== 'late') assert.ok(frame)
+    if (stage === 'solving') { void frame.props.onResult(rev3, gt3Result); await settle() }
+    if (stage === 'failed') frame.props.onError()
+    else if (stage === 'unmount') view.h.unmount(`zzz:${rev1}`)
+    else view.click(stage === 'waiting' ? '取消验证' : '停止')
+    late.resolve(stage === 'late' ? widget : round.first)
+    await action; await settle()
+    await frame?.props.onResult(rev3, gt3Result)
+    assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'details', ...stage === 'solving' ? ['solve'] : [], 'cancel'])
+    if (stage !== 'unmount') {
+      assert.equal(gameFrame(view), undefined)
+      assert.equal(gamePicker(view.h, view.main).trigger.props.disabled, false)
+      assert.match(text(view.render()), /已停止|已取消|未能打开/)
+    }
+  }
+})
+
+test('dual verification: shortened ZZZ deadline displays the actual local expiry to the second', async t => {
+  const expiresAt = new Date(2026, 11, 28, 14, 7, 9).getTime()
+  t.mock.method(Date, 'now', () => expiresAt - 1000)
+  const widget = dualWidget('zzz')
+  widget.challenge.expiresAt = expiresAt
+  const view = await openDual('zzz', [dualRead('zzz'), dualRound('zzz').granted, widget, { ...dualRead('zzz'), cancelled: true }])
+  const action = view.click('更新详情'); await settle()
+  const prompt = text(view.render())
+  view.click('取消验证'); await action
+  assert.match(prompt, /14:07:09/)
+  assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'details', 'cancel'])
+})
+
+test('dual verification: deadline dismisses the widget and late callbacks; binding has its own fallback', async t => {
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const view = await openDual('starrail', [dualRead('starrail'), dualWidget('starrail'), { ...dualRead('starrail'), cancelled: true }, gameFailure('binding-verification')])
+  const action = view.click('更新角色'); await settle()
+  const frame = gameFrame(view)
+  assert.ok(frame)
+  const deadline = [...view.h.timers.values()].find(timer => timer.delay === 120000)
+  assert.ok(deadline)
+  now += 120001
+  deadline.fn()
+  await action
+  await frame.props.onResult(rev3, gt3Result)
+  assert.match(text(view.render()), /已过期/)
+  await view.click('更新角色')
+  assert.match(text(view.render()), /绑定区服.*米游社/)
+  assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'cancel', 'characters'])
+})
+
+test('dual verification: confirmed bindings still prune a removed sibling when a player cancels', async () => {
+  const current = dualSnapshot('zzz'), removed = dualSnapshot('zzz', { ...zzzProfile, uid: '12345679' })
+  const view = await openDual('zzz', [dualRead('zzz', current, removed),
+    { ...dualWidget('zzz'), bound: [{ uid: zzzProfile.uid, region: zzzProfile.region }] }, { ...dualRead('zzz'), cancelled: true }])
+  view.change('游戏区服', 'prod_gf_cn:12345678'); view.click('更新')
+  const action = view.click('更新详情'); await settle()
+  view.click('取消验证'); await action
+  assert.match(text(view.render()), /详情覆盖 2 \/ 2/)
+  assert.equal(view.find('游戏区服')?.type, undefined)
+})
+
+test('dual verification: losing the solve request sends only a best-effort cancel, never a second proof', async () => {
+  const lost = deferred()
+  const view = await openDual('starrail', [dualRead('starrail'), dualWidget('starrail'), lost.promise, { ...dualRead('starrail'), cancelled: true }])
+  const action = view.click('更新详情'); await settle()
+  const submit = gameFrame(view).props.onResult(rev3, gt3Result)
+  lost.reject(new Error('network'))
+  await submit; await action
+  assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'solve', 'cancel'])
+  assert.match(text(view.render()), /请求失败/)
+  assert.deepEqual(view.h.requests.at(-1).body, { accountRevision: rev1, challengeId: rev3, action: 'cancel' })
+})
+
+test('dual verification: show only the known stage and a bounded numeric return code', async () => {
+  for (const [stage, retcode, expected] of [['record', 10041, /战绩.*访问受限.*10041/], ['record', 1034, /战绩.*其他验证.*1034/],
+    ['resume', 10041, /战绩.*访问受限.*10041/], ['create', -42, /申请.*验证.*-42/],
+    ['verify', -3102, /核验.*-3102/], ['resume', 1034, /验证后.*1034/], ['create', 'secret', /申请/],
+    ['create', 123456789, /申请/], ['secret', 9876, /安全验证/]]) {
+    const failure = { ok: false, error: { code: 'verification', stage, retcode, message: 'secret' } }
+    const solve = stage === 'verify' || stage === 'resume'
+    const view = await openDual('zzz', [dualRead('zzz'), ...solve ? [dualWidget('zzz')] : [], failure])
+    const action = view.click('更新角色')
+    if (solve) { await settle(); await gameFrame(view).props.onResult(rev3, gt3Result) }
+    await action
+    assert.match(text(view.render()), expected)
+    assert.doesNotMatch(text(view.render()), /secret|9876|123456789/)
+  }
+})
+
+test('dual verification: a stale reply to solve does not kick off list renewal', async () => {
+  const view = await openDual('zzz', [dualRead('zzz'), dualRound('zzz').granted, dualWidget('zzz'), gameFailure('roster-stale')], undefined, 'en')
+  const action = view.click('Update details'); await settle()
+  const frame = gameFrame(view)
+  assert.ok(frame)
+  await frame.props.onResult(rev3, gt3Result); await action
+  assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'details', 'solve'])
+  assert.match(text(view.render()), /expired/)
+})
+
+test('dual integration: sync, reopen, compare Star Rail link ropes', async t => {
+  const { open, outbound } = dualIntegration(t, 'starrail', path => {
+    assert.equal(path, '/game_record/app/hkrpg/api/avatar/info')
+    const data = starRailData(), [a, b] = data.avatar_list
+    a.name = '角色甲'; b.name = '角色乙'
+    const [rope, sphere] = a.ornaments
+    rope.id = 63016; sphere.id = 63015
+    b.ornaments = [{ ...rope, id: 63026, properties: [{ property_type: 51, value: '6' }] }]
+    return Response.json({ retcode: 0, data })
+  })
+  const cold = await open()
+  assert.equal(outbound.callCount(), 0)
+  await cold.click('更新详情')
+  assert.deepEqual(syncSteps(cold.h), ['read', 'characters', 'finish'])
+  assert.match(text(cold.render()), /详情覆盖 2 \/ 2/)
+  const outboundAfterFinish = outbound.callCount()
+  assert.equal(outboundAfterFinish, 2)
+
+  const { click, render, find, h } = await open()
+  click('角色'); click('查看角色：角色甲'); click('对比：角色甲 · 连结绳')
+  assert.equal(find('连结绳').props['aria-pressed'], true)
+  click('选择候选：角色乙')
+  assert.match(text(render()), /装备者：角色乙.*失去.*套装 #301 · 2 件/)
+  assert.match(text(part(render(), 'mys-art-table')), /速度 4 速度 6 \+2/)
+  assert.deepEqual(syncSteps(h), ['read'])
+  assert.equal(outbound.callCount(), outboundAfterFinish)
+})
+
+async function syncZzz(t) {
+  const agents = [], names = { 1001: '角色甲', 1002: '角色乙' }
+  let failSecond = false, omitSuit = false
+  const { open, outbound } = dualIntegration(t, 'zzz', (path, query) => {
+    if (path === '/event/game_record_zzz/api/zzz/avatar/basic') {
+      const data = zzzListData()
+      for (const agent of data.avatar_list) agent.name_mi18n = names[agent.id]
+      return Response.json({ retcode: 0, data })
+    }
+    assert.equal(path, '/event/game_record_zzz/api/zzz/avatar/info')
+    const id = query.get('id_list[]')
+    assert.ok(Object.hasOwn(names, id))
+    agents.push(id)
+    if (failSecond && id === '1002') return Response.json({ retcode: 10102 })
+    const data = zzzDetailData(id), [agent] = data.avatar_list
+    agent.name_mi18n = names[id]
+    const [sixth] = agent.equip
+    const echo = sixth.equip_suit, wave = { suit_id: 102, name: '涟漪' }
+    if (id === '1001') {
+      // The previous batch must still show 19, not this round's first successful result.
+      if (failSecond) sixth.properties.find(p => p.property_id === 12103).base = '76'
+      if (omitSuit) delete sixth.equip_suit
+      for (const [i, suit] of [wave, { suit_id: 103, name: '晨光' }, echo, echo].entries()) {
+        agent.equip.push({ id: 800 + i, equipment_type: i + 1, equip_suit: suit, level: 0, rarity: 'S' })
+      }
+    } else {
+      Object.assign(sixth, { id: 1000, name: '涟漪盘', equip_suit: wave })
+      sixth.properties.find(p => p.property_id === 12103).base = '38'
+    }
+    return Response.json({ retcode: 0, data })
+  })
+  const cold = await open()
+  assert.equal(outbound.callCount(), 0)
+  await cold.click('更新详情')
+  assert.deepEqual(syncSteps(cold.h), ['read', 'characters', 'details', 'details', 'finish'])
+  assert.deepEqual(agents, ['1001', '1002'])
+  assert.equal(outbound.callCount(), 4)
+  assert.match(text(cold.render()), /详情覆盖 2 \/ 2/)
+  return { open, outbound, agents, cold, denySecond: () => { failSecond = true }, omitSuit: () => { omitSuit = true } }
+}
+
+function compareDiscs({ click, render, find }) {
+  click('代理人'); click('查看代理人：角色甲'); click('对比：角色甲 · 6 号盘')
+  assert.equal(find('6 号盘').props['aria-pressed'], true)
+  click('选择候选：角色乙')
+  assert.match(text(render()), /装备者：角色乙.*失去.*回声 · 4 件.*新增.*涟漪 · 2 件.*保留.*回声 · 2 件/)
+  assert.match(text(part(render(), 'mys-art-table')), /攻击力 19 攻击力 38 \+19/)
+}
+
+test('dual integration: sync, reopen, compare ZZZ slot 6 drive discs', async t => {
+  const { open, outbound } = await syncZzz(t)
+  const outboundAfterFinish = outbound.callCount()
+  const view = await open()
+  compareDiscs(view)
+  assert.deepEqual(syncSteps(view.h), ['read'])
+  assert.equal(outbound.callCount(), outboundAfterFinish)
+})
+
+test('dual integration: a refusal at grant expiry stops the click without renewing the list or saving', async t => {
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const { open, outbound } = dualIntegration(t, 'zzz', path => {
+    if (path.endsWith('/avatar/basic')) return Response.json({ retcode: 0, data: zzzListData() })
+    assert.ok(path.endsWith('/avatar/info'))
+    now += 30 * 60_000
+    return new Response(null, { status: 429 })
+  })
+  const { click, h, render } = await open()
+  await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details'])
+  assert.equal(outbound.callCount(), 3)
+  assert.match(text(render()), /频繁/)
+})
+
+test('dual integration: logout elsewhere immediately hides a comparison even if the status read stalls then rejects', async t => {
+  const { open, outbound } = await syncZzz(t), status = deferred()
+  const view = await open(() => status.promise)
+  const { click, find, render, h, main } = view
+  compareDiscs(view)
+  assert.equal((await view.logoutElsewhere()).ok, true)
+  click('更新')
+  const menu = nodes(render())
+  const back = menu.find(n => n.props.onClick && text(n) === '返回代理人详情').props.onClick
+  const update = menu.find(n => n.props.onClick && text(n) === '更新详情').props.onClick
+  await update()
+  back() // before the next render, even the old origin must already be inert
+  assert.equal(render().props['data-training'], true)
+  assert.doesNotMatch(text(render()), /角色甲|角色乙|UID|详情覆盖|回声/)
+  assert.match(text(render()), /账号或区服已变更/)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  status.reject(new Error('offline')); await settle()
+  click('代理人'); await update(); await click('更新详情')
+  assert.equal(find('更新详情').props.disabled, true)
+  assert.doesNotMatch(text(render()), /角色甲|角色乙|UID|详情覆盖|回声/)
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'status'])
+  assert.equal(outbound.callCount(), 4)
+})
+
+test('dual integration: losing only the same disc’s equip_suit preserves the comparison after reopening', async t => {
+  const { open, cold, omitSuit, outbound } = await syncZzz(t)
+  omitSuit()
+  cold.click('更新'); await cold.click('更新详情')
+  assert.equal(syncSteps(cold.h).at(-1), 'finish')
+  assert.match(text(cold.render()), /上次详情/)
+  compareDiscs(cold)
+  compareDiscs(await open())
+  assert.equal(outbound.callCount(), 8)
+})
+
+test('dual integration: ZZZ second agent denied, keep the last complete comparison even after reopening', async t => {
+  const { open, outbound, agents, cold, denySecond } = await syncZzz(t)
+  const priorSteps = syncSteps(cold.h).length
+  denySecond()
+  cold.click('更新'); await cold.click('更新详情')
+  assert.deepEqual(agents, ['1001', '1002', '1001', '1002'])
+  assert.match(text(cold.render()), /上次详情.*战绩不可见/)
+  compareDiscs(cold)
+  assert.deepEqual(syncSteps(cold.h).slice(priorSteps), ['characters', 'details', 'details'])
+  assert.equal(outbound.callCount(), 8)
+
+  const view = await open()
+  assert.match(text(view.render()), /上次详情/)
+  compareDiscs(view)
+  assert.deepEqual(syncSteps(view.h), ['read'])
+  assert.equal(outbound.callCount(), 8)
+})
+
+function dualWardrobe(game) {
+  const snapshot = dualSnapshot(game), sr = game === 'starrail'
+  snapshot.characters = snapshot.characters.map((hero, i) => ({ ...hero, name: i ? '角色乙' : '角色甲' }))
+  const sample = sr ? srDetail().slots[0] : zzzDetail().slots[5]
+  // Like the setDiff examples above, use A/B/C as symbolic set IDs in the disc example.
+  const piece = (setId, pos) => ({ ...sample, pos, setId, setName: sr ? null : `系列${setId}` })
+  const [first, second] = snapshot.details
+  first.slots = (sr ? ['101', '101', '101', '101', '301', '301'] : [...'BCAAAA']).map((id, i) => piece(id, i + 1))
+  second.slots = [null, null, null, null, null, { ...piece(sr ? '302' : 'B', 6),
+    main: { key: 'atk', name: '攻击力', value: 43.2, raw: '43.2%', unit: 'percent' },
+    subs: [{ key: 'cr', name: '暴击率', value: 4.4, raw: '4.4％', unit: 'percent' }], subsComplete: false }]
+  snapshot.details.reverse() // never join by array index
+  return snapshot
+}
+
+test('dual view: find wearer and return to slot 6', async () => {
+  for (const [game, catalog, people, slot, set] of [['zzz', '驱动盘', '代理人', '6 号盘', 'A'], ['starrail', '遗器', '角色', '连结绳', '301']]) {
+    const { h, render, click, find, change } = await openDual(game, [dualRead(game, dualWardrobe(game))])
+    click(catalog)
+    assert.ok(find('套装'), 'gear catalog offers a set filter')
+    change('套装', set); change('部位', '6')
+    assert.doesNotMatch(text(part(render(), 'mys-gs-grid')), /角色乙/)
+    for (const from of [catalog, people]) {
+      if (from === people) {
+        click(people); change(`搜索${people}`, '甲'); click(`查看${people}：角色甲`)
+      }
+      const entry = `对比：角色甲 · ${slot}`
+      click(entry)
+      assert.equal(find(slot).props['aria-pressed'], true)
+      assert.doesNotMatch(text(render()), /失去/)
+      click('选择候选：角色乙')
+      assert.match(text(render()), /角色乙/)
+      assert.match(text(render()), /失去/)
+      assert.doesNotMatch(text(render()), /适配分|推荐替换|单段收益/)
+      if (game === 'zzz') assert.match(text(render()), /失去.*系列A · 4 件.*新增.*系列B · 2 件.*保留.*系列A · 2 件/)
+      else {
+        assert.match(text(render()), /失去.*套装 #301 · 2 件/)
+        assert.doesNotMatch(text(render()), /失去.*#101/)
+      }
+      click(`选择${people}：角色乙`)
+      assert.doesNotMatch(text(render()), /失去/)
+      click(`返回${from}${from === people ? '详情' : ''}`)
+      const tree = render(), buttons = nodes(tree).filter(n => n.props['data-equipped'])
+      let focused
+      tree.props.ref.current = { querySelectorAll: () => buttons.map(b => ({ dataset: { equipped: b.props['data-equipped'] },
+        focus() { focused = b.props['aria-label'] } })) }
+      h.flushRosterEffects()
+      assert.equal(focused, entry)
+      if (from === people) {
+        assert.match(text(render()), /角色甲/)
+        click('返回列表'); assert.equal(find(`搜索${people}`).props.value, '甲')
+      } else {
+        assert.equal(find('套装').props.value, set)
+        assert.equal(find('部位').props.value, '6')
+      }
+    }
+    assert.deepEqual(syncSteps(h), ['read'])
+  }
+})
+
+test('dual view: theme, old snapshot, empty', async () => {
+  const status = { ...fixture(), appearance: editable('furina') }
+  const snapshot = { ...dualWardrobe('zzz'), previous: true, partial: true, detailTime: 1600000000000 }
+  snapshot.characters.unshift({ ...zzzHero, id: '1003', name: '仅名录' })
+  const [second, first] = snapshot.details
+  first.slots[0] = null; first.slots[1] = 'unknown'
+  second.slots[0] = { ...second.slots[5], pos: 1, setId: null }
+  const fresh = dualRound('zzz').list
+  const { h, render, click, find } = await openDual('zzz', [dualRead('zzz', snapshot), fresh], status)
+  click('培养')
+  assert.match(text(render()), /上次详情.*详情同步：.*2020/)
+  assert.ok(find('3 号盘')?.props['aria-pressed'], 'first worn position of the first equipped agent')
+  assert.equal(part(render(), 'mys-training-back'), undefined)
+  assert.match(text(render()), /该位置没有其他已同步装备/)
+  click('1 号盘'); click('选择候选：角色乙')
+  assert.match(text(render()), /未装备/)
+  assert.match(text(render()), /无法确认套装变化/)
+  assert.equal(part(render(), 'mys-art-table'), undefined, 'no delta against an empty slot')
+  for (const theme of ['compact', 'breeze', 'starlight', 'furina']) {
+    status.appearance = editable(theme); await h.panel().refresh()
+    assert.equal(find('选择候选：角色乙').props['aria-pressed'], true)
+    assert.equal(find('1 号盘').props['aria-pressed'], true)
+  }
+  click('2 号盘')
+  assert.match(text(render()), /更新详情/)
+  assert.doesNotMatch(text(render()), /无法确认套装变化|该位置没有其他已同步装备/)
+  click('6 号盘'); assert.equal(find('选择候选：角色乙').props['aria-pressed'], false)
+  click('选择代理人：仅名录'); assert.match(text(render()), /更新详情/)
+  assert.doesNotMatch(text(render()), /未装备|该位置没有其他已同步装备/)
+  click('选择代理人：角色甲'); click('6 号盘'); click('选择候选：角色乙')
+  assert.equal(writes(h).length, 1)
+  click('更新'); await click('更新角色')
+  assert.doesNotMatch(text(render()), /角色甲|角色乙|上次详情|未装备/)
+  assert.match(text(render()), /更新详情/)
+  assert.deepEqual(writes(h).map(r => r.body.mode ?? r.body.action), ['read', 'list'])
+})
+
+test('dual view: compare by wearer, show both main stats and keep raw, units and unknown sets distinct', async () => {
+  const snapshot = dualSnapshot('zzz')
+  const [a, b] = snapshot.characters
+  snapshot.characters = [a, b, { ...b, id: '1003' }]
+  const first = zzzDetail(), second = zzzDetail('1002'), third = zzzDetail('1003')
+  snapshot.details = [third, second, first]
+  for (const d of snapshot.details) d.slots.fill(null, 0, 5)
+  const gear = second.slots[5]
+  gear.main = { key: 'atk', name: '攻击力', unit: 'percent', value: 30, raw: '30%' }
+  gear.setId = null // has a name but no confirmed membership
+  gear.subs = [{ ...gear.subs[1], raw: '4.20％', value: 4.2 }, { ...gear.subs[0], raw: null, value: 0 },
+    { ...gear.subs[2], raw: '冲突原值', value: null, unit: null }]
+  gear.subsComplete = false
+  const { render, find, click, h } = await openDual('zzz', [dualRead('zzz', snapshot)])
+  click('培养')
+  const candidates = nodes(part(render(), 'mys-art-list')).filter(n => n.type === 'button')
+  assert.deepEqual(candidates.map(n => n.props['aria-label']), ['选择候选：次席 · 1002', '选择候选：次席 · 1003'])
+  click('选择候选：次席 · 1002')
+  const comparison = text(part(render(), 'mys-art-table'))
+  assert.match(comparison, /主词条.*能量自动回复.*60%.*攻击力.*30%.*—/)
+  assert.match(comparison, /副词条.*攻击力.*19.*0.*-19/)
+  assert.match(comparison, /3%.*4.20％.*\+1.2 个百分点/)
+  assert.match(comparison, /暴击率 2\.4% — —/)
+  assert.match(comparison, /穿透值 18 — —/)
+  assert.match(comparison, /— 暴击率 冲突原值 —/) // unknown unit is its own row, not the 2.4% row
+  assert.match(text(render()), /装备者：次席 · 1002.*无法确认套装变化/)
+  click('选择候选：次席 · 1003')
+  assert.equal(find('选择候选：次席 · 1003').props['aria-pressed'], true)
+  assert.doesNotMatch(text(part(render(), 'mys-art-table')), /冲突原值|4.20/)
+  assert.match(text(render()), /装备者：次席 · 1003.*没有达到套装件数档位/)
+  assert.deepEqual(syncSteps(h), ['read'])
+})
+
+test('dual view: weapon filters and wearer links are local; only slot gear can be compared', async () => {
+  for (const [game, weapon, rarity, refinement] of [['starrail', '光锥', '4', '叠影 3'], ['zzz', '音擎', 'A', '星级 3']]) {
+    const snapshot = dualSnapshot(game), sr = game === 'starrail'
+    const sample = { ...srDetail().weapon, level: 50, name: 'Blue', rarity: sr ? 4 : 'A' }
+    snapshot.details[0].weapon = sample
+    snapshot.details[1].weapon = { ...sample, level: 20, name: 'Green', rarity: sr ? 5 : 'S' }
+    const { h, render, click, change, find } = await openDual(game, [dualRead(game, snapshot)])
+    click(weapon)
+    const list = () => text(part(render(), 'mys-gs-grid'))
+    assert.match(list(), /Blue.*Lv\. 50.*装备者.*Green.*Lv\. 20.*装备者：次席/)
+    assert.ok(list().includes(refinement))
+    assert.doesNotMatch(list(), /对比/)
+    const filter = sr ? '按星级筛选' : '按稀有度筛选'
+    change(filter, rarity)
+    assert.doesNotMatch(list(), /Green/)
+    change(`搜索${weapon}`, 'gRe'); assert.match(text(render()), /没有匹配/)
+    change(filter, ''); assert.doesNotMatch(list(), /Blue/)
+    click('装备者：次席')
+    assert.match(text(render()), /次席.*Green/)
+    assert.equal(nodes(render()).filter(n => n.props['data-equipped']).length, 1)
+    click('返回列表')
+    assert.equal(find(`搜索${weapon}`).props.value, 'gRe')
+    assert.deepEqual(syncSteps(h), ['read'])
+    const empty = await openDual(game, [dualRead(game, { ...snapshot, details: [], detailTime: null })])
+    empty.click(weapon); assert.match(text(empty.render()), /更新详情/)
+    assert.doesNotMatch(text(empty.render()), /没有这类装备|未装备/)
+  }
+})
+
+test('dual view: separate cavern and planar catalogs; combine main, set and slot filters without merging items', async () => {
+  for (const [game, page] of [['starrail', '遗器'], ['zzz', '驱动盘']]) {
+    const snapshot = dualWardrobe(game), sr = game === 'starrail'
+    const [second, first] = snapshot.details
+    second.slots[5].setId = first.slots[5].setId
+    second.slots[5].setName = first.slots[5].setName
+    first.slots[5].main = { name: '攻击力', key: 'atk', value: 0, unit: 'flat', raw: '0' }
+    const { h, render, click, find, change } = await openDual(game, [dualRead(game, snapshot)])
+    click(page)
+    if (sr) assert.match(text(render()), /隧洞遗器.*套装 #101.*位面饰品.*套装 #301/)
+    else assert.doesNotMatch(text(render()), /隧洞遗器|位面饰品/)
+    assert.ok(find('主词条'))
+    const options = nodes(find('主词条')).filter(n => n.type === 'option')
+    const percent = options.find(n => text(n) === '攻击力%')
+    assert.ok(percent && options.some(n => text(n) === '攻击力'))
+    change('部位', '6'); change('套装', sr ? '301' : 'A')
+    const cards = () => text(part(render(), 'mys-gs-grid'))
+    assert.match(cards(), /攻击力 0.*角色甲.*攻击力 43.2%.*角色乙/)
+    change('主词条', percent.props.value)
+    assert.doesNotMatch(cards(), /角色甲/)
+    click('装备者：角色乙'); assert.match(text(render()), /角色乙.*攻击力 43.2%/)
+    click('返回列表')
+    assert.equal(find('主词条').props.value, percent.props.value)
+    assert.equal(find('部位').props.value, '6')
+    assert.deepEqual(syncSteps(h), ['read'])
+  }
+})
+
+for (const game of ['starrail', 'zzz']) for (const locale of ['zh', 'en']) {
+  test(`dual view: unknown main stats never borrow the first raw label (${game}, ${locale})`, async () => {
+    const sr = game === 'starrail', en = locale === 'en'
+    const hero = sr ? srHero : zzzHero
+    const rolls = [['攻击力', '12'], ['暴击率', '7.50％'], ['攻击力', '0', sr ? 29 : 12103], []]
+    const detail = sr ? parseStarRail({ avatar_list: [{ id: hero.id, name: hero.name,
+      relics: rolls.map(([property_name, value, property_type], i) => ({ id: 99, name: `样品${i}`, pos: i + 1,
+        main_property: property_name ? { property_name, property_type, value } : null })) }] }).details[0]
+      : parseZzzDetail({ avatar_list: [{ id: hero.id,
+        equip: rolls.map(([property_name, base, property_id], i) => ({ id: 99, name: `样品${i}`, equipment_type: i + 1,
+          main_properties: property_name ? [{ property_name, property_id, base }] : [] })) }] }, hero.id)
+    const snapshot = { ...dualSnapshot(game), characters: [hero], details: [detail] }
+    const { h, render, click, find, change } = await openDual(game, [dualRead(game, snapshot)], fixture(), locale)
+    click(h.t(sr ? 'srRelics' : 'zzDiscs'))
+    const label = en ? 'Main stat' : '主词条', unknown = en ? 'Unknown' : '未知', atk = en ? 'ATK' : '攻击力'
+    const options = nodes(find(label)).filter(n => n.type === 'option' && n.props.value)
+    assert.deepEqual(options.map(text).sort(), [unknown, atk].sort())
+    const cards = () => text(part(render(), 'mys-gs-grid'))
+    change(label, options.find(n => text(n) === atk).props.value)
+    assert.match(cards(), /样品2.*(?:攻击力|ATK) 0/)
+    assert.doesNotMatch(cards(), /样品[013]/)
+    change(label, options.find(n => text(n) === unknown).props.value)
+    assert.match(cards(), /样品0.*攻击力 12.*样品1.*暴击率 7\.50％.*样品3/)
+    assert.doesNotMatch(cards(), /样品2/)
+    assert.deepEqual(syncSteps(h), ['read'])
+  })
+}
+
+test('dual view: search and filter characters and agents by every gallery dimension', async () => {
+  for (const [game, page, role, rarity] of [['starrail', '角色', '命途', '星级'], ['zzz', '代理人', '特性', '稀有度']]) {
+    const snapshot = dualSnapshot(game), sr = game === 'starrail'
+    const [first, second] = snapshot.characters
+    snapshot.characters = [first, { ...second, level: 20, rarity: sr ? 4 : 'A', element: 'Fire', role: sr ? 'Harmony' : 'Stun' }]
+    const { render, click, find, change } = await openDual(game, [dualRead(game, snapshot)])
+    click(page)
+    const cards = () => text(part(render(), 'mys-roster-grid'))
+    assert.match(cards(), sr ? /物理.*毁灭.*5★.*Lv\. 80.*火.*同谐.*4★.*Lv\. 20/ : /以太.*支援.*S.*Lv\. 60.*火.*击破.*A.*Lv\. 20/)
+    for (const [label, value] of [['按属性筛选', 'Fire'], [`按${role}筛选`, sr ? 'Harmony' : 'Stun'],
+      [`按${rarity}筛选`, sr ? '4' : 'A'], ['按等级筛选', '20'], [`搜索${page}`, '次']]) {
+      change(label, value)
+      assert.match(cards(), /次席/); assert.ok(!cards().includes(first.name))
+      change(label, ''); assert.ok(cards().includes(first.name))
+    }
+    change('按等级筛选', '20'); change('按属性筛选', first.element)
+    assert.match(text(render()), /没有匹配/)
+    change('按属性筛选', 'Fire'); click(`查看${page}：次席`); click('返回列表')
+    assert.equal(find('按等级筛选').props.value, '20')
+    assert.equal(find('按属性筛选').props.value, 'Fire')
+  }
+})
+
+test('dual view: sourced base and total values, skill zero, unreported slots and empty equipment', async () => {
+  for (const [game, page] of [['starrail', '角色'], ['zzz', '代理人']]) {
+    const snapshot = dualSnapshot(game), sr = game === 'starrail'
+    const hero = snapshot.characters[0], data = snapshot.details[0]
+    data.panel.push({ key: 'cr', name: '暴击率', base: 0, final: 31.4, unit: 'percent' },
+      { key: sr ? 'res' : 'pen', name: sr ? '效果抵抗' : '穿透值', base: null, final: 0, unit: sr ? 'percent' : 'flat' })
+    if (!sr) data.panel.push({ key: 'impact', name: '冲击力', base: 90, final: 120, unit: 'flat' })
+    delete data.weapon
+    const { render, click, find } = await openDual(game, [dualRead(game, snapshot)])
+    click(page); click(`查看${page}：${hero.name}`)
+    const detail = text(render()), panel = text(part(render(), 'mys-gs-panel'))
+    assert.match(detail, sr ? /Lv\. 80.*星魂 0.*行迹.*战技 0/ : /Lv\. 60.*影画 0.*技能.*普通攻击 10/)
+    assert.match(panel, /基础值.*总值.*生命值.*攻击力 — —.*防御力 — —.*暴击率 0% 31\.4%.*暴击伤害 — —/)
+    if (sr) {
+      assert.match(panel, /生命值 100 300.*速度 — —.*击破特攻 — —.*效果命中 — —.*能量恢复效率 — —.*效果抵抗 — 0%/)
+      assert.match(detail, /光锥 —.*手部.*未装备.*躯干.*—.*脚部.*—.*位面球.*—.*连结绳.*—/)
+    } else {
+      assert.match(panel, /冲击力 90 120.*异常精通 — —.*异常掌控 — —.*穿透率 — —.*能量自动回复 — —.*穿透值 — 0/)
+      assert.match(detail, /音擎 —.*1 号盘.*—.*4 号盘.*—.*5 号盘.*未装备.*6 号盘/)
+    }
+    assert.equal(detail.match(/未装备/g).length, 1)
+    assert.match(detail, /更新详情/)
+    assert.ok(!find(`对比：${hero.name} · ${sr ? '躯干' : '4 号盘'}`))
+    click('返回列表'); click(`查看${page}：次席`)
+    assert.match(text(render()), sr ? /光锥.*流光.*叠影 3/ : /音擎 未装备/)
+  }
+})
+
+test('dual view: independent trainee filters, native picker Escape, close and selection return keyboard focus', async () => {
+  for (const [game, people, sixth] of [['starrail', '角色', '连结绳'], ['zzz', '代理人', '6 号盘']]) {
+    const snapshot = dualWardrobe(game)
+    snapshot.characters[1].element = 'Fire'
+    const { h, render, click, find, change } = await openDual(game, [dualRead(game, snapshot)])
+    const events = [], search = `搜索${people}`, trigger = `切换${people}`
+    function commit(wide = false) {
+      const tree = render(), dialog = nodes(tree).find(n => n.type === 'dialog')
+      tree.props.ref.current = { querySelector(selector) {
+        const hidden = wide && selector === '.mys-training-switch'
+        const picker = nodes(part(tree, 'mys-training-picker'))
+        if (selector.includes('aria-pressed') && !picker.some(n => n.props['aria-pressed'])) return null
+        return { getClientRects: () => hidden ? [] : [{}], focus() {
+          if (!hidden) { h.document.activeElement = this; events.push(selector) }
+        } }
+      } }
+      if (dialog) dialog.props.ref.current = { showModal: () => events.push('modal'), close: () => events.push('close'),
+        querySelector: selector => ({ focus: () => events.push(selector) }) }
+      h.flushRosterEffects()
+      return dialog
+    }
+    click(people); change(search, '甲'); click(`查看${people}：角色甲`)
+    click(`对比：角色甲 · ${sixth}`); commit()
+    assert.deepEqual(events.splice(0), ['.mys-training-back'])
+    assert.equal(find(trigger)?.props['aria-haspopup'], 'dialog')
+    assert.equal(find(search).props.value, '')
+    click(trigger)
+    const dialog = commit()
+    assert.deepEqual(events.splice(0), ['modal', 'input'])
+    dialog.props.onKeyDown({ key: 'Escape', preventDefault() {}, stopPropagation() {} })
+    assert.equal(commit(), undefined)
+    assert.deepEqual(events.splice(0), ['close', '.mys-training-switch'])
+    click(trigger); commit(); click('关闭选人'); commit()
+    assert.deepEqual(events.splice(0), ['modal', 'input', 'close', '.mys-training-switch'])
+    click('选择候选：角色乙'); click(trigger); commit()
+    change(search, '乙'); change('按属性筛选', 'Fire')
+    assert.equal(find(`选择${people}：角色甲`), undefined)
+    click(`选择${people}：角色乙`); commit()
+    assert.deepEqual(events.splice(0), ['modal', 'input', 'close', '.mys-training-switch'])
+    assert.equal(find(`选择${people}：角色乙`).props['aria-pressed'], true)
+    assert.doesNotMatch(text(render()), /失去/)
+    click(trigger); commit(); click('关闭选人'); commit(true)
+    assert.deepEqual(events.splice(0), ['modal', 'input', 'close', '.mys-trainee[aria-pressed="true"]'])
+    click(trigger); commit(); change(search, '无匹配'); click('关闭选人'); commit(true)
+    assert.deepEqual(events, ['modal', 'input', 'close', '.mys-training-picker input'])
+    click(`返回${people}详情`); click('返回列表')
+    assert.equal(find(search).props.value, '甲')
+    assert.equal(find('按属性筛选').props.value, '')
+    assert.deepEqual(syncSteps(h), ['read'])
+  }
+})
+
+test('dual view: server, snapshot, account and game changes discard stale clicks, focus, filters and selection', async () => {
+  const first = dualWardrobe('starrail'), other = dualSnapshot('starrail', { ...srProfile, region: 'prod_gf_cn' })
+  const renewed = dualSnapshot('starrail'), replies = [dualRead('starrail', first, other), dualRound('starrail', renewed).list,
+    { ...dualRead('starrail', first), accountRevision: rev2 }, { ...dualRead('zzz', dualSnapshot('zzz')), accountRevision: rev2 }]
+  const { h, render, main, click, change, find, status } = dualView('starrail', () => replies.shift())
+  render(); await settle(); change('游戏区服', `prod_qd_cn:${srProfile.uid}`)
+  click('遗器'); change('套装', '301')
+  const tree = render(), server = nodes(tree).find(n => n.props['aria-label'] === '游戏区服')
+  const oldEntry = nodes(tree).find(n => n.props['aria-label'] === '对比：角色甲 · 连结绳').props.onClick
+  server.props.onChange({ target: { value: `prod_gf_cn:${srProfile.uid}` } }); oldEntry()
+  assert.equal(find('套装')?.props.value, '', 'a stale catalog callback cannot navigate after switching servers')
+  assert.doesNotMatch(text(render()), /角色甲|角色乙/)
+  change('游戏区服', `prod_qd_cn:${srProfile.uid}`)
+  assert.equal(find('套装').props.value, '')
+  const enter = () => {
+    click('遗器'); change('套装', '301'); click('对比：角色甲 · 连结绳'); click('选择候选：角色乙')
+    assert.match(text(render()), /失去/)
+    return find('返回遗器').props.onClick
+  }
+  const back = enter()
+  click('更新'); await click('更新角色')
+  const fresh = render()
+  fresh.props.ref.current = { querySelector() { assert.fail('old focus') }, querySelectorAll() { assert.fail('old entry') } }
+  h.flushRosterEffects(); back(); oldEntry()
+  assert.equal(render().props['data-training'], true)
+  assert.doesNotMatch(text(render()), /角色甲|角色乙|失去|返回遗器/)
+  status.accountRevision = rev2; await h.panel().refresh(); render(); await settle()
+  assert.equal(find('头部').props['aria-pressed'], true)
+  assert.equal(find('返回遗器'), undefined)
+  const previous = enter()
+  chooseGame(h, main, '绝区零'); previous()
+  assert.ok(tab(main(), '代理人'), 'a late training back callback must not reverse a same-frame game switch')
+  render(); await settle(); previous()
+  assert.equal(render().props['data-overview'], true)
+  click('培养'); assert.doesNotMatch(text(render()), /角色甲|角色乙|失去|返回遗器/)
+  assert.equal(find('6 号盘').props['aria-pressed'], true)
+  assert.deepEqual(writes(h).map(r => [r.path, r.body.mode ?? r.body.action]), [
+    ['/api/mys/starrail/snapshots', 'read'], ['/api/mys/starrail/characters', 'list'],
+    ['/api/mys/starrail/snapshots', 'read'], ['/api/mys/zzz/snapshots', 'read']])
+})
+
+test('dual view: English details, slot labels, candidate deltas and tiers follow each game', async () => {
+  for (const [game, catalog, kind, slot] of [['starrail', 'Characters', 'character', 'Link Rope'], ['zzz', 'Agents', 'agent', 'Disc 6']]) {
+    const snapshot = dualWardrobe(game), sr = game === 'starrail'
+    const { h, render, click, find } = await openDual(game, [dualRead(game, snapshot)], fixture(), 'en')
+    click(catalog)
+    assert.ok(find(`View ${kind}: 角色甲`))
+    click(`View ${kind}: 角色甲`)
+    const detail = text(render())
+    assert.match(detail, sr ? /Eidolon 0.*Traces.*Skill 0.*Base Total.*Break Effect.*Superimposition 3.*Set #301/ :
+      /Mindscape 0.*Skills.*Basic Attack 10.*Base Total.*Anomaly Mastery.*PEN Ratio.*W-Engines Not equipped/)
+    click(`Compare: 角色甲 · ${slot}`)
+    assert.ok(find(`Switch ${kind}`))
+    assert.ok(find(`Back to ${kind} details`))
+    click('Select candidate: 角色乙')
+    assert.match(text(part(render(), 'mys-art-table')), /Main stat.*ATK 43.2%.*Substats.*CRIT Rate.*4.4％.*\+[12](?:\.2)? pp/)
+    assert.match(text(render()), sr ? /Lost.*Set #301 · 2 pieces/ : /Lost.*系列A · 4 pieces.*Gained.*系列B · 2 pieces/)
+    assert.deepEqual(syncSteps(h), ['read'])
+  }
+})
+
+test('dual view: gear without rolls stays in the catalog and details but offers an update, not a comparison', async () => {
+  const snapshot = dualWardrobe('zzz'), [second, first] = snapshot.details
+  first.slots.fill(null)
+  first.slots[4] = { id: '998', name: '简版盘', pos: 5, main: null, subs: [], subsComplete: false }
+  first.slots[5] = { id: '999', name: '占位盘', pos: 6, subs: [], subsComplete: false,
+    main: { key: 'atk', name: '攻击力', value: null, unit: null, raw: '未知' } }
+  second.slots[5].main = null // readable substat alone is enough
+  second.slots[5].subs = [{ key: 'cr', name: '暴击率', value: null, unit: null, raw: '4.2％' }]
+  const { render, click, find, h } = await openDual('zzz', [dualRead('zzz', snapshot)])
+  click('驱动盘')
+  assert.ok(find('对比：角色乙 · 6 号盘'))
+  for (const page of ['mys-gs-grid', 'mys-equipped']) {
+    if (page === 'mys-equipped') click('装备者：角色甲')
+    assert.match(text(part(render(), page)), /简版盘.*更新详情/)
+    assert.match(text(part(render(), page)), /占位盘.*攻击力 未知.*词条.*更新详情/)
+    assert.equal(find('对比：角色甲 · 5 号盘'), undefined)
+    assert.equal(find('对比：角色甲 · 6 号盘'), undefined)
+  }
+  click('培养')
+  assert.equal(find('选择代理人：角色乙').props['aria-pressed'], true)
+  assert.equal(find('6 号盘').props['aria-pressed'], true)
+  assert.equal(find('选择候选：角色甲'), undefined)
+  assert.match(text(part(render(), 'mys-optimization')), /词条.*更新详情/)
+  click('选择代理人：角色甲'); click('6 号盘')
+  assert.equal(part(render(), 'mys-art-body'), undefined)
+  assert.match(text(part(render(), 'mys-optimization')), /词条.*更新详情/)
+  assert.deepEqual(syncSteps(h), ['read'])
+})
+
+test('dual view: missing row, unknown slot and confirmed empty are three different states', async () => {
+  const snapshot = dualSnapshot('zzz')
+  snapshot.details.pop(); snapshot.partial = true
+  const { render, click, h } = await openDual('zzz', [dualRead('zzz', snapshot)])
+  click('培养'); click('1 号盘')
+  const body = () => text(part(render(), 'mys-art-body') ?? part(render(), 'mys-optimization'))
+  assert.match(body(), /未提供该部位.*更新详情/)
+  click('5 号盘'); assert.match(body(), /该位置没有其他已同步装备.*未装备/)
+  click('选择代理人：次席'); assert.match(body(), /未同步该代理人的详情.*更新详情/)
+  assert.doesNotMatch(body(), /未提供该部位|未装备/)
+  click('代理人'); click('查看代理人：次席')
+  assert.match(text(render()), /未同步该代理人的详情.*更新详情/)
+  assert.doesNotMatch(text(render()), /未装备/)
+  assert.deepEqual(syncSteps(h), ['read'])
+})
+
+test('dual view: empty local roster has no automatic training target or implicit update', async () => {
+  const empty = { ...dualSnapshot('zzz'), characters: [], details: [], detailTime: null }
+  const { render, click, h } = await openDual('zzz', [dualRead('zzz', empty)])
+  click('代理人'); assert.match(text(render()), /暂无已同步的代理人.*更新详情/)
+  click('培养'); assert.match(text(render()), /暂无已同步的代理人.*更新详情/)
+  assert.equal(part(render(), 'mys-art-slots'), undefined)
+  assert.deepEqual(syncSteps(h), ['read'])
+})
+
+test('dual view: returning from a wearer restores the exact filtered card, not their first piece', async () => {
+  const { h, click, render, find, change } = await openDual('starrail', [dualRead('starrail', dualWardrobe('starrail'))])
+  click('遗器'); change('套装', '301')
+  const entries = () => nodes(render()).filter(b => b.props.onClick && text(b) === '装备者：角色甲')
+  assert.equal(entries().length, 2)
+  entries()[1].props.onClick()
+  click('对比：角色甲 · 连结绳'); click('选择角色：角色乙'); click('返回角色详情'); click('返回列表')
+  const tree = render(), returned = nodes(tree).filter(b => b.props.onClick && text(b) === '装备者：角色甲')
+  let focused = -1
+  tree.props.ref.current = { querySelectorAll: () => returned.map((b, i) => ({ dataset: { wearer: b.props['data-wearer'] }, focus() { focused = i } })) }
+  h.flushRosterEffects()
+  assert.equal(focused, 1)
+  assert.equal(find('套装').props.value, '301')
+  assert.deepEqual(syncSteps(h), ['read'])
+})
+
+test('dual sync: cold updates read just the game-specific steps and confirm the final cursor once', async () => {
+  for (const game of ['starrail', 'zzz']) {
+    const { granted, first, last, finish } = dualRound(game)
+    const steps = game === 'starrail' ? [granted, finish] : [granted, first, last, finish]
+    const { h, find, render, click } = await openDual(game, [dualRead(game), ...steps])
+    assert.match(text(render()), /暂无本地记录/)
+    assert.ok(find('更新详情'), 'one click must start a cold update')
+    await click('更新详情')
+    assert.deepEqual(syncSteps(h).slice(1), game === 'starrail' ? ['characters', 'finish'] : ['characters', 'details', 'details', 'finish'])
+    assert.deepEqual(h.requests.slice(1).map(r => r.body), [{ accountRevision: rev1, mode: 'details' },
+      ...(game === 'zzz' ? [{ accountRevision: rev1, rosterId: rev2, cursor: rev3 }, { accountRevision: rev1, rosterId: rev2, cursor: rev1 }] : []),
+      { accountRevision: rev1, action: 'finish', rosterId: rev2, cursor: game === 'zzz' ? rev2 : rev3 }])
+    assert.equal(h.requests.at(-1).path, `/api/mys/${game}/snapshots`)
+    assert.match(text(render()), /详情覆盖 2 \/ 2/)
+  }
+})
+
+test('dual sync: list-only stops at the roster, only ZZZ can use that grant directly', async () => {
+  for (const game of ['starrail', 'zzz']) {
+    const { list, granted, first, last, finish } = dualRound(game)
+    const { h, click, render, find } = await openDual(game, [dualRead(game), list, ...(game === 'zzz' ? [first, last] : [granted]), finish])
+    assert.ok(find('更新角色'), 'a light roster update must be available')
+    await click('更新角色')
+    assert.deepEqual(syncSteps(h), ['read', 'characters'])
+    assert.deepEqual(h.requests[1].body, { accountRevision: rev1, mode: 'list' })
+    assert.match(text(render()), /详情覆盖 0 \/ 2/)
+    click('更新'); await click('更新详情')
+    assert.deepEqual(syncSteps(h).slice(2), game === 'zzz' ? ['details', 'details', 'finish'] : ['characters', 'finish'])
+    assert.match(text(render()), /详情覆盖 2 \/ 2/)
+  }
+})
+
+test('dual sync: cold, stop and late — lock the game across tabs, do not restart from old clicks', async () => {
+  const local = deferred(), listing = deferred(), detail = deferred()
+  const { granted, first } = dualRound('zzz')
+  const replies = [local.promise, listing.promise, detail.promise]
+  const { h, main, render, find, click } = dualView('zzz', () => replies.shift())
+  const early = find('更新详情')
+  assert.ok(early.props.disabled)
+  await early.props.onClick()
+  local.resolve(dualRead('zzz')); await settle()
+  const other = captureGameSwitch(h, main, '崩坏：星穹铁道')
+  const start = find('更新详情').props.onClick
+  const active = start(), duplicate = start()
+  assert.deepEqual(syncSteps(h), ['read', 'characters'])
+  await duplicate
+  const progress = () => nodes(render()).find(n => n.props.role === 'progressbar')
+  assert.ok(progress() && progress().props['aria-valuenow'] == null)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  other()
+  assert.equal(tabLabel(gamePicker(h, main).trigger), '绝区零')
+  listing.resolve(granted); await settle()
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details'])
+  assert.equal(progress().props['aria-valuenow'], 0)
+  assert.equal(progress().props['aria-valuemax'], 2)
+  click('培养')
+  const stop = find('停止').props.onClick
+  stop(); render()
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  assert.match(text(render()), /已停止/)
+  await start(); await early.props.onClick()
+  detail.resolve(first); await active
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details'])
+  assert.match(text(render()), /详情覆盖 0 \/ 2/)
+  const second = deferred()
+  replies.push(second.promise)
+  click('更新'); const next = click('更新详情')
+  stop(); render()
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  assert.equal(h.requests.at(-1).path, '/api/mys/zzz/characters')
+  click('停止'); second.resolve(granted); await next
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details', 'characters'])
+})
+
+test('dual sync: progress counts processed separately from covered; saving cannot be cancelled or duplicated', async () => {
+  const second = deferred(), saved = deferred()
+  const { granted, first, last, finish } = dualRound('zzz')
+  const { h, render, main, click, find } = await openDual('zzz', [dualRead('zzz'), granted, { ...first, partial: true, covered: 0 }, second.promise, saved.promise])
+  const start = find('更新详情').props.onClick
+  const active = start(); await settle()
+  const tree = nodes(render()), progress = tree.find(n => n.props.role === 'progressbar')
+  const busy = tree.filter(n => n.props['aria-busy']).flatMap(nodes)
+  assert.ok(busy.some(n => n.props.className === 'mys-roster-preview'))
+  const status = tree.find(n => n.props.role === 'status' && text(n).includes('已处理'))
+  const stop = tree.find(n => n.props.onClick && text(n) === '停止')
+  assert.ok(status && stop)
+  for (const control of [progress, status, stop]) assert.equal(busy.includes(control), false, 'progress and stop stay outside the busy subtree')
+  assert.ok(progress)
+  assert.equal(progress.props['aria-valuenow'], 1)
+  assert.equal(progress.props['aria-valuemax'], 2)
+  assert.match(text(render()), /已处理 1 \/ 2.*成功 0/)
+  const oldStop = find('停止').props.onClick
+  second.resolve({ ...last, partial: true, covered: 1 }); await settle()
+  assert.match(text(render()), /正在保存/)
+  assert.match(text(render()), /已处理 2 \/ 2.*成功 1/)
+  assert.equal(find('停止'), undefined)
+  oldStop()
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  saved.resolve({ ...finish, snapshot: { ...finish.snapshot, details: [zzzDetail('1002')], partial: true } })
+  await active; render(); await start()
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  assert.ok(!nodes(render()).some(n => n.props['aria-busy']))
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details', 'details', 'finish'])
+  assert.match(text(render()), /详情覆盖 1 \/ 2.*详情不完整/)
+  click('代理人'); assert.match(text(render()), /详情不完整/)
+})
+
+test('dual sync: changing accounts during details releases both locks and drops the old result and callbacks', async () => {
+  const detail = deferred(), { granted, first } = dualRound('zzz')
+  const status = { ...fixture(), appearance: editable('breeze') }
+  const { h, main, find, render } = await openDual('zzz', [dualRead('zzz'), granted, detail.promise, { ...dualRead('zzz'), accountRevision: rev2 }], status)
+  const start = find('更新详情').props.onClick
+  const active = start(); await settle(); render()
+  const { gear } = appearancePanel(h, status)
+  assert.equal(gear().props.disabled, true)
+  status.appearance = editable('compact'); await h.panel().refresh()
+  assert.equal(main().props['data-mys-theme'], 'breeze')
+  status.accountRevision = rev2; await h.panel().refresh(); render(); await settle()
+  assert.equal(main().props['data-mys-theme'], 'compact')
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  await start(); detail.resolve(first); await active
+  assert.match(text(render()), /暂无本地记录/)
+  assert.doesNotMatch(text(render()), /样例|次席/)
+  assert.deepEqual(writes(h).map(r => [r.body.action ?? r.path.split('/').at(-1), r.body.accountRevision]),
+    [['read', rev1], ['characters', rev1], ['details', rev1], ['read', rev2]])
+})
+
+const gameFailure = (code, bound) => ({ ok: false, error: { code, message: 'unexpected host text', bound } })
+
+test('dual sync: account-changed on restore blocks stale callbacks and late reads until the new revision mounts', async () => {
+  const late = deferred(), next = deferred()
+  const fresh = dualSnapshot('starrail', { ...srProfile, nickname: '新账号' })
+  const replies = [late.promise, gameFailure('account-changed'), { ...dualRead('starrail', fresh), accountRevision: rev2 }]
+  const { h, main, render, find } = dualView('starrail', () => replies.shift(), fixture(), 'zh', () => next.promise)
+  render(); chooseGame(h, main, '签到'); main()
+  chooseGame(h, main, '崩坏：星穹铁道'); render(); await settle()
+  const stale = find('更新详情')
+  assert.equal(stale.props.disabled, true)
+  assert.match(text(render()), /账号或区服已变更/)
+  assert.doesNotMatch(text(render()), /正在读取|暂无本地/)
+  await stale.props.onClick()
+  assert.deepEqual(syncSteps(h), ['read', 'read', 'status'])
+  next.resolve(fixture(config(), rev1, rev2)); await settle(); render(); await settle()
+  late.resolve(dualRead('starrail', dualWardrobe('starrail'))); await settle()
+  await stale.props.onClick()
+  assert.match(text(render()), /新账号/)
+  assert.doesNotMatch(text(render()), /角色甲|角色乙|账号或区服已变更/)
+  assert.equal(find('更新').props.disabled, false)
+  assert.deepEqual(syncSteps(h), ['read', 'read', 'status', 'read'])
+  assert.equal(h.requests.at(-1).body.accountRevision, rev2)
+})
+
+test('dual sync: stale details renew the same ZZZ target only once; no retry on finish or verification', async () => {
+  const stale = gameFailure('roster-stale')
+  const first = dualRound('zzz'), fresh = dualRound('zzz', dualSnapshot('zzz'), rev1)
+  const { uid, region } = zzzProfile
+  const { h, click, render } = await openDual('zzz', [dualRead('zzz'), first.list, stale, fresh.granted, fresh.first, fresh.last, fresh.finish])
+  await click('更新角色'); click('更新'); await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details', 'characters', 'details', 'details', 'finish'])
+  assert.deepEqual(h.requests[3].body, { accountRevision: rev1, mode: 'details', uid, region })
+  assert.deepEqual(h.requests[4].body, { accountRevision: rev1, rosterId: rev1, cursor: rev3 })
+  assert.match(text(render()), /详情覆盖 2 \/ 2/)
+  for (const [responses, steps, warning] of [
+    [[first.first, stale, fresh.granted, stale], ['details', 'details', 'characters', 'details'], /过期/],
+    [[first.first, first.last, stale], ['details', 'details', 'finish'], /过期/],
+    [[gameFailure('verification')], ['details'], /米游社.*验证/],
+    [[gameFailure('rate-limit')], ['details'], /频繁/],
+    [[gameFailure('request')], ['details'], /请求失败/],
+  ]) {
+    const view = await openDual('zzz', [dualRead('zzz'), first.granted, ...responses])
+    await view.click('更新详情')
+    assert.deepEqual(syncSteps(view.h), ['read', 'characters', ...steps])
+    assert.match(text(view.render()), warning)
+    assert.doesNotMatch(text(view.render()), /原神|unexpected host text/)
+    assert.ok(!nodes(view.render()).some(n => n.type?.name === 'CaptchaFrame'))
+    assert.equal(gamePicker(view.h, view.main).trigger.props.disabled, false)
+  }
+})
+
+test('dual sync: a stopped stale renewal or mismatched receipt cannot advance, save or switch targets', async () => {
+  const { granted, first } = dualRound('zzz')
+  const pending = deferred()
+  const { h, click, render } = await openDual('zzz', [dualRead('zzz'), granted, gameFailure('roster-stale'), pending.promise])
+  const active = click('更新详情'); await settle()
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details', 'characters'])
+  click('停止'); pending.resolve(granted); await active
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details', 'characters'])
+  assert.match(text(render()), /已停止/)
+  for (const patch of [{ game: 'starrail' }, { accountRevision: rev2 }, { rosterId: rev3 }, { cursor: rev3 }, { offset: 1 }, { done: true }]) {
+    const view = await openDual('zzz', [dualRead('zzz'), granted, { ...first, ...patch }])
+    await view.click('更新详情')
+    assert.deepEqual(writes(view.h).map(r => r.body.action ?? r.path.split('/').at(-1)), ['read', 'characters', 'details'])
+    assert.match(text(view.render()), /详情覆盖 0 \/ 2/)
+  }
+})
+
+test('dual sync: multiple bindings require a choice, and a locked or stale callback cannot redirect an update', async () => {
+  const other = { ...srProfile, region: 'prod_gf_cn', regionName: '另一服', nickname: '同 UID' }
+  const { granted, finish } = dualRound('starrail', dualSnapshot('starrail', other))
+  const profiles = [srProfile, other]
+  const loading = deferred()
+  const { h, click, find, change, render } = await openDual('starrail', [dualRead('starrail'),
+    { ok: true, accountRevision: rev1, game: 'starrail', profiles, profile: null, unsaved: true }, loading.promise, finish])
+  await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['read', 'characters'])
+  assert.equal(find('游戏区服').props.value, '')
+  assert.ok(find('更新详情').props.disabled)
+  await click('更新详情')
+  assert.match(text(render()), /本地.*清理失败/)
+  change('游戏区服', 'prod_qd_cn:123456789')
+  const old = find('更新详情').props.onClick
+  change('游戏区服', 'prod_gf_cn:123456789'); await old()
+  assert.deepEqual(syncSteps(h), ['read', 'characters'])
+  const active = click('更新详情')
+  assert.ok(find('游戏区服').props.disabled)
+  change('游戏区服', 'prod_qd_cn:123456789')
+  loading.resolve({ ...granted, profiles }); await active
+  assert.deepEqual(h.requests[2].body, { accountRevision: rev1, mode: 'details', region: 'prod_gf_cn', uid: '123456789' })
+  assert.match(text(render()), /同 UID.*详情覆盖 2 \/ 2/)
+  change('游戏区服', 'prod_qd_cn:123456789')
+  assert.doesNotMatch(text(render()), /同 UID|详情覆盖 2 \/ 2/)
+  change('游戏区服', 'prod_gf_cn:123456789')
+  assert.match(text(render()), /详情覆盖 2 \/ 2/)
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'characters', 'finish'])
+})
+
+test('dual sync: keyboard update follows the choice and stop actions but never takes focus from navigation', async () => {
+  const other = { ...srProfile, region: 'prod_gf_cn' }, listing = deferred()
+  const choices = { ok: true, game: 'starrail', accountRevision: rev1, profile: null, profiles: [srProfile, other] }
+  const { h, main, click, render, change } = await openDual('starrail', [dualRead('starrail'), choices, listing.promise])
+  const focused = []
+  function commit() {
+    const header = part(render(), 'mys-profile-head')
+    if (header.props.ref) header.props.ref.current = { querySelector(selector) {
+      const choice = selector.includes('select')
+      const target = nodes(header).find(n => !n.props.disabled && (choice ? n.type === 'select' : n.props.onClick))
+      return target && { focus() { focused.push(choice ? target.props['aria-label'] : text(target)) } }
+    } }
+    h.flushRosterEffects()
+  }
+  commit(); assert.deepEqual(focused, [])
+  await click('更新详情'); commit()
+  assert.deepEqual(focused, ['游戏区服'])
+  change('游戏区服', 'prod_qd_cn:123456789'); commit()
+  const active = click('更新详情'); commit()
+  assert.deepEqual(focused, ['游戏区服', '停止'])
+  click('角色'); h.document.activeElement = tab(main(), '角色'); commit()
+  listing.resolve(gameFailure('request')); await active; commit()
+  assert.equal(focused.length, 2)
+})
+
+test('dual sync: privacy is not unbinding; only confirmed bindings remove local snapshots for either game', async () => {
+  for (const [game, profile, other] of [['starrail', srProfile, { ...srProfile, region: 'prod_gf_cn' }], ['zzz', zzzProfile, { ...zzzProfile, uid: '12345679' }]]) {
+    const { uid, region } = other
+    const first = dualSnapshot(game, profile), second = dualSnapshot(game, { ...other, nickname: '留档' })
+    const { h, click, change, render, find } = await openDual(game, [dualRead(game, first, second),
+      gameFailure('private'), gameFailure('unbound', [{ uid, region }]), gameFailure('roster-storage'), gameFailure('no-role', [])])
+    assert.equal(find('游戏区服').props.value, '')
+    change('游戏区服', `${profile.region}:${profile.uid}`)
+    click('更新'); await click('更新详情')
+    assert.match(text(render()), /详情覆盖 2 \/ 2.*隐私/)
+    assert.doesNotMatch(text(render()), /unexpected host text|原神/)
+    click('更新'); await click('更新角色')
+    assert.match(text(render()), /区服.*已解绑/)
+    assert.doesNotMatch(text(render()), new RegExp(profile.nickname))
+    change('游戏区服', `${region}:${uid}`)
+    assert.match(text(render()), /留档.*详情覆盖 2 \/ 2/)
+    click('更新'); await click('更新角色')
+    assert.match(text(render()), /留档.*无法读写本地/)
+    click('更新'); await click('更新详情')
+    assert.match(text(render()), /未绑定/)
+    assert.doesNotMatch(text(render()), /留档|暂无本地记录|次席/)
+    assert.deepEqual(syncSteps(h), ['read', 'characters', 'characters', 'characters', 'characters'])
+  }
+})
+
+test('dual sync: ZZZ grants stay with the exact in-memory roster, even when browsing another server', async () => {
+  const other = { ...zzzProfile, uid: '12345679' }
+  const { list, first, last, finish } = dualRound('zzz')
+  const { h, click, change, render } = await openDual('zzz', [dualRead('zzz', dualSnapshot('zzz'), dualSnapshot('zzz', other)),
+    { ...list, profiles: [zzzProfile, other] }, first, last, finish, gameFailure('request')])
+  change('游戏区服', 'prod_gf_cn:12345678'); click('更新'); await click('更新角色')
+  change('游戏区服', 'prod_gf_cn:12345679'); render()
+  change('游戏区服', 'prod_gf_cn:12345678'); click('更新'); await click('更新详情')
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'details', 'details', 'finish'])
+  change('游戏区服', 'prod_gf_cn:12345679'); click('更新'); await click('更新详情')
+  assert.deepEqual(h.requests.at(-1).body, { accountRevision: rev1, mode: 'details', uid: '12345679', region: 'prod_gf_cn' })
+})
+
+test('dual sync: failed local read, prior details, retained and unsaved updates have separate messages', async () => {
+  const snapshot = dualSnapshot('starrail')
+  const { granted, finish } = dualRound('starrail', snapshot)
+  const previous = { ...snapshot, previous: true, detailTime: 1600000000000 }
+  const { click, render, h } = await openDual('starrail', [gameFailure('roster-storage'), { ...granted, snapshot: previous, unsaved: true },
+    { ...finish, snapshot: previous, retained: true, unsaved: true }, granted, finish])
+  assert.match(text(render()), /无法读写本地/)
+  assert.doesNotMatch(text(render()), /暂无本地记录/)
+  await click('更新详情')
+  assert.match(text(render()), /上次详情.*2020.*已保留上次.*未保存/)
+  click('更新'); await click('更新详情')
+  assert.match(text(render()), /详情同步：.*2023/)
+  assert.doesNotMatch(text(render()), /上次详情|已保留上次|未保存|无法读写本地/)
+  assert.deepEqual(syncSteps(h), ['read', 'characters', 'finish', 'characters', 'finish'])
+})
+
+test('dual sync: English failures preserve data except on an explicit account change, with no sync or replay', async () => {
+  const status = { ...fixture(), running: true }
+  const { render, h, click, find } = await openDual('zzz', [dualRead('zzz', dualSnapshot('zzz')), gameFailure('private'),
+    gameFailure('request'), gameFailure('login'), gameFailure('account-changed')], status, 'en')
+  assert.equal(find('Update').props.disabled, true)
+  assert.match(text(render()), /in progress/)
+  status.running = false; await h.panel().refresh()
+  for (const warning of [/privacy/, /request failed/i, /sign in again/i]) {
+    click('Update'); await click('Update details')
+    assert.match(text(render()), warning)
+    assert.match(text(render()), /Details: 2 \/ 2/)
+    assert.doesNotMatch(text(render()), /unexpected host text|Genshin/)
+  }
+  click('Update'); await click('Update details'); await settle()
+  assert.match(text(render()), /changed/i)
+  assert.doesNotMatch(text(render()), /UID|Details:|Reading saved|unexpected host text/)
+  assert.equal(find('Update details').props.disabled, true)
+  assert.deepEqual(writes(h).map(r => r.body.action ?? r.path.split('/').at(-1)), ['read', 'characters', 'characters', 'characters', 'characters'])
+  assert.equal(h.requests.at(-1).path, '/api/mys/status')
+})
+
 const gsProfile = { uid: '100000001', region: 'cn_gf01', level: 59, nickname: '旅人' }
 const gsList = { ok: true, accountRevision: rev1, profile: gsProfile, profiles: [gsProfile], syncedAt: 123, rosterId: rev2, cursor: rev3,
   characters: [{ id: '1', name: '琴', level: 90, rarity: 5, element: 'Anemo' }, { id: '2', name: '安柏', level: 40, rarity: 4, element: 'Pyro' }] }
+
+function captureGameSwitch(h, main, label) {
+  gamePicker(h, main).trigger.props.onClick()
+  const select = gamePicker(h, main).choices.find(n => tabLabel(n) === label).props.onClick
+  gamePicker(h, main).trigger.props.onClick()
+  return select
+}
+
+test('journal nav: stop a Genshin list sync or refresh without letting a late roster or challenge change the next run', async () => {
+  const cold = deferred(), refresh = deferred(), current = deferred()
+  const replies = [cold.promise, gsList, refresh.promise, current.promise, { ok: true, cancelled: true }]
+  const { h, main, render, click, find } = gameView(() => replies.shift())
+  const switchGame = captureGameSwitch(h, main, '绝区零')
+  const first = click('同步角色')
+  switchGame()
+  assert.equal(tabLabel(gamePicker(h, main).trigger), '原神')
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  assert.match(text(render()), /同步中/)
+  assert.ok(find('停止'), 'first list sync must be stoppable')
+  click('停止')
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  assert.match(text(render()), /已停止/)
+  await click('同步角色')
+  click('更新'); const second = click('更新角色')
+  click('角色')
+  cold.resolve({ ...gsList, characters: [{ id: '3', name: '旧名录' }] }); await first
+  assert.match(text(render()), /同步中.*琴/)
+  assert.doesNotMatch(text(render()), /旧名录/)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  const oldStop = find('停止').props.onClick
+  oldStop(); assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  click('更新'); const third = click('更新角色')
+  oldStop()
+  refresh.resolve({ ...gsList, challenge: { version: 'gt3', expiresAt: Date.now() + 60000, challengeId: rev3 } }); await second
+  assert.deepEqual(syncSteps(h), ['characters', 'characters', 'characters', 'characters', 'cancel'])
+  assert.equal(h.requests.at(-1).body.challengeId, rev3)
+  assert.equal(nodes(render()).some(n => n.type?.name === 'CaptchaFrame'), false)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  current.resolve({ ...gsList, characters: [{ id: '4', name: '新名录' }] }); await third
+  assert.match(text(render()), /新名录/)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+})
+
+test('journal nav: Genshin renewal and details lock immediately; old stops or late results cannot release a newer lock', async () => {
+  const first = deferred(), second = deferred(), replies = [first.promise, gsList, second.promise]
+  const { h, main, click, find, render } = gameView(() => replies.shift())
+  const switchGame = captureGameSwitch(h, main, '绝区零')
+  const start = find('更新详情').props.onClick
+  const renewal = start()
+  switchGame() // No React render has run between the two handlers.
+  assert.equal(tabLabel(gamePicker(h, main).trigger), '原神')
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  const oldStop = find('停止').props.onClick
+  oldStop(); assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  const stale = start()
+  assert.deepEqual(syncSteps(h), ['characters'])
+  await stale
+  const details = click('更新详情'); await settle()
+  assert.deepEqual(syncSteps(h), ['characters', 'characters', 'details'])
+  oldStop(); first.resolve(gsList); await renewal
+  switchGame(); assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  click('武器'); assert.match(text(render()), /停止/)
+  click('停止'); chooseGame(h, main, '绝区零')
+  assert.equal(render(), null)
+  second.resolve(batch('1', true)); await details
+  assert.deepEqual(syncSteps(h), ['characters', 'characters', 'details'])
+  assert.equal(tabLabel(gamePicker(h, main).trigger), '绝区零')
+})
+
+test('journal nav: Genshin final confirmation cannot be stopped even from the previous detail button', async () => {
+  const details = deferred(), save = deferred(), replies = [gsList, details.promise, save.promise]
+  const { h, main, render, click, find } = gameView(() => replies.shift())
+  const update = click('更新详情'); await settle()
+  const stop = find('停止').props.onClick
+  details.resolve(batch('1', true)); await settle()
+  stop()
+  assert.equal(find('停止'), undefined)
+  assert.match(text(render()), /正在保存详情/)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  save.resolve(finished); await update
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  click('武器'); assert.match(text(render()), /试作斩岩/)
+  assert.deepEqual(syncSteps(h), ['characters', 'details', 'finish'])
+})
+
+test('journal nav: a late Genshin verification error cannot replace the next list challenge', async () => {
+  const challenge = challengeId => ({ ...gsList, challenge: { version: 'gt3', expiresAt: Date.now() + 60000, challengeId } })
+  const replies = [challenge(rev2), { ok: true, cancelled: true }, challenge(rev3), gsList]
+  const { h, main, render, click } = gameView(() => replies.shift())
+  const widget = () => nodes(render()).find(n => n.type?.name === 'CaptchaFrame')
+  await click('同步角色')
+  const old = widget()
+  await click('取消验证'); await click('同步角色')
+  old.props.onError(); await old.props.onResult(rev2, {})
+  assert.equal(widget()?.props.challenge.challengeId, rev3)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  await widget().props.onResult(rev3, {})
+  assert.deepEqual(syncSteps(h), ['characters', 'cancel', 'characters', 'solve'])
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+})
+
+test('journal nav: Genshin verification owns the lock through cancellation, including stale game switches and proofs', async () => {
+  const cancel = deferred(), challenge = { version: 'gt3', expiresAt: Date.now() + 60000, challengeId: rev3 }
+  const responses = [gsList, { ...gsList, challenge }, cancel.promise]
+  const { h, main, render, click } = gameView(() => responses.shift())
+  const switchGame = captureGameSwitch(h, main, '崩坏：星穹铁道')
+  await click('更新详情')
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  switchGame(); assert.equal(tabLabel(gamePicker(h, main).trigger), '原神')
+  click('培养')
+  const frame = nodes(render()).find(n => n.type?.name === 'CaptchaFrame')
+  assert.ok(frame)
+  const cancelling = click('取消验证'); switchGame()
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  cancel.resolve({ ok: true, cancelled: true }); await cancelling
+  chooseGame(h, main, '崩坏：星穹铁道'); assert.equal(render(), null)
+  await frame.props.onResult(rev3, {})
+  assert.deepEqual(syncSteps(h), ['characters', 'details', 'cancel'])
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+})
+
+test('journal nav: a hidden or unmounted Genshin callback cannot acquire a lock; unmount releases active work', async () => {
+  const delayed = deferred()
+  const { h, main, find, render, click } = gameView(() => delayed.promise)
+  const start = find('更新详情').props.onClick
+  chooseGame(h, main, '绝区零')
+  const hidden = start()
+  assert.deepEqual(h.requests, [])
+  await hidden; assert.equal(render(), null)
+  await start(); assert.deepEqual(h.requests, [])
+  chooseGame(h, main)
+  const pending = click('更新详情')
+  assert.equal(gamePicker(h, main).trigger.props.disabled, true)
+  h.unmount(rev1)
+  assert.equal(gamePicker(h, main).trigger.props.disabled, false)
+  const late = start()
+  assert.deepEqual(syncSteps(h), ['characters'])
+  delayed.resolve(gsList); await Promise.all([pending, late])
+  assert.deepEqual(syncSteps(h), ['characters'])
+  chooseGame(h, main, '绝区零')
+})
 
 test('journal nav: revisiting a selected character keeps arrow navigation focused on the page buttons', async () => {
   const { h, click, render, main } = gameView(() => gsList)

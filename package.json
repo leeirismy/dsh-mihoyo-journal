@@ -1,8 +1,8 @@
 {
   "name": "@local/dsh-mys-checkin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "MiHoYo Journal（DSH 侧栏）：支持米游社短信登录、游戏与大别野定时签到，查看原神角色、装备和祈愿记录。",
+  "description": "MiHoYo Journal（DSH 侧栏）：支持米游社短信登录、游戏与大别野定时签到，手动更新原神、崩坏：星穹铁道和绝区零的角色战绩，比较穿戴装备，查看原神祈愿记录。",
   "type": "module",
   "main": "index.js",
   "exports": {
