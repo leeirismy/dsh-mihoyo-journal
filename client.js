@@ -841,6 +841,7 @@ window.__ModuleLoader__.load({
 .mys-page .mys-hero-actions .mys-launch{position:relative;overflow:hidden;min-width:152px;min-height:44px;padding:9px 20px;font-size:15px;font-weight:650;gap:9px;border-radius:24px;box-shadow:0 5px 16px #071f4526}
 .mys-page .mys-launch:before{content:'✓';line-height:14px;font-size:11px;border:1px solid currentColor;border-radius:50%;width:14px}
 .mys-page .mys-launch:disabled{opacity:.75;box-shadow:none}
+.mys-page .mys-hero-actions .mys-launch[data-complete=true]:disabled{background:#dedede;color:#494949;border-color:#bdbdbd;outline:none;opacity:1;box-shadow:none}
 .mys-page .mys-journal-nav{position:relative;z-index:3;display:grid;grid-template-columns:clamp(140px,13cqi,162px) minmax(0,1fr);gap:clamp(10px,1.6cqi,20px);align-items:stretch}
 .mys-page .mys-journal-nav:where([data-pages='5']){grid-template-columns:206px minmax(0,1fr)}
 .mys-page .mys-journal-nav button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:42px;min-width:0;padding:7px 3px;font:inherit;line-height:1.35;font-weight:600;color:var(--dsw-alias-label-secondary);border:1px solid transparent;border-radius:10px;cursor:pointer;background:none;overflow-wrap:anywhere}
@@ -897,7 +898,7 @@ window.__ModuleLoader__.load({
 .mys-page[data-mys-theme=furina] :is(.mys-brand,.mys-account-name,.mys-dashboard h2){font-family:Georgia,'Songti SC','STSong',serif}
 .mys-page[data-mys-theme=furina] .mys-launch{color:#143564;background:linear-gradient(170deg,#fff,#d3f4ff);border:1px solid white;outline:1px solid #d4f8ff7d;outline-offset:2px}
 .mys-page[data-mys-theme=furina] .mys-launch:focus-visible{outline:3px solid #ffdc94}
-.mys-page[data-mys-theme=furina] .mys-launch:not([aria-busy=true]):after{content:'›';font-size:23px;margin-left:5px}
+.mys-page[data-mys-theme=furina] .mys-launch:not([aria-busy=true],[data-complete=true]):after{content:'›';font-size:23px;margin-left:5px}
 .mys-page[data-mys-theme=furina] .mys-body{margin-top:-29px;padding:0}
 .mys-page[data-mys-theme=furina] .mys-journal-nav{padding:11px;border-radius:20px;border:1px solid #dcebf9;background:linear-gradient(white,#f6fcff);box-shadow:0 5px 16px #1436651c}
 .mys-page[data-mys-theme=furina] .mys-game-picker .mys-game-trigger{background:linear-gradient(112deg,#16366f,#1c67b3);box-shadow:0 3px 10px #2964b02e}
@@ -1210,6 +1211,7 @@ window.__ModuleLoader__.load({
       runOffline: '无法连接插件宿主端；恢复连接后才能签到。',
       runBusy: '签到正在进行，请稍候。',
       runLogin: '请先短信登录。',
+      runDoneToday: '今日已签到，无需重复签到。',
       noTargets: '请至少选中一个签到项目。',
       staleTargets: '签到项目刚刚变更。请查看更新后的签到项目，确认后再次点击「立即签到」。',
       targetsChanged: '已保存的签到项目已变更。请查看最新设置，再决定是否签到。未自动重试。',
@@ -1280,6 +1282,7 @@ window.__ModuleLoader__.load({
       taskPanelTitle: APP_NAME.zh,
       dateLocale: 'zh-CN', welcomeBack: '欢迎回来，', welcome: '欢迎，旅行者', viewRecord: '查看记录',
       gameToday: '今日游戏记录', lastBatch: '最近一轮', noBatch: '暂无记录', batchTime: '最近一轮开始时间',
+      gameRecordTime: '游戏记录时间',
       checkinTab: '签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…', rosterStopped: '已停止同步角色。',
       switchGame: '切换游戏', checkinManagement: '签到管理', starrailTab: '崩坏：星穹铁道', zzzTab: '绝区零',
       srOverview: '概览', srCharacters: '角色', srCones: '光锥', srRelics: '遗器', srTraining: '培养',
@@ -1610,6 +1613,7 @@ window.__ModuleLoader__.load({
       runOffline: 'Cannot reach the plugin host. Reconnect before checking in.',
       runBusy: 'A check-in is in progress. Please wait.',
       runLogin: 'Sign in by SMS first.',
+      runDoneToday: 'Already checked in today. No need to check in again.',
       noTargets: 'Select at least one check-in target.',
       staleTargets: 'The targets just changed. Review the updated selection, then click Check in now again.',
       targetsChanged: 'The saved targets changed. Review the latest settings before checking in. The request was not retried.',
@@ -1680,6 +1684,7 @@ window.__ModuleLoader__.load({
       taskPanelTitle: APP_NAME.en,
       dateLocale: 'en-US', welcomeBack: 'Welcome back, ', welcome: 'Welcome, Traveler', viewRecord: 'View records',
       gameToday: 'Games recorded today', lastBatch: 'Last run', noBatch: 'No record', batchTime: 'Last run started',
+      gameRecordTime: 'Game record time',
       checkinTab: 'Check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…', rosterStopped: 'Stopped syncing characters.',
       switchGame: 'Switch game', checkinManagement: 'Manage check-in', starrailTab: 'Honkai: Star Rail', zzzTab: 'Zenless Zone Zero',
       srOverview: 'Overview', srCharacters: 'Characters', srCones: 'Light Cones', srRelics: 'Relics', srTraining: 'Training',
@@ -2281,7 +2286,7 @@ window.__ModuleLoader__.load({
           // config acknowledgement, never its stale account, roles or results.
           if (originalAccount !== status?.accountRevision && data.status.accountRevision !== status?.accountRevision) {
             if (!compatible(status)) throw new Error('Account changed')
-            status = { ...status, config: data.status.config, configRevision: data.status.configRevision }
+            status = { ...status, config: data.status.config, configRevision: data.status.configRevision, checkinComplete: undefined }
             return status
           }
           // Invalidate any older status read still in flight.
@@ -2299,16 +2304,23 @@ window.__ModuleLoader__.load({
             changed()
             return refresh()
           }
-          if (!pending) draft = confirmed?.config ?? null
+          if (!pending) syncConfirmed(confirmed)
           changed()
         },
       })
+      function syncConfirmed(confirmed) {
+        draft = confirmed?.config ?? null
+        // Another window can finish a request that this one couldn't confirm.
+        if (runIssue?.code === 'runFailed' && confirmed?.checkinComplete === true
+          && sameTargets(runIssue.targets, selection().targets)) runIssue = null
+      }
       function observeStatus(data) {
         status = data
         error = null
         needsRefresh = false
         saves.observe(compatible(data) ? data : null)
-        if (!saves.view().pending) draft = compatible(data) ? data.config : null
+        const { pending, confirmed } = saves.view()
+        if (!pending) syncConfirmed(confirmed)
       }
       function accountConfirmed(next) {
         // Drop the previous roster immediately, even if the next poll fails.
@@ -2356,19 +2368,21 @@ window.__ModuleLoader__.load({
                 : failed ? failed
                   : confirmed === null || needsRefresh ? 'runLoading'
                     : !targets.gameIds.length && !targets.dabieye ? 'noTargets'
-                      : !status?.login || status.login.state === 'anonymous' ? 'runLogin' : null
+                      : !status?.login || status.login.state === 'anonymous' ? 'runLogin'
+                        : confirmed.checkinComplete === true ? 'runDoneToday' : null
         return { targets, blocked }
+      }
+      function sameTargets(a, b) {
+        return a.accountRevision === b.accountRevision && a.dabieye === b.dabieye
+          && a.gameIds.length === b.gameIds.length && a.gameIds.every(id => b.gameIds.includes(id))
       }
       async function runNow(renderedTargets) {
         const { targets, blocked } = selection()
         if (blocked !== null) return
         // A poll can update the controller before React renders the new view.
         // Both targets and account must be the ones the button displayed.
-        if (renderedTargets.accountRevision !== targets.accountRevision
-          || renderedTargets.dabieye !== targets.dabieye
-          || renderedTargets.gameIds.length !== targets.gameIds.length
-          || !renderedTargets.gameIds.every((id) => targets.gameIds.includes(id))) {
-          runIssue = renderedTargets.accountRevision !== targets.accountRevision ? 'accountChanged' : 'staleTargets'
+        if (!sameTargets(renderedTargets, targets)) {
+          runIssue = { code: renderedTargets.accountRevision !== targets.accountRevision ? 'accountChanged' : 'staleTargets' }
           changed()
           return
         }
@@ -2377,13 +2391,14 @@ window.__ModuleLoader__.load({
         changed()
         try {
           const response = await postJson('run/checkin', targets)
-          if (response?.ok !== true || response.started !== true) throw new Error('Check-in start was not confirmed')
+          const alreadyDone = response?.started === false && response.checkinComplete === true
+          if (response?.ok !== true || (response.started !== true && !alreadyDone)) throw new Error('Check-in start was not confirmed')
         } catch (failure) {
           if (['targets-changed', 'account-changed'].includes(failure?.code)) {
             needsRefresh = true
-            runIssue = failure.code === 'account-changed' ? 'accountChanged' : 'targetsChanged'
+            runIssue = { code: failure.code === 'account-changed' ? 'accountChanged' : 'targetsChanged' }
           } else {
-            runIssue = 'runFailed'
+            runIssue = { code: 'runFailed', targets }
           }
           changed()
         } finally {
@@ -2399,7 +2414,7 @@ window.__ModuleLoader__.load({
         view: () => {
           const { targets, blocked } = selection()
           const { pending, failed } = saves.view()
-          return { status, error, appearance: appearance.view(), draft: canEdit() ? draft : null, canEdit: canEdit(), runIssue, targets, runBlocked: blocked, saveFeedback: failed ?? (pending ? 'saving' : null) }
+          return { status, error, appearance: appearance.view(), draft: canEdit() ? draft : null, canEdit: canEdit(), runIssue: runIssue?.code ?? null, targets, runBlocked: blocked, saveFeedback: failed ?? (pending ? 'saving' : null) }
         },
       }
     }
@@ -5389,13 +5404,13 @@ window.__ModuleLoader__.load({
       } catch { return false }
     }
 
-    function projectRecord(t, record, zone, outcome, label) {
+    function projectRecord(t, record, zone, outcome, label, timeLabel = t('batchTime')) {
       const when = record && recordTime(record, zone, record.date ?? record.day, t)
       const clock = when?.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d)/)
       const time = clock ? (recordedToday(record, zone) ? clock[2] : clock[1]) : when
-      return h('span', { className: 'mys-project-record', title: when ? `${t('batchTime')} · ${when}` : undefined },
+      return h('span', { className: 'mys-project-record', title: when ? `${timeLabel} · ${when}` : undefined },
         h('span', { className: 'mys-status', 'data-outcome': outcome }, label || t('noBatch')),
-        h('span', { className: 'mys-project-time', 'aria-label': when ? `${t('batchTime')} · ${when}` : undefined }, time || '—'))
+        h('span', { className: 'mys-project-time', 'aria-label': when ? `${timeLabel} · ${when}` : undefined }, time || '—'))
     }
 
     // Track a visible item rather than a pixel position: columns and card heights vary by skin.
@@ -5567,10 +5582,18 @@ window.__ModuleLoader__.load({
       const lastError = status?.lastError ?? null
       const gameResults = lastResult?.results ?? []
       const eligibleResults = gameResults.filter((item) => item.outcome !== 'no-role')
-      const completedResults = eligibleResults.filter((item) => item.outcome === 'signed' || item.outcome === 'already').length
-      const recent = lastResult && recordTime(lastResult, gameZone, lastResult.date, t)
-      const today = eligibleResults.length > 0 && recordedToday(lastResult, gameZone)
-      const gameLabel = outcome => t(outcome === 'already' && !today ? 'outcomeAlreadyRecorded' : OUTCOME_KEY[outcome] ?? 'outcomeError')
+      const completedCount = results => results.filter(item => item.outcome === 'signed' || item.outcome === 'already').length
+      // The configured game zone may have changed since this batch ran.
+      const batchTime = Number.isFinite(lastResult?.at) ? { at: lastResult.at } : lastResult
+      const recent = batchTime && recordTime(batchTime, gameZone, batchTime.date, t)
+      const batchToday = recordedToday(batchTime, gameZone)
+      // The most recent batch may have run only the missing games.
+      const daily = new Map((batchToday ? gameResults : []).map(item => [item.game, item]))
+      for (const game of games) if (game.today) daily.set(game.id, game.today)
+      const todayResults = [...daily.values()].filter(item => item.outcome !== 'no-role')
+      const today = todayResults.length > 0
+      const completedResults = completedCount(todayResults)
+      const gameLabel = (outcome, current = batchToday) => t(outcome === 'already' && !current ? 'outcomeAlreadyRecorded' : OUTCOME_KEY[outcome] ?? 'outcomeError')
       const community = communityRecord(t, status?.community)
 
       const banner = lastError === null ? null : (() => {
@@ -5660,14 +5683,15 @@ window.__ModuleLoader__.load({
                   h('img', { src: login.avatar, alt: '', key: login.avatar, onError: event => { event.currentTarget.hidden = true } })),
                 h('strong', { className: 'mys-account-name', title: login.accountName }, login.accountName ? t('welcomeBack') + login.accountName : t('welcome'))),
               h('div', { className: 'mys-hero-meta' }, h('span', { 'data-state': login.state }, loginLabel),
-                h('span', null, today ? `${t('gameToday')} · ${fill(t('gameRecordSummary'), { done: completedResults, total: eligibleResults.length })}` : projectsText)),
+                h('span', null, today ? `${t('gameToday')} · ${fill(t('gameRecordSummary'), { done: completedResults, total: todayResults.length })}` : projectsText)),
               theme === 'starlight' && !!today && h('div', { className: 'mys-segments', role: 'progressbar', 'aria-label': t('gameToday'),
-                'aria-valuemin': 0, 'aria-valuemax': eligibleResults.length, 'aria-valuenow': completedResults },
-                eligibleResults.map((_, index) => h('i', { key: index, 'data-done': index < completedResults })))),
+                'aria-valuemin': 0, 'aria-valuemax': todayResults.length, 'aria-valuenow': completedResults },
+                todayResults.map((_, index) => h('i', { key: index, 'data-done': index < completedResults })))),
             theme === 'compact' && coins,
             theme === 'compact' && h('div', { className: 'mys-compact-schedule' }, t('planTitle'), h('strong', null, scheduleText)),
             h('div', { className: 'mys-hero-actions' }, loginButton,
               h(Button, { variant: 'primary', className: 'mys-launch', disabled: runBlocked !== null,
+                'data-complete': runBlocked === 'runDoneToday',
                 'aria-busy': runBlocked === 'runBusy',
                 'aria-describedby': saveFeedback !== null ? 'mys-save-status' : runBlocked !== null ? 'mys-run-hint' : undefined,
                 onClick: () => runNow(targets) }, runBlocked === 'runBusy' ? t('running') : t('runNow')),
@@ -5708,7 +5732,7 @@ window.__ModuleLoader__.load({
           h(SettingsGroup, { title: t('projects'), desc: t('projectsDesc'), id: 'mys-targets' },
             h('div', { className: 'mys-choices' },
               games.map((game) => {
-                const result = gameResults.find(item => item.game === game.id)
+                const result = game.today ?? gameResults.find(item => item.game === game.id)
                 return h('label', { className: 'mys-row', key: game.id },
                 h(GameIcon, { id: game.id }),
                 h('span', { className: 'mys-row-label' },
@@ -5717,7 +5741,8 @@ window.__ModuleLoader__.load({
                     game.role == null ? t('notQueried')
                       : typeof game.role === 'object' ? `${game.role.nickname ?? ''} ${game.role.uid ?? ''} ${game.role.regionName ?? ''}`.trim()
                         : t('noRole'))),
-                projectRecord(t, result && lastResult, gameZone, result?.outcome, result && gameLabel(result.outcome)),
+                projectRecord(t, game.today ?? (result && batchTime), gameZone, result?.outcome,
+                  result && gameLabel(result.outcome, !!game.today || batchToday), game.today ? t('gameRecordTime') : undefined),
                 h('input', {
                   type: 'checkbox',
                   checked: config?.games?.[game.id] === true,
@@ -5849,8 +5874,8 @@ window.__ModuleLoader__.load({
             h('h2', { id: 'mys-results-heading', tabIndex: -1, ref: resultsRef }, t('runTitle')),
             lastResult === null ? null : h('span', { className: 'mys-record-meta' },
               fill(t('runGameSummary'), { summary: [
-                eligibleResults.length === 0 ? null : fill(t('gameRecordSummary'), { done: completedResults, total: eligibleResults.length }),
-                recordTime(lastResult, gameZone, lastResult.date, t),
+                eligibleResults.length === 0 ? null : fill(t('gameRecordSummary'), { done: completedCount(eligibleResults), total: eligibleResults.length }),
+                recent,
                 `${t('runAuto')}：${lastResult.reason === 'schedule' ? t('yes') : t('no')}`,
               ].filter(Boolean).join(' · ') }))),
           h('table', { className: 'mys-game-table', 'aria-labelledby': 'mys-results-heading' },

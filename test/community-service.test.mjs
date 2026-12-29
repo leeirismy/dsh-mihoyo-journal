@@ -110,10 +110,13 @@ test('manual Dabieye works with schedule off and preserves game state and same-d
   assert.equal(community.lastResult.ok, true)
   assert.equal(Object.hasOwn(community, 'communities'), false)
   assert.equal(service.state.runtime.community.accountId, '123')
-  assert.equal((await checkin({ gameIds: [], dabieye: true })).started, true)
-  await finish(service)
+  const before = calls.length
+  assert.deepEqual(await checkin({ gameIds: [], dabieye: true }), { ok: true, started: false, checkinComplete: true })
+  assert.equal(service.runPromise, null)
+  assert.deepEqual(calls.slice(before), [])
   assert.equal(posts().length, 1)
-  assert.deepEqual(service.state.runtime.community.lastResult.results.map((r) => r.outcome), ['cached-success'])
+  assert.equal(service.statusPayload().checkinComplete, true)
+  assert.deepEqual(service.state.runtime.community.lastResult, community.lastResult)
 })
 
 test('games-only manual snapshot compares as a set and preserves GAMES order without re-signing', async (t) => {
@@ -129,6 +132,262 @@ test('games-only manual snapshot compares as a set and preserves GAMES order wit
   assert.deepEqual(calls.map(({ pathname }) => pathname), [rolePath, infoPath, rolePath])
   assert.deepEqual(service.state.runtime.lastResult.results.map(({ game, outcome }) => [game, outcome]), [['genshin', 'already'], ['starrail', 'no-role']])
   assert.equal(service.state.runtime.scheduleLastAttemptDate, null)
+  assert.equal(service.statusPayload().checkinComplete, true)
+  assert.equal((await checkin({ gameIds: ['genshin', 'starrail'], dabieye: false })).started, false)
+  assert.equal(calls.length, 3)
+  service.config.games.genshin = false
+  assert.equal(service.statusPayload().checkinComplete, false, 'no-role alone is not a check-in')
+})
+
+for (const [label, data, status, outcome] of [
+  ['missing list', {}, 200, 'error'],
+  ['partial response', { list: [] }, 206, 'error'],
+  ['verification', { list: [], is_risk: true }, 200, 'captcha'],
+]) test(`an uncertain binding (${label}) cannot complete the selection or prevent a retry`, async (t) => {
+  let first = true
+  const starInfo = '/event/luna/hkrpg/info'
+  const { service, calls } = setup(t, ({ pathname, url }) => {
+    if (first && pathname === rolePath && new URL(url).searchParams.get('game_biz') === 'hkrpg_cn') {
+      first = false
+      return Response.json({ retcode: 0, data }, { status })
+    }
+    if (pathname === starInfo) return reply({ retcode: 0, data: { is_sign: true } })
+  })
+  service.config.community.enabled = false
+  service.config.games.genshin = service.config.games.starrail = true
+  service.run('manual'); await finish(service)
+  const initial = service.statusPayload()
+  assert.equal(initial.checkinComplete, false)
+  assert.deepEqual(initial.lastResult.results.map(r => r.outcome), ['signed', outcome])
+  const before = calls.length
+  assert.equal(service.run('manual').started, true); await finish(service)
+  assert.deepEqual(calls.slice(before).map(c => c.pathname), [rolePath, starInfo])
+  assert.equal(service.statusPayload().checkinComplete, true)
+})
+
+test('an uncertain recheck supersedes an earlier empty list when another signed game is reselected', async (t) => {
+  let empty = true
+  const { service } = setup(t, ({ pathname, url }) => {
+    if (pathname === rolePath && new URL(url).searchParams.get('game_biz') === 'hkrpg_cn') {
+      return reply({ retcode: 0, data: empty ? { list: [] } : { is_risk: true } })
+    }
+  })
+  service.config.community.enabled = false
+  service.config.games.genshin = service.config.games.starrail = true
+  service.run('manual'); await finish(service)
+  assert.equal(service.statusPayload().checkinComplete, true)
+  service.config.games.genshin = false
+  empty = false
+  service.run('manual'); await finish(service)
+  assert.equal(service.statusPayload().lastResult.results[0].outcome, 'captcha')
+  service.config.games.genshin = true
+  assert.equal(service.statusPayload().checkinComplete, false)
+  assert.equal(service.statusPayload().games.find(g => g.id === 'starrail').today, null)
+})
+
+test('changing zones cannot redate yesterday’s empty role cache as a new check', async (t) => {
+  const clock = fixedClock(t, '2026-11-18T03:00:00Z')
+  let empty = true
+  const { service, calls } = setup(t, ({ pathname }) => {
+    if (empty && pathname === rolePath) return reply({ retcode: 0, data: { list: [] } })
+  })
+  service.config.timezone = 'UTC'
+  service.config.community.enabled = false
+  service.config.games.genshin = true
+  service.run('manual'); await finish(service)
+  assert.equal(service.statusPayload().games[0].today.outcome, 'no-role')
+  empty = false
+  clock('2026-11-18T09:00:00Z')
+  service.config.timezone = 'America/Los_Angeles'
+  assert.equal(service.statusPayload().games[0].today, null)
+  service.run('manual'); await finish(service)
+  assert.deepEqual(calls.map(c => c.pathname), [rolePath, rolePath, infoPath, gameSignPath])
+  assert.equal(service.statusPayload().checkinComplete, true)
+})
+
+test('a partial retry contacts only the missing game, even after an automatic attempt', async (t) => {
+  fixedClock(t, '2026-11-18T10:00:00Z')
+  let failed = true
+  const starInfo = '/event/luna/hkrpg/info'
+  const { service, calls, checkin } = setup(t, ({ pathname }) => {
+    if (pathname === starInfo) return reply({ retcode: 0, data: { is_sign: !failed } })
+    if (pathname === '/event/luna/hkrpg/sign') return reply({ retcode: -9999 })
+  })
+  service.config.enabled = true
+  service.config.games.genshin = service.config.games.starrail = true
+  const targets = { gameIds: ['genshin', 'starrail'], dabieye: true }
+  service.run('schedule'); await finish(service)
+  const before = calls.length
+  const first = service.statusPayload()
+  assert.equal(first.lastResult.ok, false)
+  assert.equal(first.community.lastResult.ok, true)
+  assert.equal(first.checkinComplete, false)
+  assert.equal((await checkin({ gameIds: ['starrail'], dabieye: false })).error.code, 'targets-changed')
+  failed = false
+  assert.equal((await checkin(targets)).started, true); await finish(service)
+  assert.deepEqual(calls.slice(before).map(c => c.pathname), [starInfo])
+  const done = service.statusPayload()
+  assert.equal(done.checkinComplete, true)
+  assert.deepEqual(done.lastResult.results.map(r => r.game), ['starrail'])
+  assert.deepEqual(done.community.lastResult, first.community.lastResult)
+  assert.equal(done.games.find(g => g.id === 'genshin').today.outcome, 'signed')
+  assert.equal((await checkin(targets)).started, false)
+  assert.equal(calls.length, before + 1)
+})
+
+test('same-day games survive deselection, a different batch and reload, but not logout', async (t) => {
+  const clock = fixedClock(t, '2026-11-18T10:00:00Z')
+  const { service, mount, calls } = setup(t, ({ pathname }) => {
+    if (pathname === '/event/luna/hkrpg/info') return reply({ retcode: 0, data: { is_sign: true } })
+  })
+  service.config.timezone = 'UTC'
+  service.config.community.enabled = false
+  service.config.games.genshin = true
+  service.run('manual'); await finish(service)
+  service.config.games.genshin = false
+  service.config.games.starrail = true
+  assert.equal(service.statusPayload().checkinComplete, false)
+  clock('2026-11-18T10:30:00Z')
+  service.run('manual'); await finish(service)
+  service.config.games.genshin = true
+  service.dispose()
+  const restored = mount()
+  t.after(() => restored.dispose())
+  restored.config.gapMs = { min: 0, max: 0 } // Loading normalized the test fixture's zero gap.
+  const before = calls.length
+  const status = restored.statusPayload()
+  assert.equal(status.checkinComplete, true)
+  assert.deepEqual(status.games.find(g => g.id === 'genshin').today, { outcome: 'signed', at: Date.parse('2026-11-18T10:00:00Z') })
+  assert.equal(restored.run('manual').started, false)
+  assert.deepEqual(calls.slice(before), [])
+  const logout = await restored.routeLogout(request('logout', { accountRevision: status.accountRevision }))
+  assert.equal(logout.ok, true)
+  restored.store.setAuth(syntheticAuth('456'))
+  assert.equal(restored.statusPayload().checkinComplete, false)
+  assert.equal(restored.run('manual').started, true); await finish(restored)
+  assert.equal(calls.slice(before).filter(c => c.pathname === rolePath).length, 2)
+})
+
+for (const legacy of [false, true]) test(`a time zone round trip preserves unchecked games across another check-in and reload (legacy=${legacy})`, async (t) => {
+  const clock = fixedClock(t, '2026-11-18T03:00:00Z')
+  const { service, mount, calls } = setup(t, ({ pathname }) => {
+    if (pathname === '/event/luna/hkrpg/info') return reply({ retcode: 0, data: { is_sign: true } })
+  })
+  service.config.timezone = 'UTC'
+  service.config.community.enabled = false
+  service.config.games.genshin = true
+  service.run('manual'); await finish(service)
+  if (legacy) service.store.patchRuntime({ gameCheckins: null }) // Only the original receipt exists.
+  clock('2026-11-18T09:00:00Z')
+  service.config.timezone = 'America/Los_Angeles'
+  service.config.games.genshin = false
+  service.config.games.starrail = true
+  service.run('manual'); await finish(service)
+  assert.equal(service.statusPayload().games[0].today, null, 'Genshin was yesterday in Los Angeles')
+  service.dispose()
+  const restored = mount()
+  t.after(() => restored.dispose())
+  restored.config.timezone = 'UTC'
+  restored.config.games.genshin = true
+  const before = calls.length
+  assert.equal(restored.statusPayload().checkinComplete, true, 'both games were signed today in UTC')
+  assert.equal(restored.run('manual').started, false)
+  assert.equal(calls.length, before)
+  clock('2026-11-19T00:00:01Z')
+  assert.equal(restored.statusPayload().checkinComplete, false)
+})
+
+test('an automatic top-up skips earlier game success and counts it after a different batch', async (t) => {
+  const { service, calls } = setup(t, ({ pathname }) => {
+    if (pathname === '/event/luna/hkrpg/info') return reply({ retcode: 0, data: { is_sign: true } })
+  })
+  service.config.enabled = true
+  service.config.community.enabled = false
+  service.config.games.genshin = true
+  service.run('manual'); await finish(service)
+  service.config.games.starrail = true
+  const before = calls.length
+  assert.equal(service.run('schedule').started, true); await finish(service)
+  assert.deepEqual(calls.slice(before).map(c => c.pathname), [rolePath, '/event/luna/hkrpg/info'])
+  assert.equal(service.statusPayload().checkinComplete, true)
+})
+
+test('a game transport retry after midnight belongs to the successful request day', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-11-18T23:59:59.900Z') })
+  let tries = 0
+  const { service } = setup(t, ({ pathname }) => {
+    if (pathname === gameSignPath && ++tries === 1) throw new Error('synthetic transport failure')
+  })
+  service.config.timezone = 'UTC'
+  service.config.games.genshin = true
+  service.config.community.enabled = false
+  service.run('manual')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(tries, 1)
+  t.mock.timers.tick(1500)
+  await finish(service)
+  assert.equal(tries, 2)
+  assert.equal(service.statusPayload().checkinComplete, true)
+  assert.equal(service.run('manual').started, false)
+})
+
+for (const datedOnly of [false, true]) test(`legacy success survives failed top-ups, a reload and selecting just the signed game (date only=${datedOnly})`, async (t) => {
+  const clock = fixedClock(t, '2026-11-18T12:00:00Z')
+  const starInfo = '/event/luna/hkrpg/info'
+  const { service, mount, calls } = setup(t, ({ pathname }) => {
+    if (pathname === starInfo) return reply({ retcode: 0, data: { first_bind: true } })
+  })
+  service.config.timezone = 'UTC'
+  service.config.community.enabled = false
+  service.config.games.genshin = service.config.games.starrail = true
+  service.store.patchRuntime({ lastResult: { date: '2026-11-18', at: datedOnly ? undefined : Date.now(), ok: false, results: [
+    { game: 'genshin', outcome: 'signed' }, { game: 'starrail', outcome: 'error' },
+  ] } })
+  service.run('manual'); await finish(service)
+  assert.deepEqual(calls.map(c => c.pathname), [rolePath, starInfo])
+  assert.equal(service.statusPayload().checkinComplete, false)
+  assert.equal(service.statusPayload().games[0].today?.outcome, 'signed')
+  service.dispose()
+  const restored = mount()
+  t.after(() => restored.dispose())
+  restored.config.gapMs = { min: 0, max: 0 }
+  restored.run('manual'); await finish(restored)
+  assert.deepEqual(calls.map(c => c.pathname), [rolePath, starInfo, starInfo])
+  restored.config.games.starrail = false
+  assert.equal(restored.statusPayload().checkinComplete, true)
+  assert.equal(restored.run('manual').started, false)
+  clock('2026-11-19T00:01:00Z')
+  assert.equal(restored.statusPayload().checkinComplete, false)
+})
+
+test('legacy results count individual successes, never first-bind or an unsuccessful attempt', async (t) => {
+  const clock = fixedClock(t, '2026-11-18T23:00:00Z')
+  const { service, calls } = setup(t)
+  service.config.timezone = 'UTC'
+  service.config.games.genshin = true
+  service.config.community.enabled = false
+  const game = { game: 'genshin', outcome: 'already' }
+  const record = { date: '2026-11-18', at: Date.now(), ok: false, results: [game, { game: 'starrail', outcome: 'error' }] }
+  service.store.patchRuntime({ lastResult: record, scheduleLastAttemptDate: record.date })
+  assert.equal(service.statusPayload().checkinComplete, true)
+  for (const outcome of ['first-bind', 'error', 'captcha', 'skipped', 'expired', 'not-bound', 'no-role']) {
+    game.outcome = outcome
+    assert.equal(service.statusPayload().checkinComplete, false, outcome)
+  }
+  game.outcome = 'signed'
+  service.config.community.enabled = true
+  assert.equal(service.run('manual').started, true); await finish(service)
+  assert.deepEqual(calls.map(c => c.pathname), [balancePath, communitySignPath, balancePath])
+  assert.equal(service.statusPayload().checkinComplete, true)
+  clock('2026-11-19T00:01:00Z')
+  assert.equal(service.statusPayload().checkinComplete, false)
+  service.run('manual'); await finish(service)
+  assert.deepEqual(calls.slice(3).map(c => c.pathname), [rolePath, infoPath, gameSignPath])
+  assert.equal(service.statusPayload().checkinComplete, true)
+  clock('2026-11-19T16:01:00Z')
+  assert.equal(service.statusPayload().checkinComplete, false)
+  service.run('manual'); await finish(service)
+  assert.deepEqual(calls.slice(6).map(c => c.pathname), [balancePath, communitySignPath, balancePath])
 })
 
 test('partial community config updates preserve protocol overrides but reject any gid list', async (t) => {
@@ -763,13 +1022,14 @@ test('accepted manual retry resolves a same-day uncertainty and prevents another
   })
   service.run('manual'); await finish(service)
   assert.equal(service.statusPayload().community.uncertainAttempt?.day, '2026-11-19')
+  assert.equal(service.statusPayload().checkinComplete, false)
   lost = false
   service.run('manual'); await finish(service)
   assert.equal(service.statusPayload().community.uncertainAttempt, null)
   assert.equal(service.statusPayload().community.lastResult.ok, true)
-  service.run('manual'); await finish(service)
+  assert.equal(service.run('manual').started, false)
   assert.equal(posts().length, 2)
-  assert.equal(service.statusPayload().community.lastResult.results[0].outcome, 'cached-success')
+  assert.equal(service.statusPayload().community.lastResult.results[0].outcome, 'success')
 })
 
 

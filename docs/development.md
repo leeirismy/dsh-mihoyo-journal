@@ -64,11 +64,11 @@ DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:|ZZZ d
 
 | 方法及路径 | 用途 |
 | --- | --- |
-| `GET /api/mys/status` | 读取状态、配置、`appearance: {theme, canEdit}`、`checkinProtocol: 1` 及配置、账号版本 |
+| `GET /api/mys/status` | 读取状态、配置、`appearance: {theme, canEdit}`、`checkinProtocol: 1`、已保存项目的 `checkinComplete`、`games[].today` 及配置、账号版本 |
 | `POST /api/mys/logout` | 删除登录前二次确认，提交 `{accountRevision}`；旧版本面板须刷新。退出分别清理角色装备和祈愿文件，失败分别返回 `rosterWarning`、`wishesWarning`，不阻止退出 |
 | `POST /api/mys/config/checkin` | 提交 `{config,configRevision}`，仅在版本一致且原子保存成功后应用 |
 | `POST /api/mys/config/appearance` | 仅接收 `{theme, expectedTheme}`，在宿主配置编辑锁内比较并保存；成功与失败均返回当前 `appearance` |
-| `POST /api/mys/run/checkin` | 提交 `{gameIds,dabieye,accountRevision}`，宿主核对账号与已保存项目后才开始执行 |
+| `POST /api/mys/run/checkin` | 提交完整 `{gameIds,dabieye,accountRevision}`，宿主核对账号与已保存项目后只执行缺项；若已全部完成，返回 `{ok:true,started:false,checkinComplete:true}`，不启动任务 |
 | `POST /api/mys/community/captcha` | 仅接收当前大别野挑战的 `{action,challengeId,result?}`，一次性提交或取消；回执不是签到结果 |
 | `POST /api/mys/genshin/characters` | `{accountRevision,uid?,region?}`；已绑定的目标成功返回角色、30 分钟临时 `rosterId` 和首批 `cursor` |
 | `POST /api/mys/genshin/details` | `{accountRevision,rosterId,cursor}`，宿主选择原列表中至多 20 名，成功后换游标；`done` 标记本轮结束，`partial` 表示本批存在缺失 |
@@ -81,6 +81,10 @@ DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:|ZZZ d
 「更新详情」复用有效游标；缺少授权或普通 `details` 返回 `roster-stale` 时，每次操作最多自动补读一次同区服列表，从新游标开始。宿主判定有效期。验证恢复、保存确认、网络错误和账号变更不自动重试。验证只随原请求提交一次；若验证的是自动补读的列表，后续详情使用新授权，不带验证结果。
 
 旧的配置及手动签到路由不提供回退。版本或目标冲突不自动重试。游戏与大别野共用一次运行的锁，但保留独立结果。只有大别野接口明确返回可处理的验证请求时，才等待人工极验；其它验证停止后续写入。验证码、验证结果和签到续跑凭证不持久化。
+
+`runtime.gameCheckins` 为每款游戏保留最近一条 `{outcome,at}`，只记录 `signed`、`already` 和 `no-role`。读取时按当前配置时区和各项 `at` 判日，切换时区签到不清除其他游戏的记录。只有完整且无需验证的空角色列表才新记为 `no-role`，不能用缓存的空值代替查询。旧存档可从 `lastResult` 逐项识别；只有日期的旧记录保留 `{outcome,date}`，不推测具体时间。
+
+大别野以同账号上海日 `signedDays` 为准，不以积分或自动尝试次数代替成功。普通状态只投影当日游戏简要记录和完成标志，提醒轮询不携带这些字段。退出或替换登录时一并清除；旧宿主缺少完成标志时面板不推断已签。
 
 签到与在途战绩更新、待处理的原神战绩验证互斥，读本地档案和持有游标不占锁。手动签到遇锁返回 `busy`。已到点的定时器等待解锁，不提前消费当日机会；醒来后仅在计划、账号和日期仍匹配时重新核验签到条件。
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { normalizeConfig } from '../lib/config.js'
-import { communityDay, completedScopes, effectiveLastRunDate } from '../lib/run-policy.js'
+import { communityDay, completedScopes, effectiveLastRunDate, pendingCheckin } from '../lib/run-policy.js'
 import { dayKey } from '../lib/tz.js'
 
 const now = new Date('2026-11-18T16:30:00Z')
@@ -47,6 +47,38 @@ test('game completion must cover all enabled games rather than a successful sing
   const input = gamesDone(make())
   input.config.games.starrail = true
   assert.equal(completedScopes(input).games, false)
+})
+
+test('successful games in separate same-day batches suppress an unnecessary automatic run', () => {
+  const input = gamesDone(make())
+  input.config.community.enabled = false
+  input.config.games.starrail = true
+  input.runtime.gameCheckins = { date: today, byGame: {
+    genshin: { outcome: 'signed', at: now.getTime() }, starrail: { outcome: 'already', at: now.getTime() - 60000 },
+  } }
+  assert.equal(effectiveLastRunDate(input), today)
+  input.now = new Date('2026-11-19T08:01:00Z')
+  assert.equal(effectiveLastRunDate(input), null)
+})
+
+for (const legacy of [false, true]) test(`changing the game zone re-evaluates actual check-in times (legacy=${legacy})`, () => {
+  const input = make()
+  input.config.community.enabled = false
+  const at = Date.parse('2026-11-18T03:00:00Z')
+  const late = Date.parse('2026-11-18T23:00:00Z')
+  input.now = new Date('2026-11-18T09:00:00Z')
+  const setRecord = stamp => {
+    input.runtime.lastResult = { ok: true, date: '2026-11-18', at: stamp, results: [{ game: 'genshin', outcome: 'already' }] }
+    if (!legacy) input.runtime.gameCheckins = { date: '2026-11-18', byGame: { genshin: { outcome: 'already', at: stamp } } }
+  }
+  setRecord(at) // 19:00 yesterday in Los Angeles, despite the same UTC date.
+  assert.deepEqual(pendingCheckin(input).gameIds, ['genshin'])
+  assert.equal(effectiveLastRunDate(input), null)
+  setRecord(late)
+  input.config.timezone = 'Asia/Shanghai'
+  input.now = new Date('2026-11-18T23:05:00Z')
+  assert.equal(pendingCheckin(input).complete, true)
+  assert.equal(effectiveLastRunDate(input), '2026-11-19')
 })
 
 test('automatic attempts suppress the same schedule day even on failure, not an older day', () => {

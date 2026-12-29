@@ -4283,17 +4283,20 @@ test('Genshin: logout unmounts old roster even when status refresh is offline', 
 
 test('Genshin: a late settings reply cannot restore the previous account after SMS confirmation', async () => {
   const stale = deferred(), next = fixture(config(), rev1, rev2)
+  next.checkinComplete = true
   const h = harness({ respond: ({ method }) => method === 'GET' ? next : stale.promise })
   const panel = h.createCheckinPanel({ initialStatus: fixture(), changed() {} })
-  panel.patchDraft(draft => ({ ...draft, enabled: true }))
+  const expanded = config(['genshin', 'starrail'])
+  panel.patchDraft(() => expanded)
   const saving = h.tickSave()
   await new Promise(resolve => setImmediate(resolve))
   panel.accountConfirmed(next)
   assert.equal(panel.view().status.accountRevision, rev2)
-  stale.resolve({ ok: true, status: fixture({ ...config(), enabled: true }, rev3, rev1) })
+  stale.resolve({ ok: true, status: { ...fixture(expanded, rev3, rev1), checkinComplete: true } })
   await saving
   assert.equal(panel.view().status.accountRevision, rev2)
   assert.equal(panel.view().targets.accountRevision, rev2)
+  assert.notEqual(panel.view().status.checkinComplete, true, 'neither account confirmed the new combination')
 })
 
 test('Genshin: signed out users see a localized login prompt without a request', () => {
@@ -4379,6 +4382,16 @@ test('theme shell: the header date follows game check-in midnight and tolerates 
   assert.ok(!text(header()).includes(h.t('gameToday')))
   status.timezone = 'Invalid/Zone'
   assert.match(text(part(header(), 'mys-date')), /12月2[56]日/)
+})
+
+test('a timezone change cannot turn yesterday’s game into today’s progress via the old batch date', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-18T09:00:00Z') })
+  const h = harness(), status = { ...fixture(), timezone: 'America/Los_Angeles', checkinComplete: false }
+  status.games[0].today = null
+  status.lastResult = { date: '2026-11-18', at: Date.parse('2026-11-18T03:00:00Z'), results: [{ game: 'genshin', outcome: 'already' }] }
+  const tree = h.tree(status)
+  assert.ok(!text(part(tree, 'mys-hero')).includes(h.t('gameToday')))
+  assert.ok(!text(part(tree, 'mys-choices')).includes(h.t('outcomeAlready')))
 })
 
 test('theme shell: starlight segments count only known game outcomes today, never past or independent community results', () => {
@@ -4588,6 +4601,114 @@ for (const [gameIds, dabieye] of [[['genshin'], true], [['genshin'], false], [[]
     assert.deepEqual(writes(h), [{ path: runPath, method: 'POST', body: { gameIds, dabieye, accountRevision: rev1 } }])
   })
 }
+
+for (const [locale, hint] of [['zh', '今日已签到，无需重复签到。'], ['en', 'Already checked in today. No need to check in again.']]) {
+  test(`completed check-in disables the action with a visible ${locale} hint across themes`, async () => {
+    for (const theme of ['furina', 'breeze', 'starlight', 'compact']) {
+      const h = harness({ locale })
+      const tree = h.tree({ ...fixture(), appearance: editable(theme), checkinComplete: true })
+      const button = launch(tree, h)
+      assert.equal(button.props.disabled, true)
+      assert.equal(button.props['aria-busy'], false)
+      assert.equal(button.props['aria-describedby'], 'mys-run-hint')
+      const note = nodes(tree).find(n => n.props.id === 'mys-run-hint')
+      assert.equal(note.props.role, 'status')
+      assert.equal(note.props.hidden, false)
+      assert.equal(text(note), hint)
+      await button.props.onClick()
+      assert.deepEqual(writes(h), [])
+    }
+  })
+}
+
+test('a completion poll blocks old clicks, and a new day or an added game re-enables the action', async () => {
+  let status = { ...fixture(), checkinComplete: true }
+  const h = harness({ keepPanel: true, respond: req => req.path === savePath
+    ? { ok: true, status: { ...fixture(req.body.config, rev2), checkinComplete: false } } : status })
+  const stale = launch(h.tree(fixture()), h)
+  await h.refreshPanel()
+  await stale.props.onClick()
+  assert.deepEqual(writes(h), [])
+  assert.equal(launch(h.tree(), h).props.disabled, true)
+  status = { ...status, checkinComplete: false }
+  await h.refreshPanel()
+  assert.equal(launch(h.tree(), h).props.disabled, false)
+  status = { ...status, checkinComplete: true, running: true }
+  await h.refreshPanel()
+  assert.equal(launch(h.tree(), h).props['aria-busy'], true)
+  status = { ...status, running: false }
+  await h.refreshPanel()
+  const game = nodes(h.tree()).find(n => n.type === 'input' && n.props['aria-label'] === '星穹铁道')
+  game.props.onChange({ target: { checked: true } })
+  assert.ok(text(h.tree()).includes(h.t('saving')))
+  await h.tickSave()
+  assert.equal(launch(h.tree(), h).props.disabled, false)
+})
+
+test('a second window already finished: only an explicit completion acknowledgement is a successful no-op', async () => {
+  for (const complete of [true, false]) {
+    const h = harness({ respond: req => req.path === runPath ? { ok: true, started: false, checkinComplete: complete }
+      : { ...fixture(), checkinComplete: complete } })
+    const panel = h.createCheckinPanel({ initialStatus: fixture(), changed() {} })
+    await panel.runNow(panel.view().targets)
+    assert.equal(panel.view().runIssue, complete ? null : 'runFailed')
+    assert.equal(panel.view().runBlocked, complete ? 'runDoneToday' : null)
+    assert.deepEqual(h.requests.map(r => r.path), [runPath, '/api/mys/status'])
+  }
+})
+
+test('busy in another window clears only once completion is confirmed for the same account and targets', async () => {
+  let status = { ...fixture(), running: true }
+  const h = harness({ respond: req => req.path === runPath
+    ? { ok: false, started: false, error: { code: 'busy', message: '已有任务正在运行' } } : status })
+  const panel = h.createCheckinPanel({ initialStatus: fixture(), changed() {} })
+  await panel.runNow(panel.view().targets)
+  assert.equal(panel.view().runBlocked, 'runBusy')
+  assert.equal(panel.view().runIssue, 'runFailed')
+  for (const next of [
+    { ...fixture(), checkinComplete: false },
+    { ...fixture(config(), rev1, rev2), checkinComplete: true },
+    { ...fixture(config(['starrail']), rev2), checkinComplete: true },
+    { ...fixture(config(['genshin'], false), rev2), checkinComplete: true },
+  ]) {
+    status = next
+    await panel.refresh()
+    assert.equal(panel.view().runIssue, 'runFailed')
+  }
+  status = { ...fixture(config(), rev3), checkinComplete: true }
+  await panel.refresh()
+  assert.equal(panel.view().runIssue, null)
+  assert.equal(panel.view().runBlocked, 'runDoneToday')
+  status = { ...status, checkinComplete: false }
+  await panel.refresh()
+  assert.equal(panel.view().runIssue, null)
+  assert.equal(writes(h).length, 1)
+})
+
+test('a completion poll does not dismiss account or target conflicts', async () => {
+  for (const [code, issue] of [['account-changed', 'accountChanged'], ['targets-changed', 'targetsChanged']]) {
+    const h = harness({ respond: req => req.path === runPath
+      ? { ok: false, started: false, error: { code, message: code } } : { ...fixture(), checkinComplete: true } })
+    const panel = h.createCheckinPanel({ initialStatus: fixture(), changed() {} })
+    await panel.runNow(panel.view().targets)
+    assert.equal(panel.view().runIssue, issue)
+    assert.equal(panel.view().runBlocked, 'runDoneToday')
+  }
+})
+
+test('today totals and project rows keep earlier games without inventing last-run entries', () => {
+  const h = harness(), at = Date.now()
+  const status = { ...fixture(config(['genshin', 'starrail'], false)), timezone: 'UTC', appearance: editable('starlight'), checkinComplete: true }
+  status.games[0].today = { at, outcome: 'already' }
+  status.games[1].today = { at, outcome: 'signed' }
+  status.lastResult = { at, results: [{ game: 'starrail', outcome: 'signed' }] }
+  const tree = h.tree(status)
+  const progress = nodes(tree).find(n => n.props.role === 'progressbar')
+  assert.equal(progress.props['aria-valuemax'], 2)
+  assert.equal(progress.props['aria-valuenow'], 2)
+  assert.ok(text(part(tree, 'mys-choices')).includes(h.t('outcomeAlready')))
+  assert.ok(!text(part(tree, 'mys-game-table')).includes(h.t('outcomeAlready')))
+})
 
 test('an enabled button captured before a status refresh cannot post targets it did not show', async () => {
   const original = fixture(config(['genshin'], false)), fresh = fixture(config(['starrail'], true))
