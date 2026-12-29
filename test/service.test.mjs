@@ -722,13 +722,42 @@ test('dual host: first partial is explicit; a stopped, list-only or incomplete r
   assert.equal(recordCalls.length, 5)
 })
 
+test('dual host: unknown W-Engine level on the first agent allows the next read and protects a better archive', async t => {
+  const { sync, read, details, finish, mock, recordCalls } = dualSetup(t)
+  const update = async level => {
+    mock.agent = id => {
+      const data = zzzDetailData(id)
+      if (id === '1001') data.avatar_list[0].weapon = { ...zzzDetailData(1002).avatar_list[0].weapon, level }
+      return recordReply(data)
+    }
+    const before = recordCalls.length
+    const first = await details(await sync('zzz'))
+    assert.equal(first.error, undefined)
+    const second = await details(first)
+    assert.deepEqual([second.covered, second.done], [2, true])
+    const result = await finish('zzz', second)
+    assert.deepEqual((await read('zzz')).snapshots, [result.snapshot])
+    assert.deepEqual(recordCalls.slice(before).map(q => q.get('id_list[]')), [null, '1001', '1002'])
+    return result
+  }
+  const initial = await update(61)
+  assert.deepEqual(initial.snapshot.details.map(d => [d.id, d.weapon.level]), [['1001', null], ['1002', 20]])
+  const full = await update(60)
+  assert.equal(full.snapshot.details[0].weapon.level, 60)
+  const kept = await update(0)
+  assert.equal(kept.retained, true)
+  assert.deepEqual(kept.snapshot.details, full.snapshot.details)
+  assert.equal(kept.snapshot.detailTime, full.snapshot.detailTime)
+})
+
 test('dual host: failed agent or list reads end that round, never return a challenge, clear data or permit replay', async t => {
   const { sync, read, details, finish, mock, calls } = dualSetup(t)
   const original = await finish('zzz', await details(await details(await sync('zzz'))))
   const ok = mock.agent, list = mock.zzz
-  for (const [agent, issue] of [
-    [() => recordReply({ avatar_list: [] }), 'invalid'], [() => recordReply(zzzDetailData(1001)), 'invalid'],
-    [() => recordReply({ avatar_list: [{ id: 1002 }] }), 'invalid'],
+  for (const [agent, issue, reason] of [
+    [() => recordReply({ avatar_list: [] }), 'invalid', 'LIST-EMPTY'],
+    [() => recordReply(zzzDetailData(1001)), 'invalid', 'AGENT-MISMATCH'],
+    [() => recordReply({ avatar_list: [{ id: 1002 }] }), 'invalid', 'EMPTY'],
     [() => jsonResponse({ retcode: 0, data: zzzDetailData(1002) }, [['x-rpc-aigis', 'secret']]), 'verification'],
     [() => jsonResponse({ retcode: 10102, message: 'secret' }), 'private'],
     [() => jsonResponse({ retcode: -100 }), 'login'], [() => jsonResponse({ retcode: 10101 }), 'rate-limit'],
@@ -741,7 +770,9 @@ test('dual host: failed agent or list reads end that round, never return a chall
     mock.agent = agent
     const failed = await details(one)
     assert.equal(failed.error?.code, issue)
-    assert.deepEqual(Object.keys(failed.error).sort(), issue === 'verification' ? ['code', 'message', 'stage'] : ['code', 'message'])
+    assert.equal(failed.error.detailReason, reason)
+    assert.deepEqual(Object.keys(failed.error).sort(), reason ? ['code', 'detailReason', 'message']
+      : issue === 'verification' ? ['code', 'message', 'stage'] : ['code', 'message'])
     if (issue === 'verification') {
       assert.equal(failed.error.stage, 'record')
       assert.match(failed.error.message, /米游社/)
@@ -760,6 +791,7 @@ test('dual host: failed agent or list reads end that round, never return a chall
     mock.zzz = failedList
     const result = await sync('zzz')
     assert.equal(result.error?.code, issue)
+    assert.equal(result.error.detailReason, undefined)
     assert.deepEqual(result.error.bound, [dualTarget])
     assert.equal((await details(grant)).error.code, 'roster-stale')
     assert.deepEqual((await read('zzz')).snapshots, [grant.snapshot])

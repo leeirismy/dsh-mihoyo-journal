@@ -110,7 +110,9 @@ DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:' test
 
 读写时复核崩铁套装归属和副词条完整性。读取旧崩铁档案时，若能确定主副词条来源编号相同，两者仅保留原值，不计算差值或补零；仅浏览不会改写磁盘。编号无法唯一确定时，不把同名固定值和百分比视作同源。缺少可读主词条的旧崩铁记录仍能打开，但不能据此补零。
 
-失败返回 `{ok:false,error:{code,message,bound?,stage?,retcode?}}`。两作绑定、名录和详情只接受 HTTP 200 的成功响应。只有该次请求已完整确认绑定时，`error.bound` 才会给出仅含 `{uid,region}` 的数组；缺失不等于空数组，不可据此清空本地记录。
+失败返回 `{ok:false,error:{code,message,bound?,stage?,retcode?,detailReason?}}`。两作绑定、名录和详情只接受 HTTP 200 的成功响应。只有该次请求已完整确认绑定时，`error.bound` 才会给出仅含 `{uid,region}` 的数组；缺失不等于空数组，不可据此清空本地记录。
+
+仅绝区零单人详情解析失败的 `invalid` 可附固定 `detailReason`。面板只展示白名单原因码，未知值显示 `FORMAT`，面板自身校验失败显示 `PROGRESS`。代理人序号取本轮进度，区分详情读取与验证后续读；诊断不含原始字段值或标识，不写入日志或档案。
 
 首次战绩 `1034` / `10035` / `5003` 附带普通 `is_risk` 或同码 `risk_code` 时仍可申请官方验证框；只采用重新申请的官方控件配置。版本冲突、额外验证方式、未知风险码和验证后再次拒绝仍停止。仅 `verification` 可附 `stage`（`record` 战绩、`create` 申请、`verify` 核验、`resume` 续读），以及非零且绝对值不超过 99999 的整数 `retcode`。不显示原始响应，不写日志。
 

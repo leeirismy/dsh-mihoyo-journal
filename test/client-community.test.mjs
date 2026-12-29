@@ -1294,6 +1294,44 @@ for (const game of ['starrail', 'zzz']) for (const retcode of [1034, 10035]) {
 const dualWidget = game => ({ ok: true, game, accountRevision: rev1, challenge: { challengeId: rev3,
   version: 'gt3', config: { captchaId: 'site', challenge: 'widget-id' }, expiresAt: Date.now() + 120000 } })
 
+test('ZZZ diagnostic: rejected resumed detail identifies the second agent without saving or fetching again', async t => {
+  let second = 0
+  const { open } = dualIntegration(t, 'zzz', (path, params) => {
+    const id = params.get('id_list[]')
+    if (id === '1002' && ++second === 1) return Response.json({ retcode: 10035 })
+    const data = id ? zzzDetailData(id) : zzzListData()
+    if (id === '1002') data.avatar_list[0].equip.push({ equipment_type: 6, id: 123, name: 'secret' })
+    return Response.json({ retcode: 0, data })
+  })
+  const view = await open(), action = view.click('更新详情')
+  await settle()
+  const frame = gameFrame(view)
+  await frame.props.onResult(frame.props.challenge.challengeId, { captcha_id: 'test-site', lot_number: 'lot', pass_token: 'passed', gen_time: '123', captcha_output: 'manual' })
+  await action; await settle()
+  assert.equal(second, 2)
+  assert.ok(!syncSteps(view.h).includes('finish'))
+  assert.match(text(view.render()), /数据异常.*第 2 位代理人.*验证后续读.*DISC-SLOT/)
+  assert.doesNotMatch(text(view.render()), /secret|server-only|test-site|passed/)
+})
+
+test('ZZZ diagnostic: normal detail, unknown host data and invalid progress stay distinct', async () => {
+  const round = dualRound('zzz')
+  for (const [response, expected] of [
+    [{ ok: false, error: { code: 'invalid', detailReason: 'WEAPON-ID' } }, /第 1 位代理人.*详情读取.*WEAPON-ID/],
+    [{ ok: false, error: { code: 'invalid', detailReason: 'secret', message: 'secret', agentNumber: 98765 } }, /第 1 位代理人.*详情读取.*FORMAT/],
+    [{ ...round.first, offset: 99999 }, /第 1 位代理人.*面板校验.*PROGRESS/],
+  ]) {
+    const view = await openDual('zzz', [dualRead('zzz'), round.granted, response])
+    await view.click('更新详情')
+    assert.match(text(view.render()), expected)
+    assert.doesNotMatch(text(view.render()), /secret|98765|99999/)
+    assert.deepEqual(syncSteps(view.h), ['read', 'characters', 'details'])
+  }
+  const sr = await openDual('starrail', [dualRead('starrail'), { ok: false, error: { code: 'invalid', detailReason: 'WEAPON-ID' } }])
+  await sr.click('更新详情')
+  assert.doesNotMatch(text(sr.render()), /WEAPON-ID|第 1 位代理人/)
+})
+
 test('dual verification: stopping before a late widget or while checking it never saves', async () => {
   for (const stage of ['waiting', 'solving', 'late', 'failed', 'unmount']) {
     const late = deferred(), widget = dualWidget('zzz'), round = dualRound('zzz')

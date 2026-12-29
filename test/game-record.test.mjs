@@ -410,6 +410,44 @@ test('zzz: roster keeps same-name agents distinct and refuses unconfirmed empty 
   }
 })
 
+test('ZZZ diagnostic: distinguish invalid single-agent results without exposing source fields', () => {
+  const sample = zzzDetailData().avatar_list[0]
+  for (const [reason, avatar_list] of [
+    ['LIST-MISSING', undefined], ['LIST-FORMAT', {}], ['LIST-EMPTY', []], ['LIST-MULTIPLE', [sample, sample]],
+    ['AGENT-ID', [{ id: 'secret' }]], ['AGENT-MISMATCH', [{ id: 987654321 }]], ['EMPTY', [{ id: 1001 }]],
+    ['DISC-SLOT', [{ ...sample, equip: [sample.equip[0], sample.equip[0]] }]],
+    ['DISC-ID', [{ ...sample, equip: [{ equipment_type: 3, id: 'secret' }] }]],
+    ['DISC-MAIN', [{ ...sample, equip: [{ equipment_type: 2, id: 123, main_properties: [{}, {}] }] }]],
+    ['DISC-SUB', [{ ...sample, equip: [{ equipment_type: 2, id: 123, properties: [{}, {}, {}, {}, {}] }] }]],
+    ['SKILL-DUP', [{ ...sample, skills: [{ skill_type: 0 }, { skill_type: '0' }] }]],
+    ['WEAPON-ID', [{ ...sample, weapon: { id: 0, name: 'secret' } }]],
+    ['WEAPON-STAR', [{ ...sample, weapon: { id: 123, star: 0 } }]],
+    ['DISC-RARITY', [{ ...sample, equip: [{ equipment_type: 2, id: 123, rarity: 'secret' }] }]],
+  ]) {
+    assert.throws(() => parseZzzDetail({ avatar_list }, 1001), e => {
+      assert.equal(e.issue, 'invalid')
+      assert.equal(e.detailReason, reason)
+      assert.doesNotMatch(e.message + JSON.stringify(e), /secret|987654321|test-login/)
+      return true
+    })
+  }
+})
+
+test('zzz: an out-of-range W-Engine level becomes unknown without losing the equipped item', () => {
+  const data = zzzDetailData(1002)
+  const { weapon } = data.avatar_list[0]
+  for (const [input, level] of [[1, 1], ['60', 60], [0, null], ['0', null], [61, null], ['999', null],
+    [Number.MAX_SAFE_INTEGER, null], [-1, null], [null, null], [undefined, null]]) {
+    weapon.level = input
+    const detail = parseZzzDetail(data, 1002)
+    assert.deepEqual(detail.weapon, { id: '1234', level, name: '飞轮', rarity: 'B', refinement: 3, icon: null })
+    assert.equal(detail.slots[4].level, 0)
+  }
+  weapon.level = 0
+  weapon.rarity = 'invalid'
+  assert.throws(() => parseZzzDetail(data, 1002), { detailReason: 'WEAPON-RARITY' })
+})
+
 test('zzz: by id, not index', () => {
   const [hero] = parseZzzList(zzzListData())
   const data = zzzDetailData(), other = zzzDetailData(1002)

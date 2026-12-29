@@ -1323,6 +1323,7 @@ window.__ModuleLoader__.load({
       gameVerifyTitle: '{game} · {action}需要人工验证', gameVerifyHint: '请在本地时间 {deadline} 前完成下方的官方验证，通过后会从当前进度继续。',
       gameVerifyExpired: '验证或本次更新已过期，请重新更新。', gameVerifyFailed: '未能打开验证，请重新更新或在米游社 App 处理。',
       gameRequest: '战绩请求失败，请稍后再试。', gameInvalid: '返回的战绩数据异常，本轮更新已停止。',
+      zzDetailIssue: '第 {number} 位代理人 · {step} · {reason}', zzDetailRead: '详情读取', zzDetailResume: '验证后续读', zzDetailProgress: '面板校验',
       gamePrivate: '战绩不可见，请在米游社检查战绩隐私设置。', gameNoRole: '当前账号未绑定该游戏的国服角色。',
       gameUnbound: '所选区服与 UID 已解绑，请核对游戏账号。', gameCleanup: '本地旧档清理失败，请检查文件和目录权限。',
       gameUnsaved: '本次更新未保存，仅在当前页面会话中可见。切换游戏或刷新后将丢失，请检查本地档案和目录权限。',
@@ -1722,6 +1723,7 @@ window.__ModuleLoader__.load({
       gameVerifyTitle: '{game} · Verify to continue: {action}', gameVerifyHint: 'Complete the official check below by {deadline} local time to resume where you left off.',
       gameVerifyExpired: 'Verification or sync expired. Start the update again.', gameVerifyFailed: 'Could not open verification. Retry the update or use the miHoYo app.',
       gameRequest: 'Record request failed. Try again later.', gameInvalid: 'Invalid record data. This update has stopped.',
+      zzDetailIssue: 'Agent {number} · {step} · {reason}', zzDetailRead: 'Reading details', zzDetailResume: 'After verification', zzDetailProgress: 'Panel validation',
       gamePrivate: 'Record unavailable. Check your privacy settings in the miHoYo app.', gameNoRole: 'No mainland profile for this game is bound to this account.',
       gameUnbound: 'The selected server and UID are no longer bound. Check your game account.', gameCleanup: 'Local cleanup failed. Check file and folder permissions.',
       gameUnsaved: 'Update not saved. Switching games or refreshing will discard this session’s update. Check the local archive and folder permissions.',
@@ -1904,6 +1906,10 @@ window.__ModuleLoader__.load({
         const error = Object.assign(new Error(body.error?.message ?? 'request failed'), { code: body.error?.code })
         if (['genshin/characters', 'starrail/characters', 'zzz/characters'].includes(path) && Array.isArray(body.error?.bound)) error.bound = body.error.bound
         const retcode = body.error?.retcode
+        if (error.code === 'invalid' && (path === 'zzz/details' || path === 'zzz/captcha')) {
+          error.detailStep = path === 'zzz/captcha' ? 'zzDetailResume' : 'zzDetailRead'
+          error.detailReason = zzzDetailReasons.has(body.error.detailReason) ? body.error.detailReason : 'FORMAT'
+        }
         if (error.code === 'verification' && /^(starrail|zzz)\/(characters|details|captcha)$/.test(path)
           && typeof body.error.stage === 'string' && Object.hasOwn(gameVerifyStages, body.error.stage)) {
           error.stage = body.error.stage
@@ -4164,6 +4170,9 @@ window.__ModuleLoader__.load({
     }
 
     const gameTarget = profile => profile ? `${profile.region}:${profile.uid}` : ''
+    const zzzDetailReasons = new Set(['LIST-MISSING', 'LIST-FORMAT', 'LIST-EMPTY', 'LIST-MULTIPLE', 'AGENT-ID', 'AGENT-MISMATCH',
+      'DISC-LIST', 'DISC-SLOT', 'DISC-ID', 'DISC-MAIN', 'DISC-SUB', 'DISC-RARITY', 'DISC-LEVEL', 'SKILL-LIST', 'SKILL-DUP',
+      'SKILL-LEVEL', 'PANEL', 'WEAPON-ID', 'WEAPON-STAR', 'WEAPON-RARITY', 'EMPTY', 'CONTRACT'])
     const gameVerifyStages = { record: 'gameVerifyRecord', create: 'gameVerifyCreate', verify: 'gameVerifyRejected', resume: 'gameVerifyResume' }
     const gameErrors = {
       'binding-verification': 'rosterBindingVerify', 'invalid-proof': 'rosterProof', 'widget-failed': 'gameVerifyFailed',
@@ -4591,8 +4600,13 @@ window.__ModuleLoader__.load({
           return boundRecords(prev, profiles, prev.target)
         })
       }
-      function failed(error) {
+      function failed(error, run) {
         const code = error?.code
+        if (code === 'invalid' && game === 'zzz' && run?.agentNumber) {
+          setIssue({ key: 'gameInvalid', agentNumber: run.agentNumber, step: error.detailStep ?? 'zzDetailProgress',
+            reason: error.detailReason ?? 'PROGRESS' })
+          return
+        }
         if (code === 'account-changed') {
           // This keyed view is retired even if the status refresh never returns.
           browse.invalidate()
@@ -4691,6 +4705,7 @@ window.__ModuleLoader__.load({
         }
       }
       async function readList(run, mode, selected) {
+        run.agentNumber = null
         const data = await readWithCheck(run, 'characters', { mode, ...(selected && { region: selected.region, uid: selected.uid }) })
         if (syncRun.current !== run) return
         const { profiles, profile, rosterId, cursor } = data
@@ -4716,11 +4731,13 @@ window.__ModuleLoader__.load({
       async function readDetails(run, { rosterId, cursor, snapshot }) {
         setBusy({ run, total: snapshot.characters.length, processed: 0, covered: 0 })
         for (let index = 0; index < snapshot.characters.length; index++) {
+          run.agentNumber = index + 1
           const result = await readWithCheck(run, 'details', { rosterId, cursor })
           if (syncRun.current !== run) return
           const { total, offset, covered } = result, processed = offset + 1
           if (result.rosterId !== rosterId || !validRevision(result.cursor) || result.cursor === cursor || offset !== index ||
             total !== snapshot.characters.length || result.done !== (processed === total) || !Number.isInteger(covered) || covered < 0 || covered > processed) invalidGameReply()
+          run.agentNumber = null
           cursor = result.cursor
           setBusy({ run, total, processed, covered })
         }
@@ -4765,7 +4782,7 @@ window.__ModuleLoader__.load({
           setRecords(prev => ({ ...prev, snapshots: new Map(prev.snapshots).set(id, gameSnapshot(result)) }))
           if (result.retained) setIssue('gsRetained')
         } catch (error) {
-          if (syncRun.current === run) failed(error)
+          if (syncRun.current === run) failed(error, run)
         } finally {
           if (syncRun.current === run) endRound()
         }
@@ -4805,6 +4822,7 @@ window.__ModuleLoader__.load({
         h(CaptchaFrame, { key: busy.check.challenge.challengeId, t, ...busy.check })),
       running && !locked && h('div', { role: 'status' }, t('rosterWait')),
       issue && h('div', { role: 'status', className: 'mys-banner', 'data-tone': 'warn' }, t(issue.key ?? issue),
+        issue.agentNumber ? fill(t('zzDetailIssue'), { number: issue.agentNumber, step: t(issue.step), reason: issue.reason }) : null,
         issue.retcode != null ? ` (retcode: ${issue.retcode})` : null),
       snapshot?.unsaved && h('div', { role: 'status', className: 'mys-banner', 'data-tone': 'warn' }, t('gameUnsaved')),
       snapshot?.partial && h('div', { role: 'status', className: 'mys-card-desc' }, t('gsPartial')),
