@@ -27,7 +27,7 @@ const source = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
     artifactChoices: typeof artifactChoices === 'function' && artifactChoices }, inject: ['slots', 'locale'],`,
 )
 function harness({ respond = () => { throw new Error('Unexpected offline request') }, locale = 'zh', keepPanel = false } = {}) {
-  let plugin, dictionaries, panel, verified
+  let plugin, dictionaries, panel, verified, sidebar
   const slots = new Map(), requests = [], timers = new Map(), imports = []
   let timerId = 0, hookIndex = 0, renderingBadge = false, badgeEffect
   const badgeState = []
@@ -104,10 +104,14 @@ function harness({ respond = () => { throw new Error('Unexpected offline request
   plugin.apply({
     effect: (fn, name) => { if (name.endsWith('dictionaries')) fn() },
     locale: { register: (ns, values) => { dictionaries = values }, bind: () => (key) => dictionaries[locale][key] ?? key },
-    slots: { inject: (name, fn) => fn(), register: (meta, fn) => slots.set(meta.name, fn) },
+    slots: { inject: (name, fn) => fn(), register: (meta, fn) => {
+      if (meta.name === 'sidebar.panellist') sidebar = meta
+      slots.set(meta.name, fn)
+    } },
   })
   const t = (key) => dictionaries[locale][key] ?? key
   return {
+    sidebar,
     tree: (status) => { hookIndex = 0; return slots.get('main')({ t, __status: status }) }, t, requests, imports, ...plugin.units,
     render(key, fn) {
       hookIndex = 0
@@ -5040,16 +5044,30 @@ test('proof processing never presents a historical acceptance as the current out
   assert.doesNotMatch(description, /接口已接受/)
 })
 
-
-test('MiHoYo Journal uses the same name in the sidebar, page heading and prompts in both languages', () => {
-  for (const locale of ['zh', 'en']) {
+for (const [locale, expected] of [['zh', '旅行日记'], ['en', 'MiHoYo Journal']]) {
+  test(`MiHoYo Journal localizes the ${locale} sidebar, page heading and verification prompts together`, () => {
     const h = harness({ locale })
-    assert.equal(h.t('panel'), 'MiHoYo Journal')
-    assert.equal(text(nodes(h.tree(fixture())).find(node => node.type === 'h1')).trim(), 'MiHoYo Journal')
-    assert.match(h.t('badgeOpen'), /MiHoYo Journal/)
-    assert.match(h.t('communityVerifyBadge'), /MiHoYo Journal/)
-  }
-})
+    assert.equal(h.sidebar.id, 'mys-checkin')
+    assert.equal(h.sidebar.label(), expected)
+    assert.equal(h.t('panel'), expected)
+    assert.equal(h.t('title'), expected)
+    assert.equal(text(nodes(h.tree(fixture())).find(node => node.type === 'h1')).trim(), expected)
+    assert.ok(h.t('badgeOpen').includes(expected))
+    assert.ok(h.t('communityVerifyBadge').includes(expected))
+  })
+
+  test(`MiHoYo Journal identifies the sidebar panel in visible ${locale} check-in alerts and tooltips`, async () => {
+    for (const code of ['CAPTCHA_REQUIRED', 'CAPTCHA', 'LOGIN_EXPIRED', 'RUN_FAILED']) {
+      const h = harness({ locale, respond: () => ({ ok: true, lastError: { code, at: 123 } }) })
+      assert.equal(h.badge(), null)
+      await h.tickBadge()
+      const badge = h.badge()
+      const visible = text(badge.props.children)
+      assert.ok(visible.startsWith(expected), `${code}: ${visible}`)
+      assert.ok(badge.props.title.includes(expected))
+    }
+  })
+}
 
 test('a pending community challenge is discoverable outside the check-in panel', async () => {
   const h = harness({ respond: (req) => {
@@ -5058,5 +5076,5 @@ test('a pending community challenge is discoverable outside the check-in panel',
   } })
   assert.equal(h.badge(), null)
   await h.tickBadge()
-  assert.match(text(h.badge()), /大别野.*侧栏.*MiHoYo Journal/)
+  assert.match(text(h.badge()), /大别野.*侧栏.*旅行日记/)
 })

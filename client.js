@@ -1,7 +1,7 @@
 /**
- * Browser half of MiHoYo Journal.
+ * Browser half of 旅行日记 / MiHoYo Journal.
  *
- * Registers the 米游社 sidebar panel and uses owner-only Host routes.
+ * Registers the journal sidebar panel and uses owner-only Host routes.
  * Long-term credentials never cross this boundary.
  */
 window.__ModuleLoader__.load({
@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
     const { useState, useEffect, useRef, useCallback } = React
 
     const PLUGIN_ID = '@local/dsh-mys-checkin'
-    const APP_NAME = 'MiHoYo Journal'
+    const APP_NAME = { zh: '旅行日记', en: 'MiHoYo Journal' }
     const NS = 'mys-checkin'
 
     // Original offline vector illustrations for this plugin (MIT). Isolated SVG documents
@@ -1117,7 +1117,7 @@ window.__ModuleLoader__.load({
       communityVerifyExpired: '本轮验证已过期，未继续签到。',
       communityVerifyInvalidated: '签到设置已变更，本轮验证已作废。',
       communityVerifyRejected: '本轮验证未通过，请在米游社 App 处理。',
-      communityVerifyBadge: `大别野需要人工验证，请打开侧栏「${APP_NAME}」。`,
+      communityVerifyBadge: `大别野需要人工验证，请打开侧栏「${APP_NAME.zh}」。`,
       communityVerifyCancel: '取消验证',
       communityVerifyReload: '重新加载验证',
       communityVerifyWidgetFailed: '未能打开验证。可重新加载，或到米游社 App 处理。',
@@ -1146,7 +1146,7 @@ window.__ModuleLoader__.load({
       communityOutcomeSkipped: "未执行",
       outcomeSkipped: "未执行",
       nav: '米游社',
-      title: APP_NAME,
+      title: APP_NAME.zh,
       intro: '在同一处选择游戏与大别野签到项目，手动和定时按已保存的项目执行。登录凭据只保存在本机。',
       account: '账号',
       accountDetails: '账号详情与诊断',
@@ -1271,13 +1271,13 @@ window.__ModuleLoader__.load({
       saving: '保存中…',
       lastRun: '上次执行',
       gamesCount: '{count} 个游戏',
-      badgeExpired: '米游社：登录已失效，签到已停止',
-      badgeCaptcha: '米游社：需要人机验证，今日签到已停止',
-      badgeRun: '米游社：自动签到失败',
+      badgeExpired: `${APP_NAME.zh}：登录已失效，签到已停止`,
+      badgeCaptcha: `${APP_NAME.zh}：需要人机验证，今日签到已停止`,
+      badgeRun: `${APP_NAME.zh}：自动签到失败`,
       badgeDismiss: '忽略本次提示',
-      badgeOpen: `在左侧栏「${APP_NAME}」中处理`,
-      panel: APP_NAME,
-      taskPanelTitle: APP_NAME,
+      badgeOpen: `在左侧栏「${APP_NAME.zh}」中处理`,
+      panel: APP_NAME.zh,
+      taskPanelTitle: APP_NAME.zh,
       dateLocale: 'zh-CN', welcomeBack: '欢迎回来，', welcome: '欢迎，旅行者', viewRecord: '查看记录',
       gameToday: '今日游戏记录', lastBatch: '最近一轮', noBatch: '暂无记录', batchTime: '最近一轮开始时间',
       checkinTab: '签到', rosterTab: '原神', rosterSync: '同步角色', rosterBusy: '同步中…', rosterStopped: '已停止同步角色。',
@@ -1517,7 +1517,7 @@ window.__ModuleLoader__.load({
       communityVerifyExpired: 'Verification expired. Check-in did not resume.',
       communityVerifyInvalidated: 'Settings changed. This verification is no longer valid.',
       communityVerifyRejected: 'Verification was not accepted. Use the Miyoushe App.',
-      communityVerifyBadge: `Dabieye needs manual verification. Open ${APP_NAME} in the sidebar.`,
+      communityVerifyBadge: `Dabieye needs manual verification. Open ${APP_NAME.en} in the sidebar.`,
       communityVerifyCancel: 'Cancel verification',
       communityVerifyReload: 'Reload verification',
       communityVerifyWidgetFailed: 'Could not open verification. Reload it or use the Miyoushe App.',
@@ -1546,7 +1546,7 @@ window.__ModuleLoader__.load({
       communityOutcomeSkipped: "Not executed",
       outcomeSkipped: "Not executed",
       nav: 'miHoYo',
-      title: APP_NAME,
+      title: APP_NAME.en,
       intro: 'Choose games and Dabieye in one place. Manual and scheduled check-ins use your saved selection. Credentials stay on this device.',
       account: 'Account',
       accountDetails: 'Account details and diagnostics',
@@ -1671,13 +1671,13 @@ window.__ModuleLoader__.load({
       saving: 'Saving…',
       lastRun: 'Last run',
       gamesCount: '{count} games',
-      badgeExpired: 'miHoYo: session expired — check-in stopped',
-      badgeCaptcha: 'miHoYo: human verification required',
-      badgeRun: 'miHoYo: automatic check-in failed',
+      badgeExpired: `${APP_NAME.en}: session expired — check-in stopped`,
+      badgeCaptcha: `${APP_NAME.en}: human verification required`,
+      badgeRun: `${APP_NAME.en}: automatic check-in failed`,
       badgeDismiss: 'Dismiss this notice',
-      badgeOpen: `Resolve it in the sidebar panel “${APP_NAME}”`,
-      panel: APP_NAME,
-      taskPanelTitle: APP_NAME,
+      badgeOpen: `Resolve it in the sidebar panel “${APP_NAME.en}”`,
+      panel: APP_NAME.en,
+      taskPanelTitle: APP_NAME.en,
       dateLocale: 'en-US', welcomeBack: 'Welcome back, ', welcome: 'Welcome, Traveler', viewRecord: 'View records',
       gameToday: 'Games recorded today', lastBatch: 'Last run', noBatch: 'No record', batchTime: 'Last run started',
       checkinTab: 'Check-in', rosterTab: 'Genshin Impact', rosterSync: 'Sync characters', rosterBusy: 'Syncing…', rosterStopped: 'Stopped syncing characters.',

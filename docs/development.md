@@ -16,10 +16,14 @@ DSH_HOME="$(mktemp -d)" node --test test/*.test.mjs
 
 测试使用合成凭据、临时状态目录和假接口，不需要真实米游社账号。客户端单元测试检查组件描述与回调，不代表实际浏览器布局、官方极验或线上签到已验收。涉及 UI 与宿主接口的改动，另在现有 DSH 界面验证；渠道、登录和签到应分别说明是否经过实测。
 
+### 插件显示名
+
+DSH 插件管理页从包导出的 `locale/zh.json`、`locale/en.json` 读取 `meta.title` 和 `meta.description`。侧栏、页头和验证提示使用 `client.js` 的 `zh` / `en` 词典。两处须一致：中文「旅行日记」，英文「MiHoYo Journal」。显示名不用于标识安装或查找档案；保留包名 `@local/dsh-mys-checkin`、注册 ID 和存档目录名 `mys-checkin`。
+
 ### 崩铁与绝区零：离线集成
 
 ```sh
-DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:' test/client-community.test.mjs
+DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:|ZZZ diagnostic:|W-Engine level' test/client-community.test.mjs test/game-record.test.mjs test/service.test.mjs
 ```
 
 `dualView` 驱动真实组件回调，经 `MysService` 注册的路由读取自制上游响应，落盘后重建宿主和客户端。核对重开只读本地、连结绳和 6 号盘的装备者、词条差与套装档位，且未触发祈愿或签到。绝区零第二人被拒时，第一人的新装备不能混入上一批，重开后仍能比较旧装备。模拟接口未匹配即报错，不接触真实账号。
@@ -82,7 +86,12 @@ DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:' test
 
 ### 崩铁与绝区零：手动同步
 
-战绩请求和位置映射见[第三方声明](../THIRD_PARTY_NOTICES.md)，均来自公开资料，不是本人国服战绩实测。`hkrpg_cn` 只接受 `prod_gf_cn`、`prod_qd_cn`，`nap_cn` 只接受 `prod_gf_cn`。崩铁从 `avatar/info` 分别按 `relics[].pos`（1–4）和 `ornaments[].pos`（5–6）取位，套装仅信任已核实的装备编号、位置与稀有度组合。绝区零从 `avatar/basic` 取得名录，再按单个 `id_list[]` 请求 `avatar/info`；取 `equip[].equipment_type`（1–6）和 `equip_suit.suit_id`。两作均不按数组下标定位，不用装备编号识别持有人。
+战绩请求和装备位置映射依据[公开资料](../THIRD_PARTY_NOTICES.md)。绝区零国服「更新详情」流程已有用户手动复测通过的反馈，不能据此推断崩铁、其他区服或每个装备字段均已实测。自动化测试只使用合成样本。
+
+- 崩铁：`hkrpg_cn` 只接受 `prod_gf_cn`、`prod_qd_cn`。从 `avatar/info` 分别按 `relics[].pos`（1–4）和 `ornaments[].pos`（5–6）取位，套装仅信任已核实的装备编号、位置与稀有度组合。
+- 绝区零：`nap_cn` 只接受 `prod_gf_cn`。从 `avatar/basic` 取得名录，再按单个 `id_list[]` 请求 `avatar/info`；取 `equip[].equipment_type`（1–6）和 `equip_suit.suit_id`。
+
+两作均不按数组下标定位，不用装备编号识别持有人。
 
 以下七条路由只接受已登录 Owner 的 JSON POST（同源检查、流式读取、上限 16 KiB）。表内请求**另加**当前 `accountRevision`，不接受额外字段；成功响应**另含** `{ok:true,game,accountRevision}`，客户端须同时核对游戏、账号版本和本地操作是否仍有效。`uid`、`region` 同时省略或同时提供，必须是字符串。所有授权和游标都是宿主生成的 UUID v4，不接收客户端提供的角色 ID、详情、地址或续读票据。
 
@@ -96,7 +105,7 @@ DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:' test
 | `POST /api/mys/starrail/captcha` | `{challengeId,action:'solve',result}` → 原动作结果，`result` 仅取宿主指定版本的 GT3 或 GT4 人工回调字段；`{challengeId,action:'cancel'}` → `{cancelled:true}`。 |
 | `POST /api/mys/zzz/captcha` | 同上。绝区零详情验证只恢复原游标及当前代理人。 |
 
-`characters` 或 `details` 的国服战绩请求首次返回 HTTP 200、数值 `1034` / `10035` / `5003` 且无额外验证信号，官方返回受支持的配置时，改回 `{challenge:{challengeId,expiresAt,version:'gt3'|'gt4',config}}`。`10035` 走对应游戏的 `toolcomsrv/risk` 四代流程；宿主绑定控件 ID、战绩端点和可选追踪标识，不将追踪标识传给面板。`1034` / `5003` 保留三代流程，`10041` 表示访问受限，直接停止。
+`characters` 或 `details` 的国服战绩请求首次返回 HTTP 200、数值 `1034` / `10035` / `5003` 且无冲突或其他验证要求，官方返回受支持的配置时，改回 `{challenge:{challengeId,expiresAt,version:'gt3'|'gt4',config}}`。`10035` 走对应游戏的 `toolcomsrv/risk` 四代流程；宿主绑定控件 ID、战绩端点和可选追踪标识，不将追踪标识传给面板。`1034` / `5003` 保留三代流程，`10041` 表示访问受限，直接停止。
 
 `characters` 此时另回 `bound`（只含已确认的 UID 和区服），绑定查询本身不走此流程。宿主保留当前目标和动作，最多两分钟，不延长名录授权；与其他同步和签到互斥，不影响本地读取。仅核验成功后续读原请求一次，验证中停止、过期、切换账号或再次被拒不自动重放，不保存证明或票据。取消或过期的详情不可再用旧游标。若定时签到已在等待详情验证，核验成功后每次最多等两秒接收同一轮下一人或保存请求；客户端离开不会无限阻塞排期。
 
@@ -107,6 +116,8 @@ DSH_HOME="$(mktemp -d)" node --test --test-name-pattern='dual integration:' test
 `finish` 返回的 `snapshot` 是会话应展示的整批结果。仅有名录的空壳不计入覆盖；只有简版装备、没有有效面板、技能等级或可读词条时仍保留已知信息，标 `partial:true`。单个未知槽位或不足四行副词条本身不算请求失败。已有详情时，缺人或装备信息降级等可能令 `retained:true`，此时保留旧批次及其 `detailTime` 和 `partial`，不拼接新旧数据。`unsaved:true` 表示本次结果未持久化（多档案选择阶段表示本地清理失败），未保存的名录不能把后续详情写进旧盘档。删除登录时三作分别尝试清理，任一失败返回 `rosterWarning:true`，不阻塞其他游戏或退出。
 
 按人物 ID 核对详情。已有的整组面板或技能等级消失（包括原先为零的数值）时保留旧批。两批都不完整时，只接受不损失旧覆盖、又补齐了更多人物或详情的新批次。按属性键和单位分别核对基础值与总值，按技能键核对等级；新增人物不能抵消丢失的字段。明确未装备与未知状态不同，含数字的原值与空占位符也不同。
+
+绝区零详情解析时，`weapon: null` 表示明确未装备，缺少 `weapon` 表示装备状态未知。若返回了音擎，但 `weapon.level` 缺失、无法解析或不在 1–60 内，仅把等级记为 `null`（面板显示 `—`），不丢弃音擎，也不阻断下一人。音擎 ID、星级、稀有度等仍按原规则校验，磁盘档案的校验规则不变。已知等级变为未知时，整批保留旧详情及 `detailTime`。
 
 读写时复核崩铁套装归属和副词条完整性。读取旧崩铁档案时，若能确定主副词条来源编号相同，两者仅保留原值，不计算差值或补零；仅浏览不会改写磁盘。编号无法唯一确定时，不把同名固定值和百分比视作同源。缺少可读主词条的旧崩铁记录仍能打开，但不能据此补零。
 

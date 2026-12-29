@@ -1,8 +1,14 @@
 # Changelog
 
-本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+本项目遵循[语义化版本](https://semver.org/lang/zh-CN/)。0.3.0 和 0.4.0 是本分支的开发记录，0.2.1 及更早版本的链接指向上游历史版本。
 
-## [0.4.0] - 2026-12-28
+## 未发布
+
+- 侧栏、页头、验证提示和 DSH 插件管理页统一使用中文名「旅行日记」和英文名「MiHoYo Journal」。安装包名、插件 ID 和存档目录保持不变。
+- 绝区零更新详情时，异常音擎等级显示为未知，不再中断后续代理人的读取。若新数据丢失已知等级，保留更完整的旧详情和时间。单人详情异常时可显示代理人序号、失败环节和脱敏原因码。
+- 更新[安装与升级](README.md#安装与升级)、[故障排查](docs/usage.md)和[参考来源](THIRD_PARTY_NOTICES.md)，修正项目主页与反馈链接。
+
+## 0.4.0 - 2026-12-28
 
 崩坏：星穹铁道与绝区零的国服战绩支持像原神一样在插件内完成官方人工验证，并兼容 DeepSeek Harness 0.4.0。
 
@@ -16,7 +22,7 @@
 - 普通风险标志不再被误判为需要其他验证方式，避免无法在面板内继续同步。
 - 兼容 DeepSeek Harness 0.4.0：定时器服务键由 `timer` 改为 `std:timer`，修复宿主插件静默失效、面板报「无法连接插件宿主端：HTTP 404」的问题。
 
-## [0.3.0] - 2026-12-28
+## 0.3.0 - 2026-12-28
 
 崩坏：星穹铁道与绝区零的角色战绩与装备对比，四套可切换主题，面板更名为「米游社」。
 
@@ -81,8 +87,6 @@
 - 内置零依赖二维码编码器，以及带独立解码器的自检测试。
 - 单元测试与假接口端到端测试；GitHub Actions 在 Node 22 / 24 上运行。
 
-[0.4.0]: https://github.com/Veersion/dsh-mys-checkin/releases/tag/v0.4.0
-[0.3.0]: https://github.com/Veersion/dsh-mys-checkin/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Veersion/dsh-mys-checkin/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Veersion/dsh-mys-checkin/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Veersion/dsh-mys-checkin/releases/tag/v0.1.0

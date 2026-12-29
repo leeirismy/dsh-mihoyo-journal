@@ -1,5 +1,11 @@
 # Third-party notices
 
+## Upstream project
+
+旅行日记 / MiHoYo Journal is a fork of
+[Veersion/dsh-mys-checkin](https://github.com/Veersion/dsh-mys-checkin).
+Copyright (c) 2026 Veersion. The original [MIT license](LICENSE) is retained.
+
 ## Theme artwork
 
 The inline SVG theme decorations and layout previews in `client.js` are
@@ -141,7 +147,8 @@ StarRailRes is asserted. Game content remains its owners' property.
 
 ## Zenless Zone Zero — mainland character record
 
-Public protocol references for the read-only adapter, not a live test:
+Public references for the read-only adapter, not a guarantee of compatibility
+across accounts or regions:
 
 - genshin.py 1.7.33 (MIT, see above): [list and single-agent queries](https://github.com/seriaati/genshin.py/blob/adf4c0dd1f38298764e999729ebf308bdde05a4f/genshin/client/components/chronicle/zzz.py#L167-L261),
   [query serialization](https://github.com/seriaati/genshin.py/blob/adf4c0dd1f38298764e999729ebf308bdde05a4f/genshin/utility/ds.py#L42-L55),
@@ -153,12 +160,20 @@ Public protocol references for the read-only adapter, not a live test:
 - [Hoyo Buddy](https://github.com/seriaati/hoyo-buddy/blob/78806e1ffaad68441499b464c56f383f853b99e6/hoyo_buddy/draw/funcs/hoyo/zzz/build_card.py#L334-L367)
   and [ZZZ-Plugin](https://github.com/ZZZure/ZZZ-Plugin/blob/0dd0db4a7a2ae9683fe1b5826ffe8d42c9cdde8e/resources/map/EquipMainStats.json):
   cross-checks for slot numbering and disc property IDs.
+- The [official agent detail client](https://act.mihoyo.com/app/mihoyo-zzz-game-record/pc_79ce86a7.js)
+  displays `weapon.level`. Genshin Optimizer documents the
+  [W-Engine level cap](https://github.com/frzyc/genshin-optimizer/blob/07f25c1f180a9ee9abcb307bcaca3bae25ae82f0/libs/zzz/consts/src/wengine.ts#L136)
+  and checks the [1–60 range](https://github.com/frzyc/genshin-optimizer/blob/07f25c1f180a9ee9abcb307bcaca3bae25ae82f0/libs/zzz/consts/src/common.ts#L295-L300).
+  Only the range is referenced. Unlike that validator, this plugin treats
+  an invalid level as unknown rather than substituting level 1.
 
-Only field and protocol facts are used. No upstream code, assets or data
+Only field, range and protocol facts are used. No upstream code, assets or data
 files are bundled by this adapter; no redistribution rights are asserted.
 Game content remains its owners' property.
 
-For both games, references for user-operated verification only:
+## Honkai: Star Rail and Zenless Zone Zero — manual verification
+
+References for user-operated verification only:
 [mainland record endpoints](https://github.com/Genshin-bots/gsuid_core/blob/d46223fb2da0cce61c23dcbf0c3cb5121f5638a2/gsuid_core/utils/api/mys/api.py#L75-L86),
 [game-specific identifiers](https://github.com/Genshin-bots/gsuid_core/blob/d46223fb2da0cce61c23dcbf0c3cb5121f5638a2/gsuid_core/utils/api/mys/base_request.py#L90-L105)
 and [community game IDs](https://github.com/UIGF-org/mihoyo-api-collect/blob/be9e975a797110fffa80bdfa989d812f08274f5a/other/id.md#L35-L43).
@@ -167,6 +182,8 @@ official [Star Rail](https://webstatic.mihoyo.com/app/community-game-records/rpg
 and [Zenless Zone Zero](https://act.mihoyo.com/app/mihoyo-zzz-game-record/m_675807f9.js) web clients.
 Only protocol facts are referenced. The existing official GT3/GT4 widgets and
 proof validation are reused; no third-party verification service is used.
+Resuming the interrupted request once and reporting only sanitized diagnostics
+are local policies of this plugin.
 
 For both Star Rail and Zenless Zone Zero, the client may load character
 and equipment icons on demand from miHoYo domains, including when viewing

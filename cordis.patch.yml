@@ -1,5 +1,4 @@
-# MiHoYo Journal bundle 层：把宿主插件插入 profile 的配置树。
-# 安装后会出现在「设置 → 米游社」中，客户端半随之挂载。
+# 旅行日记 / MiHoYo Journal：保留原安装标识，显示名由语言资源提供。
 - insert:
     - id: mys-checkin
       name: '@local/dsh-mys-checkin'
